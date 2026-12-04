@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"_doc": "Calendar and sleep (D-050). Each played day stands for a whole week of town life: days alternate between a working day (odd days) and a holiday (even days), so one session of about 2 hours spans about 4 weeks. Everyone wakes at wake (minutes of the day) and the usual bedtime is bedtime: 16 waking hours last 32 real minutes (30 game minutes per real minute, config time.game_minutes_per_real_second = 0.5). From sleep_from the player can go to bed; the night is skipped to wake only when every player is asleep, otherwise it passes at normal speed. At collapse whoever is still awake falls asleep and wakes at home. On holidays only holiday_jobs work. The game saves at every wake-up.",
+	"wake": 420,
+	"bedtime": 1380,
+	"sleep_from": 1260,
+	"collapse": 180,
+	"holiday_jobs": ["priest", "sexton", "barista", "police_officer", "nurse", "restaurateur", "caregiver", "taxi_driver"]
+}

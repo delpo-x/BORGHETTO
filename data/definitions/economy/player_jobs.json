@@ -1,0 +1,15 @@
+{
+	"schema_version": 1,
+	"_doc": "Work for the player, v1 (D-056). The town's jobs (jobs.json) are all taken at the start and most need a degree, so the player starts from the entry-level jobs local businesses offer. They are listed on the job board in the Municipio. One job at a time. hours are minutes of the day (with lunch break); on holidays (D-050) only holiday: true jobs work. Since D-050 a played day is a week: a full shift (all the hours of the day) earns weekly_net, a part of it earns the same part; pay arrives at the wake-up, from the employer's account (economy.json). Present means inside the workplace building during the hours. Whoever works less than warn_below of the shift gets a warning; after max_warnings they are dismissed. Pay is net, in cents, close to Italian national contracts for the role (2026). employer_capital is the starting money of each employer, written in the ledger as an endowment.",
+	"offers": [
+		{"id": "bar_help", "label": "Aiuto barista", "workplace": "bld_bar_campanile", "hours": [[420, 720], [960, 1140]], "holiday": true, "weekly_net": 30000},
+		{"id": "shop_clerk", "label": "Commesso all'alimentari", "workplace": "bld_alimentari", "hours": [[480, 780], [960, 1170]], "holiday": false, "weekly_net": 31000},
+		{"id": "workshop_help", "label": "Garzone in falegnameria", "workplace": "bld_falegnameria", "hours": [[480, 720], [840, 1080]], "holiday": false, "weekly_net": 32000},
+		{"id": "garage_help", "label": "Aiuto meccanico in officina", "workplace": "bld_officina", "hours": [[480, 720], [840, 1080]], "holiday": false, "weekly_net": 33000},
+		{"id": "office_clerk", "label": "Impiegato d'ufficio", "workplace": "bld_palazzo_uffici", "hours": [[540, 780], [840, 1080]], "holiday": false, "weekly_net": 35000}
+	],
+	"min_age": 18,
+	"warn_below": 0.5,
+	"max_warnings": 2,
+	"employer_capital": 1000000
+}

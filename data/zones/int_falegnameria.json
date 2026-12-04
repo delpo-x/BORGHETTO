@@ -1,0 +1,70 @@
+{
+	"schema_version": 1,
+	"id": "int_falegnameria",
+	"name": "Falegnameria",
+	"kind": "interior",
+	"building": "bld_falegnameria",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"a": "wardrobe",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WsssssooaaaaaW",
+		"WooooooooooooW",
+		"WottoooottoooW",
+		"WooooooooooooW",
+		"WoooooooooookW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "falegnameria_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "falegnameria_banco",
+			"at": [
+				2,
+				3
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Banco da lavoro",
+			"text": "Pialle, morsetti e trucioli profumati.",
+			"place": "bld_falegnameria",
+			"jobs": [
+				"carpenter"
+			]
+		},
+		{
+			"id": "falegnameria_legno",
+			"at": [
+				1,
+				1
+			],
+			"kind": "shelf",
+			"verb": "Guarda",
+			"title": "Tavole",
+			"text": "Noce, rovere e abete messi a stagionare."
+		}
+	]
+}

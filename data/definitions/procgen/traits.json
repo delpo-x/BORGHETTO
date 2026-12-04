@@ -1,0 +1,93 @@
+{
+	"schema_version": 1,
+	"_doc": "Personality traits, GDD §3.2. Values 0..100 drawn from a normal distribution, clamped. Exclusive pairs cannot both exceed the limit.",
+	"traits": [
+		{
+			"id": "extraversion",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Estroversione"
+		},
+		{
+			"id": "generosity",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Generosità"
+		},
+		{
+			"id": "ambition",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Ambizione"
+		},
+		{
+			"id": "impulsiveness",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Impulsività"
+		},
+		{
+			"id": "prudence",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Prudenza"
+		},
+		{
+			"id": "empathy",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Empatia"
+		},
+		{
+			"id": "competitiveness",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Competitività"
+		},
+		{
+			"id": "honesty",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Onestà"
+		},
+		{
+			"id": "curiosity",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Curiosità"
+		},
+		{
+			"id": "assertiveness",
+			"mean": 50,
+			"sd": 18,
+			"min": 5,
+			"max": 95,
+			"name": "Assertività"
+		}
+	],
+	"exclusive_pairs": [
+		[
+			"impulsiveness",
+			"prudence",
+			80
+		]
+	]
+}

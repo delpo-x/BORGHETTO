@@ -1,0 +1,658 @@
+# Decisioni di progetto
+
+Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **accettata**), contesto, decisione, alternative, conseguenze. Le decisioni non si cancellano: si sostituiscono con una nuova voce che cita la precedente.
+
+---
+
+## D-001 — Versione del motore: Godot 4.7 stable
+
+- **Data:** 2026-12-02 · **Stato:** provvisoria
+- **Contesto:** il GDD indica "Godot 4.x". Test ed export richiedono una versione precisa.
+- **Decisione:** Godot **4.7-stable** (build ufficiale firmata, già presente sulla macchina di sviluppo).
+- **Alternative:** 4.5/4.6 (più collaudate, meno funzioni); restare su "4.x" generico (test non riproducibili).
+- **Conseguenze:** `project.godot` dichiara la feature `4.7`. Un aggiornamento di minor version va registrato qui e verificato con l'intera suite di test.
+
+## D-002 — Torbiato reale come struttura, contenuti di fantasia
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 (risolve la contraddizione tra §1.4 e §6.1 della v1.1); aggiornata da D-013 (nome Borghetto, nomi dei luoghi inventati)
+- **Contesto:** la v1.1 diceva sia "ricostruzione di Torbiato" sia "paese di fantasia, non copia di un luogo reale".
+- **Decisione:** "Borghetto" è il **titolo**. La mappa riproduce la **struttura spaziale** di Torbiato (strade, piazza, chiesa, aree verdi, rapporti tra i luoghi), semplificata. **Abitanti, attività commerciali, nomi, insegne e storie sono inventati**; nessun PNG ricalca una persona reale, nessun negozio riproduce un esercizio reale per nome o insegna.
+- **Alternative:** (a) borgo interamente di fantasia ispirato a Torbiato — nessun rischio, minore riconoscibilità; (b) ricostruzione fedele con attività reali — massima riconoscibilità, rischi di immagine, privacy e marchi.
+- **Conseguenze:** l'inventario luoghi (`MAP_REFERENCE.md`, prima della Fase 1) registra solo elementi pubblici/strutturali e fonti cartografiche aperte con licenza compatibile (es. OpenStreetMap, ODbL — attribuzione richiesta).
+
+## D-003 — Framework di test interno, senza dipendenze
+
+- **Data:** 2026-12-02 · **Stato:** accettata
+- **Contesto:** §14.1.9 vieta dipendenze esterne non verificate; servono test automatici dalla Fase 0.
+- **Decisione:** runner minimale in `tests/run_tests.gd` + classe base `tests/framework/test_case.gd`. Esecuzione headless da riga di comando, codice di uscita 0/1.
+- **Alternative:** GUT o gdUnit4 (più funzioni: mock, report, integrazione editor; dipendenza da valutare per licenza e compatibilità con 4.7).
+- **Conseguenze:** nessuna cattura degli errori di runtime GDScript dentro un test (limite noto, documentato nel runner). Rivalutare GUT/gdUnit4 se i test di simulazione lo richiederanno.
+
+## D-004 — Valori visivi provvisori
+
+- **Data:** 2026-12-02 · **Stato:** provvisoria (il GDD §11.1 rimanda la scelta a un prototipo visivo)
+- **Decisione:** viewport di riferimento 1280×720, stretch `canvas_items` + aspect `expand`, filtro texture `nearest` (adatto a pixel art). Dimensione tile **non** fissata: si decide nel prototipo visivo della Fase 1 (candidata 16 px).
+- **Conseguenze:** valori in `project.godot`, modificabili senza impatto sul codice.
+
+## D-005 — Renderer Compatibility
+
+- **Data:** 2026-12-02 · **Stato:** accettata
+- **Contesto:** gioco 2D, target desktop e smartphone (§9.5).
+- **Decisione:** renderer `gl_compatibility` su tutte le piattaforme.
+- **Alternative:** Forward+/Mobile (funzioni 3D avanzate inutili qui, minore compatibilità con dispositivi economici).
+
+## D-006 — Configurazione a livelli con validazione
+
+- **Data:** 2026-12-02 · **Stato:** accettata
+- **Decisione:** `res://data/defaults/config.json` (versionato, `schema_version`) → `user://config.json` (facoltativo) → argomenti CLI `--set=chiave=valore`. Sono accettate solo chiavi presenti nei default e con lo stesso tipo; gli errori sono segnalati senza bloccare l'avvio. Logica pura in `config_store.gd`, testata.
+- **Conseguenze:** ogni nuovo parametro va aggiunto ai default; un file utente con `schema_version` più recente viene ignorato (le migrazioni arriveranno con la persistenza, Fase 2).
+
+## D-007 — Cartella dati utente dedicata
+
+- **Data:** 2026-12-02 · **Stato:** accettata
+- **Decisione:** `config/use_custom_user_dir` con nome `Borghetto` (su Windows `%APPDATA%\Borghetto`), invece di `Godot/app_userdata/<nome>`.
+- **Conseguenze:** salvataggi e log in un percorso stabile, indipendente dall'editor.
+
+## D-008 — Grafica segnaposto procedurale, tile 16 px
+
+- **Data:** 2026-12-02 · **Stato:** provvisoria (aggiorna D-004 sulla dimensione tile)
+- **Contesto:** la Fase 1 richiede una mappa giocabile; la direzione artistica (GDD §11) non è ancora decisa e non ci sono asset.
+- **Decisione:** tile di **16 px** (≈ 5 m); tile e personaggio disegnati in codice da `data/definitions/tiles.json` (colore, pattern, solidità) tramite `tileset_builder.gd`. Nessun asset esterno.
+- **Alternative:** asset gratuiti di terze parti (licenze da verificare, stile incoerente); generazione con servizi a pagamento (vietata da §14.1.6).
+- **Conseguenze:** la grafica finale sostituirà solo la texture dell'atlante: dati delle zone e collisioni restano invariati. Zoom camera configurabile (`ui.camera_zoom`, default 3).
+
+## D-009 — Mappe come dati JSON, esterno generato da script
+
+- **Data:** 2026-12-02 · **Stato:** accettata
+- **Decisione:** ogni zona è un file `data/zones/<id>.json` (legenda carattere → tile, righe, spawn, porte, interagibili). L'esterno è generato da `tools/mapgen/torbiato_exterior.py`, rinominato `borghetto_exterior.py` con D-013 (solo libreria standard); gli interni sono scritti a mano. Il gioco valida tutti i dati all'avvio (`world_data.gd`) e mostra gli errori invece di partire con dati rotti.
+- **Alternative:** TileMap disegnate nell'editor (difficili da validare e da diffondere in rete); formato Tiled (dipendenza esterna).
+- **Conseguenze:** le mappe sono testabili senza scena; in Fase 7 l'host potrà inviare l'id di zona invece della mappa.
+
+## D-010 — Regola di accesso agli edifici
+
+- **Data:** 2026-12-02 · **Stato:** accettata
+- **Decisione:** ogni edificio in `data/definitions/buildings/buildings.json` ha `access`: `public` (aperto a tutti), `private` (solo `owner`), `locked` (nessuno). Il controllo è in `building_registry.gd` (`can_enter`), funzione pura, così in Fase 7 l'host potrà applicare la stessa regola.
+- **Conseguenze:** orari di apertura e chiavi sono rimandati alla Fase 2 (orologio di gioco) e Fase 4 (inventari).
+
+## D-011 — Proceduralità controllata come pilastro
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 (richiesta esplicita; modifica i pilastri come previsto da GDD §14.1.2)
+- **Contesto:** il GDD v1.2 prevedeva simulazione autonoma e dialoghi AI, ma non una generazione procedurale strutturata dei contenuti. Ogni partita sarebbe partita dagli stessi abitanti scritti a mano.
+- **Decisione:** nono pilastro (GDD §1.2) e nuovo capitolo §17. Geografia di Torbiato, edifici, regole e cataloghi sono fissi; abitanti, relazioni, eventi, abitudini e parametri economici iniziali sono generati a ogni nuova partita. Generazione iniziale deterministica da `world_seed` con stream separati per sistema; evoluzione con casualità pesata e limitata, riproducibile dallo stato salvato. Generatori come logica pura con validatore di invarianti; l'AI non genera stato.
+- **Alternative:** (a) popolazione interamente scritta a mano: massimo controllo, nessuna rigiocabilità; (b) generazione libera anche della mappa: varietà, ma perde la riconoscibilità di Torbiato (D-002); (c) contenuti generati dall'AI: vietato da §8.1 e non riproducibile.
+- **Conseguenze:** la Fase 2 introduce il generatore di popolazione al posto di cinque PNG fissi; ogni fase successiva aggiunge il proprio generatore con test di riproducibilità e invarianti su molti seed. Il capitolo è in coda (§17) per non rinumerare i riferimenti esistenti. `simulation.rng_seed` resta il seed predefinito per test e sviluppo; la scelta del seed per una nuova partita arriva con il salvataggio (Fase 2). Restano aperte le decisioni §15.13–15.
+
+## D-012 — AI centrale con catena di provider: Claude API, Ollama, menu
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("ai centrale, api key + modello Claude + modello ollama locale di emergenza"); ordine della catena modificato da D-015
+- **Contesto:** la libertà d'azione aperta (D-014) richiede di tradurre intenzioni in linguaggio naturale. Il GDD v1.3 trattava l'AI come opzionale e accessoria.
+- **Decisione:** l'AI diventa centrale come interprete, voce dei PNG e narratore, ma resta non autorevole (GDD §8.1). Interfaccia `AIProvider` con catena di ripiego: (1) Claude via API Anthropic, modello configurabile, predefinito `claude-opus-5-5`, output JSON con schema; (2) modello locale via Ollama; (3) menu deterministico; (4) mock per i test. Chiamate solo dall'host; chiave API in variabile d'ambiente o file in `user://`, mai nel client, nei salvataggi, nei log o in `res://`.
+- **Nota sui costi:** l'abbonamento Claude Pro non include l'accesso API. Serve una chiave della Claude Console con fatturazione a consumo. Prezzi indicativi per milione di token (input/output): Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0,10/$0,50. Il modello si sceglie in configurazione dopo le misure della prova di fattibilità.
+- **Alternative:** (a) solo modello locale: gratis, qualità dell'interpretazione da verificare; (b) solo cloud: qualità alta, nessun gioco senza rete e chiave; (c) AI solo per i dialoghi: libertà limitata a un menu.
+- **Conseguenze:** GDD pilastri 7 e 8, §8.1, §8.2, nuovo §8.6 (costi, tempi massimi, limite di spesa). Il gioco resta avviabile senza Internet né API a pagamento (§14.1.6) grazie a Ollama e al menu. Nuova fase di prova di fattibilità dell'interprete prima della Fase 2 (`ROADMAP.md`).
+
+## D-013 — Borghetto, comune immaginario; abitanti tutti generati
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("personaggi random generati all'inizio di ogni partita, il comune si chiamerà Borghetto"). Aggiorna D-002.
+- **Contesto:** temi come crimine organizzato, lotta per il potere e nuovi credi (D-014) non devono poter essere associati a un luogo, a istituzioni o a persone reali.
+- **Decisione:** il luogo del gioco è **Borghetto**, comune immaginario. La geografia resta derivata da Torbiato tramite OpenStreetMap (ODbL), ma strade, chiesa e luoghi hanno nomi inventati (`tools/mapgen/borghetto_exterior.py`, zona `ext_borghetto`). Nessuna istituzione reale è rappresentata. Tutti gli abitanti sono generati a ogni nuova partita: nessun cast fisso (chiude GDD §15.13).
+- **Alternative:** (a) mantenere il nome Torbiato: più riconoscibile, rischi di immagine con temi criminali o religiosi; (b) mappa interamente inventata: perde la base geografica già costruita.
+- **Conseguenze:** rinominati generatore, file di zona e riferimenti nel codice e nei test; corrispondenza tra nomi del gioco e nomi OSM in `MAP_REFERENCE.md`. D-002 resta valida per la regola di tutela.
+
+## D-014 — Libertà d'azione aperta: intenzioni, mattoni sociali, interprete
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 (modifica i pilastri 1, 7 e 8 come previsto da GDD §14.1.2)
+- **Contesto:** il committente indica come fulcro del gioco la possibilità di tentare qualsiasi scelta (fondare un clan, rovesciare il potere comunale, istituire un credo) e vederne i risvolti sociali, accettando compromessi su tutto il resto.
+- **Decisione:** GDD §18. Il giocatore esprime un'intenzione; l'interprete AI la traduce in un piano di operazioni da un catalogo chiuso, applicate a pochi mattoni sociali generici (persona, gruppo, idea, istituzione e ruolo, patto, risorsa e luogo, progetto, evento); il server valida e risolve in modo deterministico; l'AI racconta l'esito. I PNG usano gli stessi mattoni. Senza AI, le stesse operazioni si compongono da menu. Limiti di contenuto in §18.7.
+- **Alternative:** (a) azioni predefinite per ogni attività: controllabile, ma la libertà si esaurisce in fretta; (b) AI che decide anche gli esiti: libertà apparente totale, ma stato incoerente, non riproducibile e manipolabile.
+- **Conseguenze:** il catalogo delle operazioni è il vero limite e cresce per fasi, con test; le intenzioni non coperte vengono dichiarate al giocatore e registrate. La fattibilità dell'interprete va misurata prima di costruirci sopra (prova di fattibilità in `ROADMAP.md`).
+
+## D-015 — Claude tramite abbonamento come interprete principale, con ricette
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("Dobbiamo fare in modo che l'abbonamento di Claude sia utilizzato al massimo delle nostre possibilità, perché il modello locale è molto meno affidabile"). Modifica D-012.
+- **Contesto:** il committente ha un abbonamento Claude, non una chiave API. L'abbonamento non dà accesso all'API, ma include Claude Code, che ha una modalità non interattiva (`claude -p`) con output JSON vincolato a uno schema (`--output-format json --json-schema`).
+- **Decisione:** catena `AIProvider`: (1) Claude tramite abbonamento, invocato dall'host via Claude Code senza strumenti abilitati; (2) Claude via API, facoltativo; (3) ricette con modello locale via Ollama; (4) menu; (5) mock. Ogni piano di Claude validato diventa una ricetta riusabile, che il modello locale si limita a riconoscere e riempire. Un gestore del consumo con code a priorità protegge la quota (GDD §8.7).
+- **Verificato** (documentazione di Claude Code e articolo di supporto sui piani Pro/Max, letti il 2026-12-02): esistono un limite per sessione di 5 ore e un limite settimanale, condivisi tra chat e Claude Code, senza numeri pubblicati; esistono i flag `--output-format json` e `--json-schema` con il risultato in `structured_output`; se è definita `ANTHROPIC_API_KEY`, Claude Code usa la chiave con addebito a consumo.
+- **Non verificato:** le condizioni d'uso di Anthropic per questo impiego, in particolare con più giocatori (GDD §15.17); che `claude -p` usi l'abbonamento (la documentazione lo lascia intendere senza dirlo).
+- **Alternative:** (a) chiave API come principale: affidabile e misurabile, ma costo a consumo; (b) Ollama come principale: gratis, ma molto meno affidabile secondo il committente.
+- **Conseguenze:** Claude Code deve essere installato e collegato sull'host; il gioco resta giocabile senza (ricette, Ollama, menu). Lo sviluppo con Claude Code consuma la stessa quota. La Fase 1b misura quante interpretazioni regge una finestra di 5 ore.
+
+## D-016 — Mestieri obbligatori; lavoro, ruolo e hobby distinti
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 (lista del committente più i mestieri suggeriti, tranne l'allenatore di calcio, che resta un hobby)
+- **Contesto:** il generatore doveva solo occupare i posti delle attività esistenti. Il committente vuole un borgo completo, con mestieri sempre presenti e distinti dagli hobby.
+- **Decisione:** GDD §17.10. 41 mestieri e 42 posti obbligatori (due agenti di polizia locale, uno comandante), coperti a ogni nuova partita da residenti, con genere sempre casuale ed età plausibile per il mestiere. Lavoro (al massimo uno), ruolo istituzionale (si somma al lavoro) e hobby (da 0 a 3, senza reddito formale) sono tre livelli separati. Durante la partita i posti possono restare vacanti. Popolazione di circa 100–130 abitanti, con due livelli di dettaglio della simulazione (GDD §3.1).
+- **Alternative:** (a) solo i 22 posti iniziali del committente; (b) mestieri tutti probabilistici: più varietà, ma il borgo potrebbe restare senza medico o senza prete.
+- **Conseguenze:** la Fase 2 genera l'intera popolazione come dati e ne simula in dettaglio 5; servono molti più luoghi di lavoro sulla mappa (decisione aperta GDD §15.16); l'invariante dei mestieri entra nei test su 200 seed.
+
+## D-017 — Tre canali dell'interfaccia scritta
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("farei tre distinzioni per quanto riguarda l'interfaccia scritta dialogo, intenzione e chiamata telefonica o messaggio")
+- **Decisione:** GDD §18.9. Dialogo (a voce, con PNG presenti), intenzione (azione del personaggio, ciclo §18.3), telefonata o messaggio (a distanza, con telefono e numero conosciuto). Il canale lo sceglie sempre il giocatore. I messaggi sono asincroni, restano come prove e le loro risposte possono attendere Claude nella coda a priorità più bassa.
+- **Alternative:** un'unica casella di testo con canale dedotto dall'AI: più fluida, ma ambigua e più costosa in quota.
+- **Conseguenze:** testimoni e conoscenze diversi per canale; il telefono diventa un oggetto con registro di chiamate e messaggi; i numeri di telefono sono conoscenze (GDD §4.3).
+
+## D-018 — Gemini primo provider, poi Claude, poi Ollama
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("la prima linea è gemini, seconda claude e terza ollama"). Modifica l'ordine di D-015.
+- **Decisione:** catena dell'interprete: Gemini (API di Google, chiave letta solo dalla variabile d'ambiente `GEMINI_API_KEY` dell'host) → Claude tramite abbonamento → ricette con Ollama → menu. Ogni provider remoto passa dal gestore del consumo, che mette in pausa solo il provider che ha raggiunto il limite. I piani validi di Gemini e di Claude diventano ricette.
+- **Alternative:** Claude primo (D-015): più affidabile sui piani provati, ma consuma la quota dell'abbonamento condivisa con la chat.
+- **Conseguenze:** la chiave non va mai in config, salvataggi, log o `res://`; senza variabile Gemini viene saltato. Da verificare: modello predefinito (`ai.gemini_model` = `gemini-4-hydrogen`, `ai.gemini_thinking_level` = `medium`, scelti dal committente), limiti del piano gratuito, condizioni d'uso (con il piano gratuito Google può usare i dati inviati). GDD §8.2 da riallineare.
+
+## D-019 — Riserva parallela di provider gratuiti, voce stabile per PNG
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("Sì, scrivi D-019 e prepara il provider"), dopo la proposta di usare altre chiavi gratuite insieme a Gemini e un modello per categoria di persone.
+- **Decisione:** GDD §8.2. Servizi gratuiti con API compatibile OpenAI (Groq, OpenRouter, Mistral, NVIDIA NIM) tramite un unico provider generico configurato in `ai.compat_services`; chiave solo in una variabile d'ambiente dell'host. Ordine: Gemini → servizi gratuiti (per qualità misurata) → Claude → ricette con Ollama → menu. Un servizio si abilita solo dopo almeno il 90% di piani validi sulla suite. Le richieste concorrenti si distribuiscono sui provider liberi; pause per limite separate per provider. Per i dialoghi ogni PNG riceve alla prima conversazione un modello dei dialoghi stabile, della fascia legata ai suoi tratti di istruzione e arguzia (proposta del committente: modelli più deboli per personalità meno furbe); la simulazione decide il contenuto, il modello solo la forma (GDD §8.3).
+- **Alternative:** un modello per fascia d'età (per esempio Groq per i minori di 14 anni, un altro per gli over 65): scartata perché il carico sarebbe squilibrato, la qualità dei piani dipenderebbe dall'età del personaggio e un guasto zittirebbe un'intera fascia.
+- **Stato dei dettagli:** da confermare dal committente dopo le misure (fasce, soglie, prova sul parlato).
+- **Conseguenze:** lo stile per età viene dalla scheda del PNG nel prompt. Da verificare per ogni servizio: modello, supporto allo schema JSON, limiti gratuiti, condizioni d'uso dei dati (decisione aperta, come §15.17). Cloudflare Workers AI richiede l'id dell'account nell'indirizzo: non incluso per ora. Se tutti i provider remoti sono occupati, la richiesta scende alle ricette o al menu: una coda d'attesa è lavoro futuro.
+
+## D-020 — Luoghi fissi, lotti edificabili, un seed per partita
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("LUOGHI BEN DEFINITI IN OGNI EDIFICIO+POSSIBILITà DI COSTRUIRIE IN LOTTI VUOTI ED APRIRE ATTIVITà"; "STESSO SEED"). Chiude GDD §15.14 e §15.15.
+- **Decisione:** ogni edificio ha luoghi ben definiti e fissi: lo stesso locale ospita sempre la stessa attività in ogni partita. Sulla mappa ci sono lotti vuoti in cui abitanti e giocatore possono costruire e aprire nuove attività. In multigiocatore tutti i giocatori di una partita condividono lo stesso seed e quindi lo stesso borgo.
+- **Alternative:** tipo di attività generato a ogni partita (più varietà, ma interni, oggetti e test da rifare per ogni combinazione); seed diversi per giocatore per sfide e confronti (non ha senso in un mondo condiviso dall'host).
+- **Conseguenze:** l'assegnazione delle attività agli edifici diventa parte della mappa fissa (GDD §15.16, da scegliere con il committente). Il generatore della mappa deve segnare i lotti vuoti. Permessi, costi e tempi di costruzione restano aperti con §15.7.
+
+## D-021 — Attività riunite in 12 edifici, ampliamento a sud-ovest
+
+- **Data:** 2026-12-02 · **Stato:** accettata dal committente il 2026-12-02 ("Sì, approvo"). Chiude GDD §15.16.
+- **Decisione:** soluzione mista. Negozi e uffici al piano terra o ai piani delle case del centro, riuniti in edifici A–I; zona artigianale, rifugio con veterinario e lotti vuoti in un ampliamento della mappa a sud-ovest (J–L). Tabella in GDD §17.10, "Edifici delle attività".
+- **Alternative:** solo ampliare la mappa (borgo più grande e dispersivo); solo riunire (niente spazio per officine rumorose, rifugio e lotti).
+- **Conseguenze:** da rigenerare la mappa esterna con lo script (`tools/mapgen/borghetto_exterior.py`), sempre derivata da OpenStreetMap, scegliendo quali case diventano A–I; ogni attività richiede il suo interno, aggiunto per fasi.
+
+
+## D-022 — Attributi dei personaggi: abilità fisiche e sociali, genetica, crescita
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente (riepilogo delle decisioni del 2026-12-02; per i conflitti col GDD "Fai tutto come credi").
+- **Decisione:** GDD §3.6. Abilità fisiche (forza, resistenza, velocità, agilità, coordinazione, destrezza) per giocatore e PNG; abilità sociali solo per i PNG; scala 0–100. Il giocatore distribuisce 360 punti (media 60). I PNG sono generati da genetica, età, costituzione, storia, professione e abitudini. Genetica a più varianti per abilità, ereditata da entrambi i genitori con ricombinazione; si eredita il potenziale, non l'allenamento. Curve di crescita e declino diverse per abilità; allenamento con progressione equilibrata, fatica, recupero e infortuni.
+- **Scelte prese per risolvere i conflitti col GDD:** personalità, abilità sociali e competenze di mestiere sono tre elenchi separati (la personalità dice cosa il PNG tende a fare, l'abilità quanto gli riesce); la persuasione passa dalle competenze alle abilità sociali; l'empatia resta tratto della personalità, l'ascolto è l'abilità; le azioni sociali del giocatore si risolvono con testo, relazione e abilità del PNG che ascolta; la ricombinazione usa un flusso casuale derivato dal seed; le famiglie iniziali nascono geneticamente coerenti. Proposte da confermare: elenco delle abilità sociali, limiti 20–85 per il giocatore.
+- **Alternative:** abilità sociali anche per il giocatore (scartata dal committente: il giocatore si esprime con le proprie parole); valori estratti a caso per ogni PNG (scartata: popolazione scollegata dalla storia).
+- **Conseguenze:** aperti in GDD §15.18–23 gli elenchi definitivi, la formula delle azioni sociali, il modello genetico, le curve e l'allenamento. Nessun codice finché non sono chiusi.
+
+## D-023 — Abilità sociali: dieci abilità, prove contrapposte, leve per il giocatore
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente ("Fai tutto come credi", poi "Procedi"). Chiude GDD §15.19 e §15.20.
+- **Decisione:** GDD §3.6. Dieci abilità sociali per i PNG (persuasione, negoziazione, ascolto, intuito sociale, eloquenza, leadership, mediazione, inganno, intimidazione, insegnamento). Ogni operazione sociale confronta l'abilità di chi agisce con la difesa di chi riceve: probabilità 50 + differenza/2, più relazione, personalità e contesto, tra 5 e 95, estratta dallo stream con seed. Il giocatore usa le leve: fatti veri sul bersaglio a cui il suo argomento si appella, verificati dal server (50 + 10 per leva, fino a 90). Valori iniziali da età, professione, piccola spinta della personalità e variazione; nessuna eredità genetica. Crescita con l'uso, rendimenti decrescenti, lento ritorno al valore di partenza se inutilizzate.
+- **Alternative:** l'AI dà un voto alla qualità del testo del giocatore (scartata: risultati non riproducibili, premia chi scrive bene invece di chi conosce il borgo, e l'AI non deve decidere gli esiti, GDD §8.1); abilità sociali anche al giocatore (scartata in D-022).
+- **Conseguenze:** lo schema del piano dell'interprete aggiunge il campo delle leve; il menu senza AI deve proporle. Pesi dei modificatori nei dati (`res://data/definitions/`), con test sulla distribuzione degli esiti. Nessun codice finché non si implementa §3.6.
+
+## D-024 — Modello genetico: geni additivi, eredità con seed, mutazione
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente ("Procedi"). Chiude GDD §15.22.
+- **Decisione:** GDD §3.6, "Modello". Per abilità fisica 8 geni da due copie (0 o 1), due condivisi tra abilità affini; potenziale = 20 + 80 × somma/16 ± 5 non ereditario. Il figlio prende a caso una copia per gene da ciascun genitore, con stream derivato dal seed e dall'id del figlio; mutazione 0,5% per copia; i nuovi arrivati portano geni dalle frequenze del catalogo. Nessuna differenza di potenziale per sesso. Valore attuale = potenziale × curva dell'età × sviluppo (0,6–1,0).
+- **Alternative:** media dei genitori più rumore (più semplice, ma niente fratelli molto diversi e niente tratti che saltano una generazione); geni con dominanza ed epistasi (più realistico, difficile da tarare e da spiegare); differenze per sesso nel potenziale (rimandata: scelta di design delicata, da decidere col committente se serve).
+- **Conseguenze:** i fondatori si generano prima dei figli; l'assegnazione dei mestieri usa il potenziale. Valori verificati con una simulazione di prova (deviazione circa 10, differenza media tra fratelli circa 7–8). Da implementare con i test elencati nel GDD.
+
+## D-025 — Curve per età e allenamento
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente ("Sì, curve"). Chiude GDD §15.23.
+- **Decisione:** GDD §3.6. Fattore dell'età per abilità: crescita a S fino al picco, plateau, declino annuo fisso fino a 65 anni e più rapido dopo, con un minimo (tabella nel GDD). L'allenamento cambia lo sviluppo (0,6–1,0), non il potenziale: guadagno per sessione 0,01 × peso dell'attività × intensità × qualità × fattore dell'età × salute × (1 − sviluppo)/0,4. Il lavoro fisico conta come allenamento. Perdita di forma dopo 14 giorni senza allenamento; fatica 0–100 con recupero notturno; infortuni lievi e gravi con probabilità che cresce con fatica, intensità ed età.
+- **Alternative:** valori che salgono a punti fissi per sessione (semplice, ma senza rendimenti decrescenti e senza legame col potenziale); curva unica per tutte le abilità (scartata dal committente: le curve devono essere diverse).
+- **Conseguenze:** verifica di prova: circa 4 punti al mese e 12 in sei mesi con tre sessioni a settimana. Catalogo delle attività in `res://data/definitions/`. Da implementare con test su curve, guadagni, perdita di forma e frequenza degli infortuni.
+
+## D-026 — Abilità fisiche e limiti del giocatore confermati
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente ("Sì, confermo"). Chiude GDD §15.18 e §15.21.
+- **Decisione:** le abilità fisiche sono sei: forza, resistenza, velocità, agilità, coordinazione, destrezza. Alla creazione il giocatore distribuisce 360 punti, con ogni abilità tra 20 e 85.
+- **Conseguenze:** la parte sugli attributi di GDD §3.6 non ha più punti aperti, salvo la taratura dei numeri con il prototipo.
+
+## D-027 — 150 abitanti a inizio partita
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente ("150").
+- **Decisione:** il generatore crea 150 abitanti (±5): 53 lavoratori sui mestieri obbligatori, almeno 53 minorenni, circa 44 tra pensionati, casalinghi, studenti maggiorenni, disoccupati e pendolari. Restano valide entrambe le regole: tutti i mestieri obbligatori coperti e minorenni almeno quanti i posti.
+- **Alternative:** 120 abitanti (proposta del committente, per un gioco più compatto): con le due regole restavano solo 14 adulti non lavoratori e il 44% di minorenni; si poteva scendere a 120 solo riducendo i minorenni o i mestieri, scelte scartate. Stima precedente di 170–220: borgo meno compatto del voluto.
+- **Conseguenze:** il generatore deve verificare tra gli invarianti il totale 145–155. Rapporto delle età ancora sbilanciato (circa un terzo di minorenni): da rivedere con il generatore se il borgo risulta poco credibile.
+
+## D-028 — Corriere e chimico tra i mestieri obbligatori
+
+- **Data:** 2026-12-03 · **Stato:** richiesta del committente ("manca il corriere come lavoro e il chimico").
+- **Decisione:** due mestieri in più, un posto ciascuno: corriere (consegne in paese e nei dintorni, senza sede fissa) e chimico (laboratorio di analisi nel poliambulatorio). I mestieri obbligatori diventano 53 e i posti 55; anche i minorenni minimi salgono a 55, per la regola di D-027.
+- **Conseguenze:** restando a 150 abitanti, gli adulti non lavoratori scendono a circa 40. Il generatore passa alla versione 3: i mondi salvati con la versione 2 vengono ignorati e rigenerati. La sede del chimico è una scelta provvisoria, da rivedere se il committente vuole un laboratorio o una fabbrica a sé.
+
+## D-029 — Chi sente le conversazioni
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("i giocatori sentono le conversazioni entro X metri, escluso il caso in cui sia specificato il 'sussurra'"; poi scelti 5 metri, sussurro entro 1 metro, PNG compresi, interruttore nel dialogo).
+- **Decisione:** una battuta detta a voce la sente chiunque sia entro 5 metri da chi parla, giocatori e PNG, nella stessa zona. Sussurrando la sente solo chi è entro 1 metro. Si sussurra con l'interruttore "Sussurra" del dialogo o scrivendo "sussurra:" all'inizio della frase. Valori in `data/definitions/social/hearing.json`.
+- **Alternative:** sussurro udibile solo dall'interlocutore (scartata dal committente: chi è attaccato sente comunque); solo i giocatori sentono (scartata: i PNG che sentono servono a testimoni e voci).
+- **Conseguenze:** la scala della mappa è fissata a 1 casella = 1 metro, un'ipotesi da confermare. I PNG che sentono ricordano di averti sentito parlare con qualcuno; cosa abbiano capito del contenuto, e se lo raccontino, verrà con conoscenze tra PNG e voci. Con il multigiocatore lo stesso controllo decide quali giocatori ricevono la battuta. Muri e porte chiuse non attenuano ancora il suono.
+
+## D-030 — Dialoghi tra PNG come categorie di interazione, senza IA
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("tra NPG i dialoghi appartengono a categorie di interazioni, non interviene inutilmente l'AI").
+- **Decisione:** una conversazione tra due PNG è un'interazione di una categoria del catalogo (per esempio saluto, chiacchiera, notizia passata, richiesta, lite), risolta dalla simulazione in modo deterministico come le operazioni sociali: chi, con chi, quale categoria, esito, effetti su relazioni e conoscenze. Nessuna chiamata all'IA, né per decidere né per scrivere. Se un giocatore è abbastanza vicino da sentirla (D-029), vede battute prese dai modelli di frase della categoria, sempre senza IA.
+- **Alternative:** battute generate dall'IA anche tra PNG (scartata: costo e limiti dei servizi gratuiti per testo che quasi nessuno legge, e contenuto non verificabile).
+- **Conseguenze:** l'IA resta solo dove c'è un giocatore che parla con un PNG, telefona o scrive (§8.3). Il catalogo delle categorie, la loro frequenza e i loro effetti sono da definire con le voci tra PNG.
+
+## D-031 — Personal trainer e allenatore di tennis
+
+- **Data:** 2026-12-03 · **Stato:** richiesta del committente ("manca anche la palestra ed il personal trainer, mettiamo anche il tennis con l'allenatore che fa parte dei lavori").
+- **Decisione:** due mestieri obbligatori in più, un posto ciascuno: personal trainer (palestra) e allenatore di tennis (campo da tennis). I posti salgono a 57 e i minorenni minimi a 57 (D-027). Il generatore passa alla versione 4: i mondi salvati prima vengono rigenerati.
+- **Conseguenze:** palestra e campo da tennis non sono ancora sulla mappa. Finché non hanno un posto (un lotto vuoto o un edificio esistente, D-020), i due lavorano fuori vista come il corriere. Gli allenamenti in palestra e il tennis come attività per allenare le abilità fisiche (D-025) sono da aggiungere.
+
+## D-032 — Tipi di relazione, corteggiamento, attrazione, tradimenti e figli
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("corteggiamento fondamentale, creare relazioni e di quale tipo"; poi: "Nessuna relazione sentimentale con minori, tra parenti stretti si può. Orientamento sì, c'è anche un'attrazione per alcuni tratti visibili dai giocatori (colore capelli, colore occhi, statura, peso, barba). Tradimenti: sì. Figli: possono capitare o si cerca di farli con scelta").
+- **Decisione:**
+  - Ogni relazione è direzionale, con le dimensioni di GDD §4.1, e ha un **tipo** che il gioco ricava da soglie ed eventi. Famiglie di tipi: sentimentale (interesse, frequentazione, fidanzati, conviventi, sposati, ex), amicizia (conoscente, amico, amico intimo), ostilità (antipatia, rivale, nemico), lavoro (collega, cliente abituale, socio, mentore e allievo), famiglia (per nascita, adozione o matrimonio). Le famiglie si combinano.
+  - Il **corteggiamento** è un percorso a tappe fatto di interazioni deterministiche, senza IA (D-030): complimento, invito a uscire, appuntamento, dichiarazione, proposta di convivenza o di matrimonio, rottura. Il "sì" a una dichiarazione o a una proposta dipende dal consenso dell'altro (il suo affetto e la sua attrazione), non da un tiro.
+  - **Limiti:** nessuna relazione sentimentale che coinvolga un minore. Tra parenti stretti adulti è ammessa.
+  - **Orientamento:** ogni PNG ne ha uno, generato; decide verso chi può nascere attrazione.
+  - **Attrazione per l'aspetto:** ogni PNG ha preferenze per tratti visibili anche ai giocatori: colore dei capelli, colore degli occhi, statura, peso, barba. L'attrazione nasce da queste preferenze e dalla compatibilità di carattere.
+  - **Tradimenti:** chi è in coppia può corteggiare un'altra persona, più facilmente se poco onesto e impulsivo; i testimoni (D-029) e le voci possono scoprirlo, con rottura o risentimento.
+  - **Figli:** una coppia può averne per caso o per scelta (tentativo deliberato); le nascite entrano nella popolazione.
+- **Conseguenze:** i PNG non hanno ancora aspetto fisico generato (capelli, occhi, statura, peso, barba): va aggiunto al generatore, ereditario come i geni (D-024), e mostrato nella scheda e negli sprite. Servono gravidanza, nascita e crescita nella simulazione. La relazione tra parenti stretti può pesare sulla classificazione per età del gioco nei negozi. Il catalogo delle interazioni tra PNG (saluto, chiacchiera, notizia, lite, poi le altre) resta da implementare.
+
+## D-033 — Aspetto visibile dei PNG
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("Aspetto dei PNG"; poi: "mettiamo anche tono muscolare, dimensione seno e dimensione glutei oltre alla carnagione").
+- **Decisione:**
+  - Ogni PNG ha un aspetto generato una volta sola: carnagione, colore dei capelli, colore degli occhi, statura da adulto, indice di massa corporea, barba (uomini), seno (donne), glutei. Il catalogo è `data/definitions/procgen/appearance.json`.
+  - Colori e statura si ereditano dai genitori: per ogni colore il figlio prende quello di un genitore con una probabilità fissata (carnagione 90%, capelli 85%, occhi 80%), altrimenti un valore nuovo per peso. La statura parte dalla media del sesso, spostata del 60% dello scarto medio dei genitori, più una variazione casuale.
+  - Quello che cambia con l'età si ricava dall'età attuale e non si salva: crescita fino a 18 anni, calo di statura dopo i 70, capelli brizzolati, grigi e poi bianchi, qualche chilo in più ogni decennio dopo i 25.
+  - Il tono muscolare non si salva: si calcola da forza e resistenza attuali, così segue l'allenamento.
+  - **Tutela:** seno, glutei, muscoli, statura e corporatura si descrivono solo per gli adulti (18 anni o più). Dei minori la scheda dice soltanto carnagione, capelli e occhi. Coerente con D-032: nessuna attrazione verso minori.
+  - La scheda mostra l'aspetto a parole a chiunque, perché è quello che si vede; i numeri (cm, kg, tono) solo in modalità debug.
+- **Conseguenze:** generatore alla versione 5, i salvataggi della versione 4 si rigenerano. Gli sprite segnaposto mostrano carnagione, capelli e barba; seno, glutei e corporatura non si vedono ancora negli sprite. Le preferenze di attrazione di D-032 possono ora leggere questi tratti.
+
+## D-034 — Orientamento e preferenze di attrazione
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("Preferenze attrazione"). I pesi sono valori iniziali da tarare.
+- **Decisione:**
+  - Ogni PNG ha un orientamento generato: eterosessuale 88%, bisessuale 7%, omosessuale 5%.
+  - Per ogni tratto visibile (capelli, occhi, statura, corporatura, barba) il PNG ha un valore preferito oppure nessuna preferenza. La statura è relativa a sé: più alto, simile (entro 5 cm), più basso. La corporatura si legge dall'indice di massa corporea: magro sotto 21, medio fino a 27, robusto oltre. I capelli brizzolati, grigi o bianchi contano come "grigi". La preferenza per la barba vale solo verso gli uomini.
+  - L'attrazione di A verso B va da 0 a 100 ed è a senso unico: si parte da 50, ogni tratto preferito che B ha aggiunge 12, ogni preferenza non soddisfatta toglie 5.
+  - **Tutela:** l'attrazione è 0 se uno dei due ha meno di 18 anni, e 0 se il sesso di B è fuori dall'orientamento di A.
+  - Conta solo l'aspetto. La compatibilità di carattere arriverà con il corteggiamento.
+  - Orientamento e preferenze si vedono solo nella scheda in modalità debug, e solo per gli adulti.
+- **Conseguenze:** generatore alla versione 6. Su seed 42 risultano 135 eterosessuali, 9 bisessuali e 6 omosessuali, con 4451 coppie possibili e un punteggio mediano di 52 (da 25 a 98). Nessuna interazione usa ancora il punteggio: lo leggeranno corteggiamento e tradimenti (D-032).
+
+## D-035 — Corteggiamento del giocatore e mini creazione del personaggio
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("Corteggiamento"; alle domande: "Mini creazione", "Soglie fisse"). Soglie e valori sono iniziali, da tarare.
+- **Decisione:**
+  - **Mini creazione:** a inizio partita nuova il giocatore sceglie sesso, età (da 18 a 80 anni), carnagione, capelli, occhi, statura, corporatura, barba (uomo), seno (donna) e glutei. Il personaggio è sempre adulto. Le scelte si salvano con il mondo; se mancano, la schermata si riapre. La distribuzione a punti delle abilità fisiche non c'è ancora.
+  - **Tappe:** nessuna, vi frequentate, fidanzati, conviventi, sposati, ex. La tappa è salvata nel rapporto del PNG con il giocatore.
+  - **Azioni** dal menu Azioni del dialogo: complimento, invito a uscire, appuntamento, dichiarazione, proposta di convivenza, proposta di matrimonio, lasciare. Ognuna appare solo dalle tappe in cui ha senso.
+  - **Consenso a soglie fisse, senza tiri:** il PNG accetta se simpatia e confidenza verso il giocatore e la sua attrazione per l'aspetto del giocatore (D-034) raggiungono tutte le soglie del passo. Invito: simpatia 15, confidenza 20, attrazione 55. Dichiarazione: 40, 40, 60. Convivenza: 60, 60, 55. Matrimonio: 70, 70, 55. Un rifiuto toglie 3 di simpatia. Ogni passo si prova una volta al giorno.
+  - **Tutela:** con un minore non compare nessuna azione, e il calcolo rifiuta comunque.
+  - **Chi ha già un partner:** ogni soglia sale di 15; chi ha onestà 70 o più rifiuta sempre ("Ho già qualcuno").
+- **Conseguenze:** i PNG non si corteggiano ancora tra loro, le relazioni sentimentali del giocatore non entrano nella memoria del PNG né nelle voci, convivenza e matrimonio non cambiano casa né famiglia, e la compatibilità di carattere non conta ancora. Lo sprite del giocatore non mostra l'aspetto scelto.
+
+## D-036 — La norma con rare eccezioni
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("L'obiettivo deve essere sempre quello di avere un mondo semi realistico che comunque rispecchi la norma, ma con qualche eccezione che rende le partite epiche"; poi: "Sì, implementa").
+- **Principio:** ogni sistema segue la norma; sopra la norma c'è una piccola probabilità di eccezioni. Le frequenze stanno nei file di dati. Ogni eccezione dipende dal seme (la stessa partita si riproduce uguale), in debug è segnata e non scavalca mai le tutele: niente di sentimentale con i minori.
+- **Corteggiamento:** sui passi che cambiano tappa (invito, dichiarazione, convivenza, matrimonio) un tiro fisso per mondo, PNG, passo e giorno decide due sorprese. Colpo di fulmine, 5%: sì anche sotto soglia, solo se l'attrazione è sopra zero, quindi mai fuori dall'orientamento. Ripensamento, 2%: no anche con tutte le soglie raggiunte. Non toccano il rifiuto di chi è fedele al proprio partner.
+- **PNG fuori dal comune:** ogni paese ha da 1 a 2 abitanti con un tratto eccezionale. Talento (40%): la sua abilità fisica migliore sale di 15 di potenziale, fino al tetto genetico. Bellezza (30%, solo adulti): l'attrazione di tutti verso di lui o di lei sale di 20. Carattere imprevedibile (30%): impulsività 95, prudenza 8.
+- **Conseguenze:** generatore alla versione 7. Gli eventi rari tra PNG (amori inattesi, tradimenti clamorosi, coppie storiche che si lasciano) non ci sono ancora: servono prima le interazioni autonome tra PNG.
+
+## D-037 — Giornate fuori norma nei comportamenti dei PNG
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("eccezioni in generale nei comportamenti dei npg"). Applica il principio di D-036. Frequenze iniziali, da tarare.
+- **Decisione:**
+  - Ogni giorno ogni PNG segue la routine, salvo al massimo una giornata fuori norma, decisa da un tiro fisso per mondo, PNG e giorno. Non serve salvarla: si ricalcola sempre uguale.
+  - Malattia (2% al giorno): resta a casa tutto il giorno; un adulto passa dal poliambulatorio tra le 9 e le 10.
+  - Salta il lavoro (1%, solo chi lavora): nelle ore di lavoro va al bar del campanile.
+  - Giornata no (4%): risponde con un tono più freddo. Ottimo umore (4%): con un tono più caldo. Anche il malato risponde più freddo.
+  - Il carattere conta: un "carattere imprevedibile" (D-036) ha giornate strane tre volte più spesso, chi è molto impulsivo una volta e mezza; chi è molto prudente salta il lavoro un terzo delle volte.
+  - La notte non cambia mai.
+  - In modalità debug la scheda dice "Oggi: giornata fuori norma" e quale.
+- **Conseguenze:** in un paese di 150 abitanti ogni giorno circa 16 persone escono dalla norma, di solito per l'umore. I PNG non dicono ancora a parole perché sono a casa o al bar ("oggi non sto bene"), e le giornate strane non entrano nelle voci di paese.
+
+## D-038 — Incontri tra abitanti
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("Interazioni tra PNG"). Applica il principio di D-036. Valori iniziali, da tarare.
+- **Decisione:**
+  - Ogni quarto d'ora di gioco gli abitanti che si trovano nello stesso posto vengono messi a coppie. Ogni coppia ha il 35% di probabilità di incontrarsi davvero. Chi è fuori vista non incontra nessuno.
+  - Un incontro può essere un saluto, due chiacchiere, una risata (solo tra chi si conosce un po'), un aiuto, una discussione o un corteggiamento. Il carattere pesa: gli estroversi chiacchierano e scherzano di più, gli empatici aiutano, i competitivi discutono. Chi ha già un'antipatia discute il doppio, chi è affezionato la metà.
+  - Il corteggiamento avviene solo tra adulti, mai tra genitori, figli, fratelli, nonni e nipoti, e solo quando l'attrazione (D-034) arriva almeno a 60. Chi riceve le attenzioni si scalda se a sua volta è attratto, altrimenti si raffredda. Chi ha già un partner ci prova meno, e chi è onesto non ci prova affatto.
+  - Eventi rari (D-036): un litigio serio (0,4% degli incontri, -25 di simpatia a testa) e una confidenza che avvicina (0,6%, +15 di simpatia e +10 di confidenza). Con un "carattere imprevedibile" di mezzo sono tre volte più frequenti.
+  - Ogni coppia ha una confidenza in comune e una simpatia per ciascuno dei due: A può stimare B anche se B non ricambia. Partner, famiglia, coinquilini e colleghi partono da valori più alti; gli sconosciuti partono da zero.
+  - I tiri sono fissi per mondo, quarto d'ora e posto. Le relazioni e gli ultimi sei incontri di ogni coppia vengono salvati con il mondo. Se il tempo salta, si recuperano al massimo quattro quarti d'ora persi.
+  - In modalità debug la scheda mostra "Rapporti in paese" (i tre più vicini e chi è in urto). Il registro annota gli eventi rari.
+- **Conseguenze e mancanze:** di norma il paese diventa più amichevole, con qualche attrito. Il giocatore non vede ancora gli incontri (nessun fumetto o animazione) e i PNG non ne parlano. Gli incontri non producono voci né ricordi, non portano a coppie formate tra PNG (niente fidanzamenti, matrimoni o tradimenti tra di loro) e non cambiano le routine (niente uscite tra amici). Mancano anche gli incontri dei minori pensati per la loro età: per loro valgono saluti, chiacchiere, risate, aiuti e discussioni.
+
+## D-039 — Incontri visibili
+
+- **Data:** 2026-12-03 · **Stato:** accettata dal committente il 2026-12-03 ("Incontri visibili"). Rende visibili gli incontri di D-038.
+- **Decisione:**
+  - Quando due abitanti della zona in cui si trova il giocatore si incontrano, sopra le loro teste compare un fumetto: prima chi prende l'iniziativa, poi, poco più di un secondo dopo, la risposta dell'altro. Ogni fumetto resta per 4 secondi.
+  - Se il giocatore è entro la distanza a cui si sente una voce normale (5 m, D-029) legge le parole, prese da un breve elenco per ogni tipo di incontro ("Come va?" / "Si tira avanti."). Da più lontano vede solo un segno: "Ciao!", "...", "Ah ah!", "!" per una discussione, "!!" per un litigio serio.
+  - Nella folla parla una coppia alla volta: un incontro a meno di 4 caselle da un fumetto già visibile (o in arrivo) resta muto, così i fumetti non si coprono.
+  - Accessibilità: il testo ha la stessa grandezza a schermo del resto dell'interfaccia e segue la scala del testo fino al 200%. Il fondo è quello quasi opaco dei pannelli, con un bordo chiaro. Con il movimento ridotto il fumetto compare senza dissolvenza. Le frasi lunghe vanno a capo.
+- **Conseguenze e mancanze:** le battute non dipendono dal carattere né da come si conoscono i due, e le stesse frasi tornano spesso. L'intelligenza artificiale non le riscrive. Il giocatore non può unirsi a una conversazione tra due PNG, e quello che sente non entra nei suoi ricordi né in quelli dei PNG.
+
+## D-040 — Traguardo beta
+
+- **Data:** 2026-12-04 · **Stato:** proposta; il committente ha detto "procedi" senza scegliere tra le due definizioni offerte, quindi vale quella consigliata finché non la cambia.
+- **Decisione:** la beta è per un solo giocatore, senza interprete IA e senza multiplayer. Servono la Fase 2 chiusa, la Fase 3 chiusa, l'economia (Fase 4) e il nucleo dell'autonomia sociale (Fase 5), più uno scopo di gioco da decidere insieme. Interprete IA, multiplayer e ottimizzazione vanno alla versione 1.0. L'ordine è scritto nella ROADMAP.
+- **Conseguenze:** le richieste di contorno (nuovi dettagli dei PNG, nuove eccezioni) si fanno solo dopo i punti della beta o se il committente le chiede esplicitamente. Sistemati lo stesso giorno: la posizione del giocatore si salva e si ritrova al riavvio (se la casella non è più percorribile si riparte dall'ingresso del paese). Il rapporto con il giocatore usava il tratto "agreeableness", che non esiste: ora usa l'empatia.
+
+## D-041 — Bisogni dei PNG e tempo libero
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Bisogni dei PNG"). Primo passo della beta (D-040). Valori iniziali, da tarare.
+- **Decisione:**
+  - Ogni abitante ha cinque bisogni da 0 (soddisfatto) a 100 (urgente): fame, stanchezza, voglia di compagnia, voglia di svago, commissioni da fare (le commissioni solo dai 18 anni). Crescono con il tempo, più in fretta al lavoro. Di notte la stanchezza scende. La voglia di compagnia cresce di più negli estroversi, quella di svago nei curiosi.
+  - Lavoro, scuola e sonno restano fissati dalla routine. Nel tempo libero di giorno, quando la routine lo manderebbe a casa, ogni quarto d'ora l'abitante sceglie l'attività più utile: restare a casa (si mangia, si riposa, si sta in famiglia), andare al bar, fare la spesa, girare per i negozi, passeggiare sotto i portici. L'utilità somma i bisogni che l'attività soddisfa. Chi sta già facendo qualcosa tende a continuare, e un piccolo scarto fisso per mondo, abitante e quarto d'ora evita che tutti si muovano insieme.
+  - Ogni luogo ha orari di apertura (l'alimentari chiude a pranzo, il bar è aperto dalle 7 alle 22) e un'età minima: sotto i 12 anni si resta a casa, al bar si va dai 14 anni.
+  - I bisogni si salvano con il mondo. Se il tempo salta, si recuperano al massimo quattro quarti d'ora. In modalità debug la scheda mostra "Bisogni" e cosa sta facendo l'abitante.
+  - Ordine di calcolo del posto: routine, poi bisogni, poi giornata fuori norma (D-037). Il malato resta comunque a casa.
+- **Conseguenze:** in una giornata di prova (seed 42, dalle 7 alle 22) il tempo libero passa per circa l'88% a casa, il resto tra bar, spesa, passeggiate e negozi. Gli incontri (D-038) ora avvengono anche dove la gente va per scelta. Corretto lo stesso giorno: il barista e il commesso dell'alimentari avevano un luogo di lavoro scritto senza il prefisso `bld_` e non comparivano mai al lavoro.
+- **Mancano:** pasti fuori casa e cucina vera (la fame si soddisfa a casa senza scorte), soldi spesi (arriveranno con l'economia), la salute legata ai bisogni, la chiesa e i luoghi all'aperto (parco, piazza) che non sono sulla mappa, uscite insieme agli amici, bisogni dei bambini diversi da quelli degli adulti. Il giocatore vede i bisogni solo in modalità debug.
+
+## D-042 — Chiesa e piazza in uso
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Chiesa e piazza"). Secondo passo della beta (D-040).
+- **Contesto:** chiesa e piazza erano già disegnate sulla mappa, ma nessuno le usava. La porta della chiesa aveva l'identificativo `church_door`, mentre il parroco e il sacrestano lavorano in `bld_chiesa`: non comparivano mai al lavoro. La piazza non aveva un punto di ritrovo.
+- **Decisione:**
+  - La porta della chiesa diventa `bld_chiesa_door`: parroco e sacrestano ora stanno davanti alla chiesa nelle ore di lavoro.
+  - Un oggetto della mappa può indicare un luogo all'aperto con il campo `place`. La fontanella indica la "piazza": chi va in piazza si ferma lì intorno, e la mappa scrive "Piazza".
+  - Due nuove attività del tempo libero (D-041). "Sta in piazza", dai 12 anni, dalle 8 alle 21: soddisfa compagnia e svago. "È in chiesa", dai 12 anni, dalle 8 alle 12 e dalle 16 alle 19: soddisfa la compagnia e fa riposare.
+  - Un test controlla che ogni attività e ogni luogo di lavoro abbiano un punto sulla mappa, così nessuno viene mandato in un posto che non esiste.
+- **Conseguenze:** nella giornata di prova (seed 42) la piazza diventa il secondo posto più frequentato dopo casa, prima del bar. I portici si svuotano quasi del tutto. In chiesa va poca gente. Al 200% del testo la mappa toglie l'etichetta "Portici sud" per mancanza di spazio, come previsto dalla priorità delle etichette.
+- **Mancano:** messa e orari religiosi (non esistono ancora i giorni della settimana), interno della chiesa, eventi in piazza (mercato, feste), fede o religiosità dei PNG, panchine usate dai PNG. Parco e campo sportivo non hanno ancora un punto di ritrovo.
+
+## D-043 — Un piccolo carcere nel comando di polizia
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("la centrale di polizia ospita un piccolo carcere"). Richiesta esplicita fuori dall'ordine della beta (D-040).
+- **Decisione:**
+  - Il comando della polizia locale, nel Municipio, ha due celle di sicurezza per soste brevi: al massimo 3 giorni, poi la persona viene rilasciata. In un paese di 150 abitanti è credibile una camera di sicurezza, non un penitenziario: le pene lunghe si scontano fuori paese.
+  - Nelle celle vanno solo adulti, mai minori, e mai più persone dei posti disponibili.
+  - Chi è trattenuto resta dentro il Municipio, fuori vista, qualunque cosa dicano routine, bisogni o giornata fuori norma.
+  - Le permanenze si salvano con il mondo; quelle finite spariscono al salvataggio. In modalità debug la scheda mostra "Celle", fino a quando e perché.
+  - Il cartello del Municipio sulla mappa e la tabella degli edifici nel GDD citano le celle.
+- **Stato e mancanze:** il contenitore esiste ed è provato dai test, ma per ora nessuno ci finisce dentro. Mancano reati, testimoni, denunce, arresti da parte degli agenti, processo, trasferimento in un carcere vero fuori paese, visite, effetti su reputazione e lavoro, e l'interno del Municipio. Il giocatore non può ancora essere trattenuto. Il punto d'ingresso per tutto questo è `hold()` in `scripts/social/custody.gd`.
+
+
+## D-044 — I PNG si scansano per strada
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("PNG si evitano"). Chiude una parte della Fase 2 nell'ordine della beta (D-040).
+- **Decisione:** chi cammina guarda 24 px avanti nella propria corsia. Se c'è qualcuno che arriva contro o sta fermo, sposta il corpo di 6 px alla propria destra, come si fa in Italia, e torna in linea dopo averlo superato. Se raggiunge qualcuno che va nello stesso verso a meno di 12 px, aspetta un attimo. Il percorso sulla griglia non cambia: si sposta solo il disegno, quindi nessuno blocca porte o giocatore (D-008). Valori in `data/definitions/simulation/crowd.json`.
+- **Codice:** `scripts/npc/crowd.gd` (logica pura), `npc_view.gd` (spostamento laterale e attesa), `world.gd` `_crowd_tick()` ogni frame. Test in `test_crowd.gd`.
+- **Completo:** scansarsi su strada tra PNG nella zona del giocatore.
+- **Parziale:** i PNG non scansano il giocatore; nei vicoli larghi una tile due persone si sfiorano ancora un poco.
+- **Mancante:** code davanti alle porte e ricerca di percorsi alternativi.
+
+## D-045 — Interni dei luoghi di lavoro
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Interni dei luoghi di lavoro"). Chiude la Fase 2 nell'ordine della beta (D-040), salvo le case.
+- **Decisione:** 13 edifici di lavoro ora hanno un interno in cui si entra: chiesa, Municipio, scuola, poliambulatorio, palazzo degli uffici, casa dei media, portici nord e sud, negozi di Via Roma, falegnameria, officina, autosalone e rifugio. Le porte chiuse sulla mappa sono diventate porte vere, e tutti gli edifici sono pubblici. In ogni interno un oggetto con `place` (bancone, cattedra, altare...) è il posto di chi ci lavora; anche bar e alimentari hanno ora il loro. Chi lavora lì e chi ci va nel tempo libero compare dentro, entra ed esce dalla porta dell'interno. Il Municipio ha due celle con le sbarre: chi è trattenuto (D-043) si vede lì dentro e da fuori no. Due nuove tile: `bars` e `car`.
+- **Codice:** interni in `data/zones/int_*.json`, edifici in `buildings.json`, `world.gd` `_way_in_out()` e argomento di sviluppo `--show-zone=<id>`, `Custody.CELLS`. Test in `test_world_content.gd`.
+- **Completo:** ingresso, uscita e presenza di lavoratori e clienti in tutti i 13 interni.
+- **Parziale:** negli edifici con più botteghe (portici, Via Roma, uffici) tutti i lavoratori stanno vicino alla prima bottega. Nessun orario di chiusura: si entra anche di notte. Chi sta in cella è un detenuto "away" per il dialogo.
+- **Mancante:** interni delle case e della cantina (resta su appuntamento), arredi interattivi oltre la descrizione.
+
+## D-046 — Un posto per ogni bottega
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Un posto per bottega"). Risolve il limite di D-045.
+- **Decisione:** negli interni ogni banco, scrivania o studio può avere un campo `jobs` con i mestieri che lavorano lì. Dentro un edificio, chi è al lavoro va alla sua postazione: il macellaio alla macelleria, l'edicolante all'edicola. I clienti restano al posto generale dell'edificio. Ogni mestiere con un luogo di lavoro dotato di interno ha la sua postazione; ne ho aggiunte tre: comando di polizia nel Municipio, studi medici nel poliambulatorio e agenzia immobiliare negli uffici.
+- **Codice:** `zone_data.gd` legge `jobs`; `npc_placement.gd` `job_spots()` e `at_workstations()`; `world.gd` li usa solo negli interni. Test in `test_world_content.gd`.
+- **Parziale:** i lavoratori stanno dal lato dei clienti del bancone, perché i banconi sono appoggiati al muro. Chi ha più colleghi (due agenti, maestri) si sistema intorno alla stessa postazione.
+
+## D-047 — Orari di chiusura
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Orari di chiusura").
+- **Decisione:** ogni edificio pubblico ha i suoi orari in `buildings.json`, con la pausa pranzo per negozi, uffici e botteghe artigiane. Il bar apre dalle 7 alle 22, i portici sud fino alle 23 per il ristorante. Fuori orario la porta dice "È chiuso" e mostra gli orari. Se l'orario finisce mentre il giocatore è dentro, compare un solo avviso e nessuno lo spinge fuori. Chi ci lavora entra ed esce comunque, e il proprietario entra sempre. Le passeggiate sotto i portici (D-041) ora avvengono in strada davanti all'edificio (il punto `_out`), non dentro le botteghe. Un test verifica che gli orari delle attività del tempo libero (bar, spesa, negozi, chiesa) stiano dentro gli orari degli edifici.
+- **Codice:** `BuildingRegistry.is_open()`, `hours_label()`, `can_enter(..., minute)`; `world.gd` `_closing_tick()`; `npc_placement.gd` usa i punti `_out` come luoghi.
+- **Mancante:** giorni della settimana e domenica, ferie, orari diversi per ogni bottega dello stesso edificio.
+
+## D-048 — Reati e arresti tra i PNG
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Reati e arresti"). Usa le celle di D-043.
+- **Decisione:** il paese rispetta la legge e un reato è un'eccezione rara e fissata dal seme (D-036). I reati li commettono solo gli adulti, mai i minori. Per ora ci sono due reati. Il primo è la rissa: segue a volte un litigio serio (l'incontro raro "feud", D-038), più spesso tra persone impulsive. Il secondo è il furto in negozio: capita a volte mentre qualcuno fa la spesa o gira per i negozi, più spesso se è disonesto e impulsivo. Chi lo commette viene preso con probabilità del 30%, più 25% per ogni agente in servizio in Municipio, fino al 90%. Chi viene preso finisce in cella: 1 giorno per una rissa, 2 per un furto. Se le celle sono piene viene denunciato e rimandato a casa. Il paese tiene un registro degli ultimi 100 reati, salvato con il mondo e visibile nella scheda del PNG in debug. Con tutto il paese a fare la spesa due ore al giorno, in 30 giorni si contano 8 furti; nella vita normale sono meno.
+- **Codice:** `data/definitions/social/crimes.json`, `scripts/social/crimes.gd`; `world.gd` `_theft_tick()`, `_crime()`, salvataggio `crimes`. Test in `test_crimes.gd`.
+- **Parziale:** non ci sono testimoni né pettegolezzi, quindi nessuno in paese parla dei reati (Fase 3). Un arresto non si vede: chi viene preso compare in cella dal quarto d'ora successivo.
+- **Mancante:** reati del giocatore, processo, multe, conseguenze su reputazione e rapporti.
+
+## D-049 — Testimoni e pettegolezzi
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Testimoni e pettegolezzi"). Primo pezzo della Fase 3 (D-040).
+- **Decisione:** chi si trova nel luogo di un reato (D-048) quando succede lo vede, tranne i colpevoli. Ogni testimone aggiunge il 10% alla probabilità che la polizia prenda il colpevole. La notizia gira quando due abitanti chiacchierano, scherzano o si aiutano. Chi parla racconta all'altro la storia più recente che l'altro non conosce, con probabilità del 60% moltiplicata per la sua estroversione. La storia non si racconta mai al colpevole. Chi ha visto il reato perde 15 punti di simpatia verso il colpevole, chi l'ha solo sentito raccontare ne perde 6. Dopo 14 giorni la storia si dimentica. Nel dialogo c'è un nuovo argomento, "Chiedi le novità": il PNG racconta l'ultima storia che conosce, e dice se l'ha vista con i suoi occhi. Le voci si salvano con il mondo; la scheda di debug dice quante persone parlano di quel PNG.
+- **Codice:** `data/definitions/social/gossip.json`, `scripts/social/gossip.gd`, `world.gd` `_spread()`, `_think_less()`, `story_text()`; argomento `news` in `lines.json` e `dialogue.gd`. Test in `test_gossip.gd`.
+- **Parziale:** le voci riguardano solo i reati; i fatti di cronaca rosa e gli altri eventi del paese non girano ancora. Le storie non si deformano passando di bocca in bocca. Il giocatore non entra nei pettegolezzi.
+- **Mancante:** reputazione del giocatore, voci false, telefono.
+
+## D-050 — Scorrere del tempo, sonno e settimane
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 (giornata da 32 minuti, risveglio alle 7 per tutti, notte saltata quando tutti dormono, salvataggio al cambio di giornata; "procedi" sulla proposta di una giornata che vale una settimana).
+- **Contesto:** il gioco si usa in sessioni sporadiche di circa 2 ore. Con giorni veri, un anno di paese chiederebbe circa 95 sessioni.
+- **Decisione:**
+  - Le 16 ore da sveglio (7–23) durano 32 minuti reali: 30 minuti di gioco per ogni minuto reale (`time.game_minutes_per_real_second` = 0,5).
+  - Ogni giornata giocata vale una settimana del paese, e si alternano una giornata feriale (giorni dispari) e una festiva (giorni pari). L'orologio mostra "Settimana N, feriale/festivo" e l'ora su due righe.
+  - Nei festivi non c'è scuola e lavorano solo alcuni mestieri: parroco, sagrestano, barista, polizia, infermiere, ristoratore, badante e tassista. Aprono solo bar, chiesa, ristorante dei portici sud e farmacia la mattina; spesa e negozi restano chiusi.
+  - Dalle 21 si può dormire dal letto di casa. La notte si salta solo quando tutti i giocatori sono a letto; oggi c'è un solo giocatore, ma la regola è già pronta per il multiplayer. Altrimenti la notte scorre a velocità normale.
+  - Alle 23 compare un promemoria. Alle 3 chi è ancora sveglio crolla e si risveglia a casa.
+  - Durante il salto il paese vive la notte un quarto d'ora alla volta (bisogni, incontri), quindi non si perde nulla.
+  - Al risveglio delle 7 il gioco salva e lo dice.
+  - Le durate prima in giorni ora contano giornate giocate: cella fino al risveglio, voci dimenticate dopo 2 giornate (cioè due settimane).
+  - Il messaggio in alto scende sotto il riquadro del luogo e sotto i pulsanti quando, con il testo ingrandito, li toccherebbe.
+- **Codice:** `data/definitions/simulation/calendar.json`, `scripts/simulation/calendar.gd`; `Routine.where(..., holiday, holiday_jobs)`, `Needs.available(..., holiday)` e `holiday_open`, `BuildingRegistry` `holiday_hours`; `world.gd` `go_to_bed()`, `_night_tick()`, `_sleep_until_morning()`, `fast_forward()`, argomento di sviluppo `--show-sleep`; `hud.gd` `_place_message()`. Test in `test_calendar.gd`.
+- **Parziale:** i 6 giorni "saltati" di ogni settimana non producono nulla. Età, nascite e stagioni non avanzano ancora con le settimane.
+- **Mancante:** invecchiamento e nascite legati al calendario, stagioni, feste del paese. Con il testo al 200% il pulsante di azione in basso a destra esce un poco dallo schermo, un problema che c'era già prima.
+
+## D-051 — Età e nascite con le settimane
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("procedi" sulla proposta di far avanzare età e nascite).
+- **Contesto:** da D-050 ogni giornata giocata vale una settimana, ma le età erano ferme e nessuno nasceva. Il paese non cambiava da una sessione all'altra.
+- **Decisione:** a ogni risveglio il paese vive la settimana appena passata (`scripts/simulation/lifecycle.gd`, dati in `data/definitions/simulation/lifecycle.json`).
+  - Ognuno ha una settimana di compleanno fissa (1–52, ricavata dal seme e dall'id). Quella settimana compie un anno e i valori fisici si ricalcolano con l'età.
+  - A 6 anni un bambino va a scuola. A 19 uno studente senza lavoro comincia a cercarlo. A 67 lavoratori e pendolari vanno in pensione e il posto resta libero.
+  - Nasce un bambino solo da una coppia di donna e uomo conviventi, con la madre tra 18 e 44 anni. La probabilità settimanale dipende dall'età della madre e cala con i figli già avuti. I tiri dipendono dal seme: stesso mondo, stesse nascite.
+  - Il neonato eredita genoma, aspetto e cognome del padre, ha un nome unico in famiglia, l'id successivo e lo stesso nucleo della madre.
+  - Le notizie (nascite, pensioni, fine della scuola) compaiono nel messaggio del risveglio. Si salva come sempre, perché la popolazione è già nel salvataggio.
+- **Cosa manca (§14):** le morti (poi aggiunte con D-052), le adozioni e i figli di coppie dello stesso sesso, il trasloco dei figli adulti, l'assegnazione dei posti liberi ai disoccupati. Le probabilità sono state raddoppiate con D-052.
+
+## D-052 — Morti e lutto
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("procedi" sulla proposta di morti e lutti).
+- **Contesto:** con D-051 il paese invecchiava ma nessuno moriva. Dopo qualche anno di gioco sarebbe diventato un paese di centenari.
+- **Decisione:**
+  - Ogni settimana un abitante può morire con una probabilità che cresce con l'età, presa da una tabella vicina alle tavole di mortalità italiane (`mortality` in `lifecycle.json`, percentuale annua divisa per 52). Nella simulazione non muore nessun minore.
+  - Chi muore lascia la casa, il lavoro e il partner, che resta vedovo. La persona resta nel salvataggio per la storia di famiglia e nella scheda compare come defunta. Non cammina, non incontra nessuno e non ha bisogni (`world.living()`).
+  - Partner, genitori, figli e fratelli vivi sono in lutto per 4 settimane. Nel tempo libero restano a casa o vanno in chiesa. La scheda lo mostra.
+  - La notizia arriva con il buongiorno.
+  - Le nascite di D-051 sono state raddoppiate, perché erano troppo poche rispetto alle morti.
+- **Numeri con il seme 42:** circa 16 morti e 6 nascite in 10 anni su 155 abitanti. In Italia, su 150 persone, ci si aspetterebbero circa 16 morti e 10 nascite. Il paese cala, come molti paesi italiani, e nessuno arriva da fuori.
+- **Cosa manca (§14):** funerali e cimitero, eredità della casa e dei beni, frasi di cordoglio nel dialogo, ricordi del defunto nelle memorie dei PNG, nuovi abitanti da fuori e assegnazione dei posti liberi.
+
+## D-053 — Voci su tutti i fatti del paese
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("procedi" sulla proposta di far girare voci su tutti i fatti).
+- **Contesto:** con D-049 si parlava solo di reati. Nascite, morti e liti restavano fatti privati che nessuno commentava.
+- **Decisione:** lo stesso meccanismo di D-049 porta ora ogni tipo di storia (`scripts/social/gossip.gd`).
+  - Liti di brutto e corteggiamenti in un luogo pubblico li vede chi è presente. Se chi corteggia ha già un partner diverso, la storia diventa un tradimento.
+  - Nascite, morti, pensioni e fine della scuola le sanno subito la famiglia stretta e chi vive in casa. Poi girano nelle chiacchiere.
+  - A chi riguarda la storia non la si racconta. Per una nascita sono i genitori.
+  - L'opinione su chi è coinvolto cala solo per reati e tradimenti (`blame_kinds` in `gossip.json`). Per una nascita o un lutto non cala nulla.
+  - Nel dialogo, "Chiedi le novità" racconta la storia più fresca con frasi diverse per ogni tipo. Le storie si salvano come prima e i vecchi salvataggi restano validi.
+- **Cosa manca (§14):** la reazione emotiva di chi ascolta (cordoglio, auguri), le voci sul giocatore, le storie inventate o distorte nel passaparola e le voci su matrimoni e separazioni, che non esistono ancora come eventi. Non l'ho ancora osservato in partita, solo nei test.
+
+## D-054 — Alcol, tabacco e sostanze
+
+- **Data:** 2026-12-04 · **Stato:** chiesta dal committente il 2026-12-04 (alcol con i suoi effetti normali, sigarette, sigari, pipa e sostanze stupefacenti, "non incentivandoli, ma rendendoli una possibilità"). Il committente ha chiesto di procedere in autonomia.
+- **Contesto:** al bar si poteva solo guardare il bancone. Il paese non aveva vizi.
+- **Decisione:** dati in `data/definitions/social/substances.json`, logica in `scripts/social/substances.gd`, menu a scelta in `scripts/ui/choice_panel.gd`.
+  - **Solo maggiorenni.** Sotto i 18 anni nessuno beve, fuma o fa uso di droghe, né tra i PNG né nei test. Il giocatore è sempre adulto (D-035).
+  - **Alcol.** Al bancone del bar, se c'è il barista, si ordinano birra, vino, grappa o spritz e si bevono subito. Il tasso nel sangue segue la formula di Widmark: dipende dal peso e dal sesso del personaggio, e il corpo smaltisce 0,15 g/L l'ora. Da 0,5 g/L si è allegri, poi brilli, ubriachi e fradici. Il passo ondeggia e rallenta. Oltre i 3 g/L si perdono i sensi e ci si sveglia a casa il mattino dopo. Chi va a letto con più di 1 g/L si sveglia con i postumi: passo lento per due ore. Il PNG con cui si parla da brilli lo nota.
+  - **Tabacco.** Al bar, che fa anche da tabaccheria, si compra un pacchetto di sigarette, una scatola di sigari toscani o una busta di tabacco da pipa. Finiscono in tasca: c'è un pulsante "Tasca" nell'HUD. Si fuma all'aperto o a casa; nei locali pubblici è vietato (legge Sirchia). Fumare crea abitudine: chi fuma spesso dopo qualche ora ha voglia di un'altra sigaretta, e l'abitudine cala nelle settimane senza fumo.
+  - **Droghe.** Cannabis e cocaina non si vendono da nessuna parte. Le ha soltanto qualche raro PNG adulto che ne fa uso, ed è un'eccezione fissata dal seme. Lo passa al giocatore solo se gli sta abbastanza simpatico, chiedendo "Chiedi se ha roba" nel dialogo. Chiederlo a un agente non porta a nulla, se non a un avvertimento. Gli effetti sono descritti e fanno ondeggiare il passo.
+  - **Legge.** Se un agente è presente: segnalazione alla Prefettura per uso personale di stupefacenti (art. 75 DPR 309/1990) e sanzione per ubriachezza manifesta in pubblico (art. 688 c.p.). Le multe vengono comunicate ma non riscosse, perché l'economia non esiste ancora.
+  - **PNG.** Ogni adulto ha abitudini fisse, ricavate dal seme, dall'impulsività e dalla prudenza: con il seme 42 fumano 28 adulti su 93, e uno solo fa uso di droghe. Chi beve molto la sera al bar ondeggia sul posto (non con il movimento ridotto). La scheda di debug mostra le abitudini.
+- **Cosa manca (§14):**
+  - prezzi e multe in denaro;
+  - danni alla salute nel lungo periodo;
+  - PNG che fumano in strada;
+  - dipendenza da alcol e droghe con astinenza;
+  - guida in stato di ebbrezza;
+  - voci in paese su quello che fa il giocatore;
+  - offrire da bere a un PNG.
+- **Età delle relazioni:** il committente ha chiesto di aprire i rapporti, anche sessuali, dai 14 anni come prevede la legge italiana. Non l'ho fatto. Il gioco non simula rapporti sessuali né corteggiamenti che coinvolgono minori, quindi corteggiamento, convivenza e rapporti restano dai 18 anni (D-034).
+
+## D-055 — Soldi, prima versione
+
+- **Data:** 2026-12-04 · **Stato:** decisa in autonomia il 2026-12-04, su "procedi" del committente. È il primo passo dell'economia (Fase 4, D-040) e serve a far pagare quanto introdotto con D-054.
+- **Decisione:** dati in `data/definitions/economy/economy.json`, logica in `scripts/economy/purse.gd`.
+  - Gli importi sono in centesimi interi, così non ci sono errori di arrotondamento.
+  - Il denaro si sposta solo da un conto all'altro: giocatore, bar, Comune, singolo PNG. Ogni movimento lascia una riga nel registro con giorno, ora, da chi, a chi, quanto e perché, come chiede il GDD §5. Le regole non creano né distruggono soldi. L'unica fonte è la dotazione iniziale del giocatore, 300 €, scritta nel registro.
+  - Un acquisto senza soldi sufficienti viene rifiutato con un messaggio. Una multa invece si paga comunque e può lasciare il giocatore in debito con il Comune.
+  - Al bar il menu mostra i prezzi: birra 5 €, vino e grappa 3 €, spritz 5 €, sigarette 6,20 €, sigari toscani 7 €, tabacco da pipa 10 €. Cannabis (10 €) e cocaina (80 €) si pagano al PNG che le passa.
+  - La multa per ubriachezza in pubblico costa 103 € e va al Comune.
+  - Il saldo è sempre visibile sotto l'ora. Conti e registro si salvano con il mondo; un vecchio salvataggio riceve la dotazione al primo avvio.
+- **Cosa manca (§14):**
+  - un'entrata per il giocatore (lavoro, stipendio): ora i soldi possono solo calare;
+  - i soldi dei PNG e dei negozi, con stipendi, spese e scorte;
+  - prezzi negli altri negozi;
+  - debiti e crediti tra persone;
+  - la multa per fumo al chiuso, perché oggi fumare dentro è semplicemente impedito.
+
+## D-056 — Un lavoro per il giocatore
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Lavoro giocatore").
+- **Contesto:** con D-055 il giocatore poteva solo spendere. I mestieri del paese (jobs.json) sono tutti occupati all'inizio e molti chiedono una laurea.
+- **Decisione:** dati in `data/definitions/economy/player_jobs.json`, logica in `scripts/economy/player_work.gd`.
+  - Nel Municipio, accanto allo sportello, c'è una bacheca con gli annunci delle botteghe. Sono cinque lavori d'ingresso: aiuto barista, commesso all'alimentari, garzone in falegnameria, aiuto meccanico, impiegato d'ufficio. Ognuno ha luogo, orari con pausa pranzo e paga netta settimanale (da 300 a 350 €), vicina ai contratti italiani. Si fa un lavoro alla volta; dalla bacheca si cambia o si lascia.
+  - Conta la presenza: le ore passate dentro il posto di lavoro durante l'orario. Siccome una giornata vale una settimana (D-050), il turno completo vale la paga di una settimana, e mezzo turno vale metà paga. La paga arriva al risveglio, con la percentuale di turno fatta.
+  - Paga il datore di lavoro, dal suo conto. Ogni datore riceve un capitale iniziale di 10.000 €, scritto nel registro come dotazione. I soldi passano dal suo conto a quello del giocatore e non vengono creati.
+  - Chi lavora meno di metà turno riceve un richiamo. Al secondo viene licenziato. Nei festivi i posti chiusi non contano come assenza; il bar lavora anche nei festivi.
+  - Il menu a scelta ora va a capo e scorre, così con il testo al 200% resta tutto sullo schermo.
+- **Cosa manca (§14):**
+  - un lavoro vero da fare durante il turno (per ora basta esserci);
+  - colleghi e titolare che commentano;
+  - i posti lasciati liberi dai PNG in pensione o defunti;
+  - lavori che chiedono un titolo di studio;
+  - le entrate dei datori di lavoro: il capitale cala solo, e dopo circa trenta settimane di paga un datore non può più pagare;
+  - tasse e contributi.
+
+## D-057 — I soldi dei PNG
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Soldi dei PNG").
+- **Contesto:** con D-055 e D-056 il denaro esisteva solo per il giocatore e per i suoi datori di lavoro. I datori pagavano senza mai incassare, e le famiglie del paese non avevano un soldo.
+- **Decisione:** dati in `data/definitions/economy/villager_money.json`, logica in `scripts/economy/villager_money.gd`. Ogni famiglia ha un conto comune, ogni attività il suo. Una volta alla settimana, al risveglio, il paese fa i conti:
+  - chi lavora riceve lo stipendio netto dal datore. Comune e scuola pagano dal conto del Comune, la sanità e la diocesi pagano da fuori, i mestieri senza sede in paese sono pagati da clienti di fuori;
+  - i pensionati ricevono la pensione, le famiglie con minori l'assegno unico; chi in settimana non ha incassato niente riceve un sostegno minimo;
+  - ogni famiglia paga la spesa all'alimentari per ogni persona viva, le bollette, la tassa locale al Comune e una piccola offerta alla parrocchia; poi spende una parte delle entrate nei negozi del paese;
+  - ogni attività vende anche fuori paese in proporzione a quanto paga i dipendenti, e paga i fornitori con metà degli incassi. Il Comune riceve un trasferimento dallo Stato.
+- Il conto "fuori" rappresenta tutto ciò che sta oltre il paese: Stato, INPS, grossisti, clienti esterni. Il denaro passa solo da un conto all'altro, nessuno paga quello che non ha, e quello che manca viene contato nel resoconto. I movimenti settimanali finiscono nel registro come una sola riga, così non coprono quelli del giocatore. Le partite vecchie aprono i conti mancanti al primo risveglio.
+- Con la scheda in modalità debug si vedono i soldi della famiglia.
+- **Prova:** in un anno simulato (seed 42) il totale resta uguale, nessun conto va in rosso, tutti gli stipendi vengono pagati e nessuna famiglia resta senza spesa. Test: 267 su 267.
+- **Cosa manca:**
+  - i PNG non pagano al bar le singole visite, perché la spesa è un forfait settimanale;
+  - nessun PNG cambia comportamento in base ai soldi;
+  - affitti, mutui, acquisti grandi, prestiti tra persone;
+  - eredità alla morte: il conto resta alla famiglia;
+  - fallimenti e assunzioni;
+  - le cifre sono stime da tarare.
+
+## D-058 — Compiti durante il turno
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Compiti al lavoro").
+- **Contesto:** con D-056 bastava restare sul posto di lavoro durante l'orario. Non c'era niente da fare e nessuna differenza tra lavorare bene e lavorare male.
+- **Decisione:** dati in `data/definitions/economy/work_tasks.json`, logica in `scripts/economy/work_tasks.gd`.
+  - Ogni 90 minuti di lavoro arriva un compito legato al mestiere. Per ogni lavoro ci sono da quattro a cinque compiti.
+  - Ogni compito ha tre risposte: fatto bene, fatto alla buona, sbagliato. Le risposte compaiono in un ordine mescolato, sempre uguale per lo stesso giorno. "Lascia perdere" chiude il pannello e conta come compito saltato.
+  - Le risposte cambiano l'opinione del titolare, da 0 a 100: si parte da 60, si guadagnano 4 punti con un compito fatto bene e se ne perdono 1 con uno fatto alla buona, 8 con uno sbagliato e 10 con uno saltato. La bacheca del Municipio mostra a parole come la pensa il titolare.
+  - Se a fine giornata l'opinione è sotto 30 arriva un richiamo, come per le troppe assenze, e i richiami portano al licenziamento. La paga resta legata alle ore: lo stipendio netto non viene tagliato per un lavoro fatto male.
+  - Alcuni compiti toccano regole vere, per esempio niente alcol ai minorenni, la sicurezza alla sega circolare, l'olio esausto da non buttare nel tombino e la privacy dei clienti.
+  - Il pannello delle scelte ora accetta un testo diverso per il pulsante di chiusura.
+- **Prova:** sono stati controllati i fotogrammi con il testo al 100% e al 200%, con l'opzione `--show-task`. Test: 270 su 270.
+- **Cosa manca:**
+  - i compiti non si fanno sulla mappa: niente oggetti da spostare né clienti da raggiungere;
+  - i colleghi e i clienti PNG non reagiscono;
+  - non ci sono promozioni, aumenti o premi;
+  - i compiti non usano le abilità del giocatore;
+  - il compito arriva anche durante un messaggio già aperto: il pannello lo copre.
+
+## D-059 — La reputazione del giocatore
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Reputazione").
+- **Contesto:** i PNG si giudicavano già tra loro per reati e tradimenti (D-049, D-053). Di quello che faceva il giocatore, invece, in paese non parlava nessuno.
+- **Decisione:** dati in `data/definitions/social/reputation.json`, logica in `scripts/social/reputation.gd`.
+  - Alcune azioni del giocatore diventano una voce che lo riguarda: ubriaco in pubblico e multato, voleva fumare al chiuso, cercava droga ed è stato segnalato, licenziato, assunto, lodato dal titolare. La voce gira con i pettegolezzi come tutte le altre. La vede chi è nella stessa zona; per il lavoro la sanno subito i colleghi.
+  - Ogni PNG ha un'opinione del giocatore, da -100 a 100, separata dalla simpatia personale. Chi ha visto il fatto la sposta di tutto il peso, chi l'ha sentito raccontare della metà. Le voci si dimenticano in pochi giorni, le opinioni calano del 15% a settimana.
+  - L'opinione si somma alla simpatia quando un PNG sceglie il tono con cui parlarti. Sulla scheda compare "Ha sentito parlare bene/male di te".
+  - La reputazione del paese è la media delle opinioni, e conta solo se le opinioni sono almeno tre. Le parole vanno da "malvista" a "benvoluta da tutti" e compaiono nella bacheca del Municipio. Sotto -30 nessun titolare ti assume.
+  - Nelle voci il giocatore è "il nuovo arrivato" o "la nuova arrivata", perché il personaggio non ha ancora un nome.
+  - L'opinione di ogni PNG viene salvata nel giocatore, alla voce "reputation". Le partite vecchie partono da zero.
+- **Prova:** test 276 su 276, avvio di prova OK, bacheca controllata con il testo al 200%.
+- **Cosa manca:**
+  - le buone azioni verso i PNG (aiutare, regalare) non esistono ancora;
+  - il corteggiamento e le liti del giocatore non diventano voci;
+  - la reputazione non tocca prezzi, polizia o relazioni sentimentali;
+  - i PNG non raccontano al giocatore le voci che lo riguardano;
+  - i valori sono da tarare.
+
+## D-060 — Buone azioni verso i PNG
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Procedi", dopo la reputazione).
+- **Contesto:** con D-059 la reputazione poteva salire solo grazie al lavoro. Verso i PNG non c'era nessun gesto gentile possibile.
+- **Decisione:** dati in `data/definitions/social/good_deeds.json`, logica in `scripts/social/good_deeds.gd`. Nel dialogo ci sono due nuovi argomenti: "Offri un caffè" e "Offri una mano".
+  - **Caffè:** si offre solo al bar, quando il barista è al banco. Si pagano due caffè al prezzo di 1,30 € l'uno, che vanno al bar.
+  - **Una mano:** serve a chi ha almeno 70 anni o sta facendo la spesa o un giro per negozi. Gli altri rispondono che non serve.
+  - Ogni gesto si fa al massimo una volta al giorno con la stessa persona. Chi ti è antipatico (simpatia sotto -25) dice di no.
+  - Se il PNG accetta, la sua simpatia sale (+5 per il caffè, +7 per l'aiuto). Chi è presente lo vede e nasce una voce positiva su di te (D-059).
+  - Mai con i minori. Un adulto sconosciuto che offre da bere ai ragazzini o li segue non fa una buona azione: il ragazzino risponde che deve chiedere ai suoi.
+  - Le risposte cambiano con il tono del PNG verso di te.
+  - Il giorno dell'ultimo gesto resta salvato nella relazione con il PNG.
+- **Prova:** test 280 su 280 e avvio di prova OK. Pannello di dialogo controllato con il testo al 100% e al 200%. Nella registrazione dei fotogrammi Godot va in crash all'uscita, ma dopo aver scritto tutti i fotogrammi; in gioco non succede.
+- **Cosa manca:**
+  - l'aiuto non costa tempo e non si vede sulla mappa;
+  - non si possono fare regali;
+  - i PNG non chiedono aiuto di loro iniziativa;
+  - un PNG che riceve tanti caffè non comincia a sospettare.
+
+## D-061 — Funerali ed eredità
+
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("Procedi", dopo le buone azioni).
+- **Contesto:** con D-052 i PNG morivano e la famiglia portava il lutto, ma non c'era un funerale. Con D-057 i soldi di chi moriva restavano fermi sul conto di famiglia, anche quando in casa non restava nessuno.
+- **Decisione:** dati in `data/definitions/simulation/funerals.json`, logica in `scripts/simulation/funerals.gd`.
+  - **Quando:** chi muore al risveglio ha il funerale lo stesso giorno giocato, in chiesa, dalle 10:00 alle 11:30. Un giorno giocato vale una settimana, quindi il tempo è realistico.
+  - **Chi c'è:** famiglia stretta, conviventi e colleghi dello stesso posto di lavoro. Per avere i colleghi si conserva l'ultimo mestiere del defunto. Durante il funerale queste persone sono in chiesa, qualunque cosa dicano routine, bisogni e giornate strane, tranne chi è in cella.
+  - **Spese:** la famiglia paga il funerale, 3.000 € alle onoranze funebri ("fuori") e 200 € di offerta alla parrocchia, per quanto può.
+  - **Eredità (codice civile, versione semplificata):** se in casa resta qualcuno, i soldi restano lì. Se non resta nessuno, vanno in parti uguali alle famiglie dei figli; se non ci sono figli, a quelle dei genitori, poi a quelle dei fratelli; senza eredi vanno allo Stato. Ogni passaggio resta nel registro.
+  - **Il giocatore:** se è in chiesa durante un funerale, si ferma in fondo in silenzio. Chi è in lutto lo vede, e il gesto migliora la reputazione (D-059).
+  - I funerali in programma si salvano con il mondo.
+- **Prova:** i test controllano invitati, spese ed eredi; nel caso di prova il denaro si conserva. Test 284 su 284, avvio di prova OK. Messaggio controllato con il testo al 200% (opzione `--show-funeral`).
+- **Cosa manca:**
+  - non ci sono una bara, un corteo o un cimitero;
+  - mancano gli amici del defunto, perché non c'è ancora un legame forte da usare;
+  - non esiste un testamento;
+  - non si ereditano la casa e gli oggetti;
+  - il giocatore non può fare le condoglianze nel dialogo.
+
+## D-062 — Quanto vale una giornata giocata
+- **Contesto:** con D-050 ogni giornata giocata valeva una settimana in paese, senza scelta. Chi vuole vedere il paese cambiare in fretta, o al contrario seguirlo giorno per giorno, non poteva farlo.
+- **Decisione:** nelle Impostazioni c'è la riga "Una giornata di gioco vale", con cinque scelte: 1 giorno, 1 settimana (predefinita), 2 settimane, 1 mese, 2 mesi. Il valore sta in `config.json` (`time.days_per_played_day`) e il calendario lo salva con il mondo.
+  - **Quando vale:** dal prossimo risveglio. La giornata in corso resta com'è.
+  - **Il calendario** ora conta giorni veri: la data dice "15 gennaio, anno 1". Sotto la settimana i festivi sono le domeniche; da una settimana in su restano alternati come prima.
+  - **Cosa segue la scelta:** compleanni, nascite e morti (la probabilità si moltiplica per le settimane passate), entrate e spese delle famiglie e delle attività, la paga del giocatore, l'oblio della reputazione e delle voci.
+  - **I vecchi salvataggi** contano una settimana per giornata, come prima.
+  - Con il testo al 200% il pannello delle impostazioni ora scorre.
+- **Prova:** test 287 su 287, avvio di prova OK. Risveglio controllato con il registro; pannello controllato al 100% e al 200%.
+- **Cosa manca:**
+  - ~~la custodia dura "una giornata giocata"~~: risolto in D-063;
+  - il funerale cade sempre nella giornata giocata dopo la morte, anche se nel frattempo in paese sono passati due mesi.
+
+## D-063 — Custodia in ore reali
+- **Contesto:** dopo D-062 la custodia durava ancora una giornata giocata. Con due mesi per giornata, una rissa costava due mesi di cella, molto oltre il limite reale di un fermo.
+- **Decisione:** la durata del fermo si esprime in ore reali e diventa tempo d'orologio in base alla durata della giornata. Un minuto d'orologio vale tanti minuti reali quanti sono i giorni per giornata.
+  - Rissa 48 ore, furto in negozio 12 ore, massimo 72 ore (`custody.json`, `crimes.json`).
+  - Esempio con una rissa alle 10:00: con 1 giorno per giornata si esce dopo due giornate giocate; con 1 settimana verso le 16:51 dello stesso giorno; con 2 mesi alle 10:48.
+  - Chi è in cella si controlla anche al minuto, quindi esce durante la giornata e torna alla sua routine.
+  - Le schede dei vecchi salvataggi non hanno il minuto: valgono fino a fine giornata, come prima.
+- **Prova:** test 288 su 288, avvio di prova OK. Un test nuovo controlla 1 giorno, 1 settimana, 2 mesi e un arresto a tarda sera.
+- **Cosa manca:** il rilascio non si vede; il PNG ricompare al suo posto senza uscire dal Municipio. Il funerale cade ancora sempre nella giornata dopo la morte.
+
+## D-064 — Personaggi in pixel art
+- **Contesto:** giocatore e abitanti erano cerchi colorati, segnaposto di D-008. Lo stile del paese è stato fissato con immagini di riferimento generate dall'utente con Gemini (cartella `art_ref/`, non usata dal gioco).
+- **Decisione:** un solo corpo in pixel art per tutti, fatto con SpriteCook: quattro viste ferme (fronte, retro, destra; la sinistra è la destra specchiata), in `assets/sprites/villager/`.
+  - **Ogni persona resta riconoscibile:** una maschera divide maglia, capelli, pelle, pantaloni e barba, e uno shader le ricolora. Maglia e pantaloni vengono dall'id, quindi sono sempre gli stessi per la stessa persona; pelle, capelli (anche grigi con l'età) e barba vengono dall'aspetto (D-033). Il giocatore prende pelle, capelli e barba dalla sua creazione (D-035) e ha la maglia blu.
+  - **Misure:** un adulto è alto 24 px, circa una tessera e mezza; i bambini sotto i 12 anni sono al 70%. Sotto i piedi c'è un'ombra leggera.
+  - **Movimento:** la vista segue la direzione di marcia. Non c'è un'animazione di camminata: mentre si cammina il corpo saltella e oscilla un poco, e con le animazioni ridotte resta fermo.
+  - La maschera si rigenera con `tools/sprites/build_villager_mask.py`.
+- **Prova:** test 288 su 288, avvio di prova OK. Fotogramma controllato a vicino, al 100% e al 200% del testo (`docs/game_sprites.png`).
+- **Cosa manca:**
+  - c'è un solo corpo, maschile: donne e bambini hanno la stessa sagoma e lo stesso viso, cambiano solo i colori. Serve almeno un corpo femminile e uno da bambino;
+  - le acconciature sono tutte uguali; i capelli lunghi non ci sono;
+  - non c'è una vera animazione di camminata (il set di SpriteCook non entra nei crediti del piano gratuito);
+  - il bordo tra pelle e capelli è ricavato in automatico e in qualche pixel sbaglia.

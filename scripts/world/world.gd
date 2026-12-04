@@ -1,0 +1,1909 @@
+extends Node2D
+## World scene controller (Phase 1, single player, local).
+## Loads validated data, shows one zone at a time, moves the player through
+## doors after the access check, and resolves contextual interactions.
+## Door use and interactions go through use_door()/try_interact(): in Phase 7
+## these become requests to the authoritative host.
+
+signal zone_changed(zone_id: String)
+signal interacted(interactable_id: String)
+
+const WorldData := preload("res://scripts/world/world_data.gd")
+const ZoneData := preload("res://scripts/world/zone_data.gd")
+const BuildingRegistry := preload("res://scripts/world/building_registry.gd")
+const TilesetBuilder := preload("res://scripts/world/tileset_builder.gd")
+const InputSetup := preload("res://scripts/core/input_setup.gd")
+const WorldAutotest := preload("res://scripts/world/world_autotest.gd")
+const PopulationGenerator := preload("res://scripts/simulation/population_generator.gd")
+const NpcPlacement := preload("res://scripts/npc/npc_placement.gd")
+const NpcView := preload("res://scripts/npc/npc_view.gd")
+const Crowd := preload("res://scripts/npc/crowd.gd")
+const NpcCard := preload("res://scripts/ui/npc_card.gd")
+const Routine := preload("res://scripts/npc/routine.gd")
+const Pathing := preload("res://scripts/npc/pathing.gd")
+const Dialogue := preload("res://scripts/social/dialogue.gd")
+const PlayerRelations := preload("res://scripts/social/player_relations.gd")
+const SocialOps := preload("res://scripts/social/social_ops.gd")
+const Courtship := preload("res://scripts/social/courtship.gd")
+const DayQuirks := preload("res://scripts/npc/day_quirks.gd")
+const NpcInteractions := preload("res://scripts/social/npc_interactions.gd")
+const Needs := preload("res://scripts/npc/needs.gd")
+const Custody := preload("res://scripts/social/custody.gd")
+const Crimes := preload("res://scripts/social/crimes.gd")
+const Gossip := preload("res://scripts/social/gossip.gd")
+const Calendar := preload("res://scripts/simulation/calendar.gd")
+const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
+const Substances := preload("res://scripts/social/substances.gd")
+const Purse := preload("res://scripts/economy/purse.gd")
+const PlayerWork := preload("res://scripts/economy/player_work.gd")
+const VillagerMoney := preload("res://scripts/economy/villager_money.gd")
+const WorkTasks := preload("res://scripts/economy/work_tasks.gd")
+const Reputation := preload("res://scripts/social/reputation.gd")
+const GoodDeeds := preload("res://scripts/social/good_deeds.gd")
+const Funerals := preload("res://scripts/simulation/funerals.gd")
+const PlayerProfile := preload("res://scripts/simulation/player_profile.gd")
+const NpcMemory := preload("res://scripts/social/npc_memory.gd")
+const LineVoice := preload("res://scripts/ai/line_voice.gd")
+const Hearing := preload("res://scripts/social/hearing.gd")
+const GameClock := preload("res://scripts/simulation/game_clock.gd")
+const WorldSave := preload("res://scripts/persistence/world_save.gd")
+const PLAYER_ID := "player"
+const FADE_SECONDS := 0.15
+## WCAG 2.2.1: messages have no timer; they close when the player walks away.
+const MESSAGE_WALK_AWAY := 3
+## Encounters closer than this to a bubble already shown stay silent (D-039).
+const BUBBLE_GAP_TILES := 4.0
+
+var data: WorldData
+var current_zone: ZoneData
+
+var _tile_set: TileSet
+var _tile_size := 16
+var _crowd: RefCounted = null
+var _closing_told := true  # no message for whoever starts inside after hours
+var _transitioning := false
+var _door_armed := true
+var _focus: Dictionary = {}
+## Where the last message was shown; walking MESSAGE_WALK_AWAY tiles away closes it.
+var _message_cell := Vector2i.ZERO
+## Population (generator v1) and clock, saved in user://saves/world.json.
+var clock := GameClock.new()
+var _workplaces: Dictionary = {}
+var _last_quarter := -1
+var _last_saved_hour := -1
+## What the player learned about each villager by talking: npc id ->
+## ["name", "job", "family", "home"]. Saved with the world.
+var knowledge: Dictionary = {}
+## How each villager sees the player (scripts/social/player_relations.gd).
+var relations: Dictionary = {}
+var _dialogue := Dialogue.new()
+var _ops := SocialOps.new()
+var _courtship := Courtship.new()
+var _quirks := DayQuirks.new()
+var _meetings := NpcInteractions.new()
+## Relations between villagers (D-038), "a|b" -> link; saved with the world.
+var links: Dictionary = {}
+var _last_meet_quarter := -1
+var _saved_spot: Variant = {}
+var _needs := Needs.new()
+## Needs of every villager (D-041), id -> state; saved with the world.
+var needs: Dictionary = {}
+var _last_needs_quarter := -1
+var _custody := Custody.new()
+## Who is held in the police cells (D-043), id -> record; saved with the world.
+var custody: Dictionary = {}
+var _crimes := Crimes.new()
+var crimes: Array = []  # town crime log (D-048)
+var _gossip := Gossip.new()
+var gossip: Dictionary = {}  # who knows what about crimes (D-049)
+var _calendar := Calendar.new()
+var _lifecycle := Lifecycle.new()
+var _subst := Substances.new()
+var _purse := Purse.new()
+var _work := PlayerWork.new()
+var _vmoney := VillagerMoney.new()
+var _tasks := WorkTasks.new()
+var _rep := Reputation.new()
+var _deeds := GoodDeeds.new()
+var _funerals := Funerals.new()
+## Funerals of this played day and later (D-061).
+var funerals: Array = []
+var _funeral_seen := {}
+## Town days that passed in the last played day (D-062).
+var _span_passed := 7
+## What each villager thinks of the player from what they heard (D-059).
+var reputation: Dictionary = {}
+var _task_now: Dictionary = {}
+## The player's job (D-056), saved with the player.
+var work_state: Dictionary = PlayerWork.empty()
+var _last_work_minutes := -1.0
+var _work_told_day := -1
+## Accounts and ledger (D-055), saved with the world.
+var economy: Dictionary = {}
+## The player's alcohol, tobacco and drugs (D-054), saved with the player.
+var use_state: Dictionary = Substances.empty()
+var _choice_mode := ""
+var _last_use_minutes := -1.0
+var _use_told: Dictionary = {}
+var asleep: Dictionary = {}  # player id -> in bed (D-050); one player for now
+var _bed_told_day := -1
+## The player character (D-035): sex, age, looks; {} until created.
+var player: Dictionary = {}
+var _memory := NpcMemory.new()
+## AI voice for villagers' lines (GDD §8.3); off unless ai.dialogue_voice is set.
+var _voice := LineVoice.new()
+var _voice_busy := false
+var _hearing := Hearing.new()
+## What each villager remembers of the player (scripts/social/npc_memory.gd).
+var memories: Dictionary = {}
+## Social operations already tried today: "op|npc|target|day".
+var _tried: Dictionary = {}
+var _turns: Dictionary = {}
+var _views: Dictionary = {}               # npc id -> view, current zone only
+var _pathing: RefCounted
+var _anchors: Dictionary = {}
+var population: Dictionary = {}
+var people_by_id: Dictionary = {}
+var _gen: RefCounted
+
+@onready var _zone_view: Node2D = $ZoneView
+@onready var _player: CharacterBody2D = $Player
+@onready var _camera: Camera2D = $Camera
+@onready var _hud: CanvasLayer = $HUD
+
+
+func _ready() -> void:
+	InputSetup.ensure_actions()
+	_hud.interact_pressed.connect(try_interact)
+	_hud.map_pressed.connect(toggle_map.bind(true))
+	_hud.map_panel.closed.connect(func() -> void: _player.input_enabled = not _transitioning)
+	_hud.settings_pressed.connect(open_settings)
+	_hud.settings_panel.closed.connect(func() -> void: _player.input_enabled = not _transitioning)
+	_hud.npc_card.closed.connect(_restore_input)
+	_hud.dialogue_panel.closed.connect(func() -> void:
+		_restore_input()
+		save_world())
+	_hud.dialogue_panel.line_sent.connect(_on_line_sent)
+	_hud.dialogue_panel.action_requested.connect(_on_action_requested)
+	if not _memory.load_default():
+		for e in _memory.errors:
+			Log.error("World", e)
+	if not _ops.load_default():
+		for e in _ops.errors:
+			Log.error("World", e)
+	if not _calendar.load_default():
+		for e in _calendar.errors:
+			Log.error("World", e)
+	if not _funerals.load_default():
+		for e in _funerals.errors:
+			Log.error("World", e)
+	if not _deeds.load_default():
+		for e in _deeds.errors:
+			Log.error("World", e)
+	if not _rep.load_default():
+		for e in _rep.errors:
+			Log.error("World", e)
+	if not _tasks.load_default():
+		for e in _tasks.errors:
+			Log.error("World", e)
+	if not _vmoney.load_default():
+		for e in _vmoney.errors:
+			Log.error("World", e)
+	if not _work.load_default():
+		for e in _work.errors:
+			Log.error("World", e)
+	if not _purse.load_default():
+		for e in _purse.errors:
+			Log.error("World", e)
+	if not _subst.load_default():
+		for e in _subst.errors:
+			Log.error("World", e)
+	_hud.pocket_pressed.connect(open_pocket)
+	_hud.choice_panel.chosen.connect(_on_choice)
+	if not _lifecycle.load_default():
+		for e in _lifecycle.errors:
+			Log.error("World", e)
+	if not _gossip.load_default():
+		for e in _gossip.errors:
+			Log.error("World", e)
+	if not _crimes.load_default():
+		for e in _crimes.errors:
+			Log.error("World", e)
+	if not _custody.load_default():
+		for e in _custody.errors:
+			Log.error("World", e)
+	if not _needs.load_default():
+		for e in _needs.errors:
+			Log.error("World", e)
+	if not _quirks.load_default():
+		for e in _quirks.errors:
+			Log.error("World", e)
+	if not _courtship.load_default():
+		for e in _courtship.errors:
+			Log.error("World", e)
+	_hud.dialogue_panel.courtship_requested.connect(_on_courtship_requested)
+	_hud.player_creation.created.connect(_on_player_created)
+	_hud.dialogue_panel.card_requested.connect(func() -> void: open_npc_card(_hud.dialogue_panel.npc_id))
+	if not _dialogue.load_default():
+		for e in _dialogue.errors:
+			Log.error("World", e)
+	if not _hearing.load_default():
+		for e in _hearing.errors:
+			Log.error("World", e)
+	var why := _voice.setup(Config.get_string("ai.dialogue_voice", "none"), Config.get_string("ai.dialogue_model", ""),
+		Config.get_float("ai.dialogue_timeout_seconds", 8.0), Config.get_value("ai.compat_services", []))
+	Log.info("World", "voce dei dialoghi: %s" % ("attiva" if why.is_empty() else why))
+	data = WorldData.new()
+	if not data.load_all():
+		for e in data.errors:
+			Log.error("World", e)
+		_hud.show_errors(data.errors)
+		_player.input_enabled = false
+		return
+	_tile_size = data.catalog.tile_size
+	_tile_set = TilesetBuilder.build(data.catalog)
+	_camera.zoom = Vector2.ONE * Config.get_float("ui.camera_zoom", 3.0)
+	_hud.set_touch_enabled(_touch_enabled())
+	_generate_population()
+	if _gen != null and not _meetings.load_default(_gen.attraction):
+		for e in _meetings.errors:
+			Log.error("World", e)
+	enter_zone(WorldData.START_ZONE, WorldData.START_SPAWN)
+	_restore_spot()
+	var args := OS.get_cmdline_user_args()
+	if _gen != null and _gen.appearance != null:
+		var dev := false
+		for a in args:
+			if a.begins_with("--show-") or a in ["--autotest", "--smoke"]:
+				dev = true
+		if "--show-creation" in args or (player.is_empty() and not dev):
+			_player.input_enabled = false
+			_hud.player_creation.open(_gen.appearance)
+		elif player.is_empty():
+			player = PlayerProfile.build(PlayerProfile.default_choice())
+	_dress_player()
+	if "--show-sleep" in args:
+		# Dev: night falls at home and the player goes to bed (D-050).
+		clock.total_minutes = floorf(clock.total_minutes / 1440.0) * 1440.0 + 23 * 60 + 30
+		_bed_told_day = clock.day()
+		enter_zone("int_casa_giocatore", "bed")
+		go_to_bed()
+	for a in args:
+		if a.begins_with("--show-zone="):
+			# Dev: start inside a building (D-045).
+			enter_zone(a.trim_prefix("--show-zone="), "entrance")
+	if "--show-bar" in args and not _subst.data.is_empty():
+		# Dev: tipsy at the bar counter with the order menu open (D-054).
+		enter_zone("int_bar_campanile", "entrance")
+		use_state = _subst.use(Substances.empty(), "wine", clock.total_minutes, 70.0, "M")["state"]
+		use_state = _subst.use(use_state, "spritz", clock.total_minutes, 70.0, "M")["state"]
+		_ask("bar", _texts()["order_title"], _texts()["order_text"], _priced(_subst.menu("bld_bar_campanile")))
+	if "--show-jobs" in args and not _work.data.is_empty():
+		# Dev: the job board in the Municipio (D-056).
+		enter_zone("int_municipio", "entrance")
+		open_job_board()
+	if "--show-funeral" in args and not _funerals.data.is_empty():
+		# Dev: a funeral going on in church (D-061); nobody really dies.
+		var dead: Dictionary = living().filter(func(q: Dictionary) -> bool: return int(q["age"]) >= 60)[0]
+		var rite := _funerals.plan(dead["id"], people_by_id, clock.day(), _workplaces)
+		rite["start"] = 0
+		rite["end"] = 1440
+		funerals.append(rite)
+		enter_zone("int_chiesa", "entrance")
+	if "--show-task" in args and not _tasks.data.is_empty():
+		# Dev: a task during the shift (D-058).
+		work_state = _work.hire(PlayerWork.empty(), "shop_clerk", 30, clock.day())["state"]
+		work_state["worked"] = 90.0
+		_task_now = _tasks.pick(work_state, clock.day())
+		_ask("task", "Al lavoro", _task_now["text"], _tasks.options(_task_now, clock.day()), "Lascia perdere")
+	if "--autotest" in args:
+		add_child(WorldAutotest.new())
+	elif "--show-map" in args:
+		toggle_map()
+	elif "--show-settings" in args:
+		open_settings()
+	elif "--show-meeting" in args and _views.size() >= 2:
+		# Dev: the two villagers nearest the player meet; the nearest is in earshot.
+		var ids: Array = _views.keys()
+		ids.sort_custom(func(x: String, y: String) -> bool:
+			return _views[x].position.distance_to(_player.position) < _views[y].position.distance_to(_player.position))
+		_show_meeting({"a": ids[0], "b": ids[1], "kind": "chat"})
+	elif "--show-npc" in args and not _views.is_empty():
+		open_npc_card(_views.keys()[0])
+	elif ("--show-dialogue" in args or "--show-courtship" in args) and not _views.is_empty():
+		var ids: Array = _views.keys()
+		ids.sort()
+		if "--show-courtship" in args:
+			ids = ids.filter(func(id: String) -> bool: return int(people_by_id[id]["age"]) >= 18)
+		open_dialogue(ids[0])
+		for line in ["Buongiorno!", "Come ti chiami?", "Che lavoro fai?", "Mi parli della tua famiglia?"]:
+			_on_line_sent("", line)
+		if "--show-courtship" in args:
+			_on_courtship_requested("compliment")
+			_hud.dialogue_panel.open_composer()
+		elif "--show-actions" in args:
+			_hud.dialogue_panel.open_composer()
+		elif "--show-recall" in args:
+			# Next day the villager greets the player and recalls yesterday.
+			clock.total_minutes += 24 * 60
+			_on_line_sent("", "Buongiorno!")
+			_on_line_sent("", "Che lavoro fai?")
+			_on_line_sent("", "Che lavoro fai?")
+		elif "--show-action-result" in args:
+			for id: String in knowledge:
+				if id != ids[0] and knows(id, "name"):
+					_on_action_requested("ask_about", id, ["name", "job"])
+					break
+	elif "--smoke" in args:
+		await get_tree().process_frame
+		Log.info("World", "SMOKE OK")
+		get_tree().quit(0)
+
+
+func _touch_enabled() -> bool:
+	match Config.get_string("ui.touch_controls", "auto"):
+		"on":
+			return true
+		"off":
+			return false
+		_:
+			return DisplayServer.is_touchscreen_available()
+
+
+func get_player() -> CharacterBody2D:
+	return _player
+
+
+func get_hud() -> CanvasLayer:
+	return _hud
+
+
+func is_transitioning() -> bool:
+	return _transitioning
+
+
+func enter_zone(zone_id: String, spawn_name: String) -> bool:
+	var zone: ZoneData = data.zones.get(zone_id)
+	if zone == null or not zone.spawns.has(spawn_name):
+		Log.error("World", "destinazione non valida %s/%s" % [zone_id, spawn_name])
+		return false
+	current_zone = zone
+	_zone_view.build(zone, _tile_set, _tile_size)
+	_pathing = Pathing.new(zone)
+	_anchors = NpcPlacement.home_anchors(zone)
+	_views.clear()
+	_spawn_npcs(zone, false)
+	place_player(zone.spawns[spawn_name])
+	_door_armed = zone.door_at(player_cell()).is_empty()
+	_focus = {}
+	_hud.set_prompt(_focus)
+	_hud.set_place(zone.display_name)
+	_update_camera(true)
+	Log.info("World", "zona %s, ingresso %s" % [zone_id, spawn_name])
+	zone_changed.emit(zone_id)
+	return true
+
+
+func place_player(cell: Vector2i) -> void:
+	_player.position = cell_center(cell)
+	_player.velocity = Vector2.ZERO
+
+
+func cell_center(cell: Vector2i) -> Vector2:
+	return Vector2(cell * _tile_size) + Vector2.ONE * (_tile_size / 2.0)
+
+
+func player_cell() -> Vector2i:
+	return Vector2i((_player.position / _tile_size).floor())
+
+
+func _process(_delta: float) -> void:
+	_player.touch_input = _hud.joystick_vector()
+	clock.advance(_delta, Config.get_float("time.game_minutes_per_real_second", 0.4))
+	# Two lines: the week and the time, so the top message never touches it.
+	if not economy.is_empty():
+		_hud.set_money(Purse.money(Purse.balance(economy, Purse.PLAYER)))
+	_hud.set_clock(Calendar.label(clock.day(), clock.minute_of_day()).replace(" — ", "
+") if not _calendar.data.is_empty() else clock.label())
+	_needs_tick()
+	_use_tick()
+	_work_tick()
+	_funeral_tick()
+	if clock.quarter() != _last_quarter and current_zone != null:
+		_last_quarter = clock.quarter()
+		_spawn_npcs(current_zone, true)
+	_meet_tick()
+	_crowd_tick()
+	_closing_tick()
+	_night_tick()
+	var hour := int(clock.total_minutes / 60.0)
+	if hour != _last_saved_hour and not people_by_id.is_empty():
+		_last_saved_hour = hour
+		save_world()
+	if current_zone != null:
+		_update_camera(false)
+
+
+func _physics_process(_delta: float) -> void:
+	if current_zone == null or _transitioning:
+		return
+	var cell := player_cell()
+	var door := current_zone.door_at(cell)
+	if door.is_empty():
+		_door_armed = true
+	elif _door_armed:
+		_door_armed = false
+		use_door(door)
+		return
+	if _hud.is_message_visible() and (cell - _message_cell).length() >= MESSAGE_WALK_AWAY:
+		_hud.hide_message()
+	var target := _npc_focus(cell)
+	if target.is_empty():
+		target = current_zone.find_interactable(cell, _player.facing)
+	if target != _focus:
+		_focus = target
+		_hud.set_prompt(_focus)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _hud.npc_card.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_hud.npc_card.hide_card()
+			get_viewport().set_input_as_handled()
+		return
+	if _hud.dialogue_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			if _hud.dialogue_panel.composer_open():
+				_hud.dialogue_panel.close_composer()
+			else:
+				_hud.dialogue_panel.hide_dialogue()
+			get_viewport().set_input_as_handled()
+		return
+	if _hud.settings_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_hud.settings_panel.hide_settings()
+			get_viewport().set_input_as_handled()
+		return
+	if _hud.map_panel.visible and event.is_action_pressed("ui_cancel"):
+		_hud.map_panel.hide_map()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("map"):
+		toggle_map()
+		get_viewport().set_input_as_handled()
+		return
+	if _hud.map_panel.visible:
+		return
+	if event.is_action_pressed("interact"):
+		try_interact()
+		get_viewport().set_input_as_handled()
+
+
+## Settings panel; the player stands still while it is open.
+func open_settings() -> void:
+	if _transitioning:
+		return
+	if _hud.map_panel.visible:
+		_hud.map_panel.hide_map()
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	_hud.settings_panel.show_settings()
+
+
+## Full-screen map of the current zone; the player stands still while it is open.
+## Keyboard (M) opens and closes it instantly; pointer or touch animates it.
+func toggle_map(from_pointer := false) -> void:
+	if current_zone == null or _transitioning:
+		return
+	if _hud.map_panel.visible:
+		_hud.map_panel.hide_map(from_pointer)
+		return
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	_hud.map_panel.show_map(current_zone, data.catalog, data.buildings, player_cell(), from_pointer)
+
+
+func use_door(door: Dictionary) -> void:
+	var building_id: String = door["building"]
+	if not building_id.is_empty():
+		var building := data.buildings.get_building(building_id)
+		var verdict := BuildingRegistry.can_enter(building, PLAYER_ID, clock.minute_of_day(), holiday())
+		if not verdict["allowed"]:
+			_message_cell = player_cell()
+			_hud.show_message(str(building.get("name", "")), verdict["reason"])
+			Log.info("World", "accesso negato: %s" % building_id)
+			return
+	_transition(door["to_zone"], door["to_spawn"])
+
+
+func try_interact() -> void:
+	if _transitioning or _focus.is_empty():
+		return
+	if _focus.get("kind", "") == "npc":
+		open_dialogue(_focus["id"])
+		interacted.emit(_focus["id"])
+		return
+	if _focus.get("id", "") == "municipio_lavoro" and not _work.data.is_empty():
+		open_job_board()
+		interacted.emit(_focus["id"])
+		return
+	if _focus.get("id", "") == "bar_counter" and not _subst.data.is_empty():
+		open_bar()
+		interacted.emit(_focus["id"])
+		return
+	if _focus.get("id", "") == "casa_bed" and not _calendar.data.is_empty():
+		go_to_bed()
+		interacted.emit(_focus["id"])
+		return
+	_message_cell = player_cell()
+	_hud.show_message(_focus["title"], _focus["text"])
+	Log.info("World", "interazione %s (%s)" % [_focus["id"], _focus["verb"]])
+	interacted.emit(_focus["id"])
+
+
+func _transition(zone_id: String, spawn_name: String) -> void:
+	_transitioning = true
+	_player.input_enabled = false
+	await _hud.fade(1.0, FADE_SECONDS)
+	enter_zone(zone_id, spawn_name)
+	await _hud.fade(0.0, FADE_SECONDS)
+	_player.input_enabled = true
+	_transitioning = false
+
+
+## Camera follows the player but never shows outside the zone; zones
+## smaller than the screen are centred.
+func _update_camera(snap: bool) -> void:
+	var view := get_viewport_rect().size / _camera.zoom
+	var size := Vector2(current_zone.width, current_zone.height) * _tile_size
+	var target := _player.position
+	for axis in 2:
+		if size[axis] <= view[axis]:
+			target[axis] = size[axis] / 2.0
+		else:
+			target[axis] = clampf(target[axis], view[axis] / 2.0, size[axis] - view[axis] / 2.0)
+	_camera.position = target
+	if snap:
+		_camera.reset_smoothing()
+
+
+## Builds the starting villagers from the configured seed (GDD §17.2).
+func _generate_population() -> void:
+	_gen = PopulationGenerator.new()
+	if not _gen.load_default():
+		for e in _gen.errors:
+			Log.error("World", e)
+		_hud.show_errors(_gen.errors)
+		return
+	var seed := Config.get_int("simulation.rng_seed", 1)
+	_workplaces = Routine.workplaces_from(_gen.jobs_cat)
+	var saver := WorldSave.new()
+	var saved := saver.load_for(_save_path(), seed, PopulationGenerator.VERSION)
+	if not saved.is_empty():
+		population = {"ok": true, "seed": seed, "attempt": int(saved.get("attempt", 0)),
+			"people": saved["people"], "households": saved["households"]}
+		clock.total_minutes = float(saved.get("clock_minutes", GameClock.START_MINUTE))
+		var k: Variant = saved.get("knowledge", {})
+		if typeof(k) == TYPE_DICTIONARY:
+			knowledge = k
+		relations = PlayerRelations.from_saved(saved.get("relations", {}))
+		memories = NpcMemory.from_saved(saved.get("memories", {}))
+		links = NpcInteractions.from_saved(saved.get("links", {}))
+		needs = _needs.from_saved(saved.get("needs", {}))
+		custody = Custody.from_saved(saved.get("custody", {}))
+		funerals = Funerals.from_saved(saved.get("funerals", []), 0)
+		Calendar.from_saved(saved.get("calendar", {}), clock.day())
+		crimes = Crimes.from_saved(saved.get("crimes", []))
+		gossip = Gossip.from_saved(saved.get("gossip", {}))
+		economy = Purse.from_saved(saved.get("economy", {}))
+		player = PlayerProfile.from_saved(saved.get("player", {}), _gen.appearance)
+		work_state = PlayerWork.from_saved(saved.get("player", {}).get("work", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
+		use_state = Substances.from_saved(saved.get("player", {}).get("use", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
+		reputation = Reputation.from_saved(saved.get("player", {}).get("reputation", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
+		_saved_spot = saved.get("player", {}).get("spot", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {}
+		Log.info("World", "mondo caricato dal salvataggio")
+	else:
+		if not saver.errors.is_empty():
+			Log.warn("World", "salvataggio ignorato: " + "; ".join(saver.errors))
+		population = _gen.generate(seed)
+		Calendar.from_saved({}, 1)
+		Calendar.span = Calendar.clean_span(Config.get_int("time.days_per_played_day", 7))
+	if economy.is_empty() and not _purse.data.is_empty():
+		economy = _purse.start(clock.day())
+	if not economy.is_empty() and not _work.data.is_empty():
+		for o: Dictionary in _work.data["offers"]:
+			economy = Purse.endow(economy, o["workplace"], int(_work.data["employer_capital"]), clock.day())
+	if not economy.is_empty() and not _vmoney.data.is_empty() and population.get("ok", false):
+		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
+	if not population["ok"]:
+		Log.error("World", "popolazione non valida: " + "; ".join(population["errors"]))
+		_hud.show_errors(population["errors"])
+		return
+	for p: Dictionary in population["people"]:
+		people_by_id[p["id"]] = p
+	Log.info("World", "popolazione: %d abitanti, seed %d, tentativo %d" % [
+		people_by_id.size(), seed, int(population["attempt"])])
+
+
+func _save_path() -> String:
+	return Config.get_string("save.path", WorldSave.DEFAULT_PATH)
+
+
+## Writes population and clock to user:// (every game hour and on quit).
+func save_world() -> void:
+	if people_by_id.is_empty():
+		return
+	var saver := WorldSave.new()
+	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
+		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "economy": economy, "people": population["people"],
+		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation},
+		"households": population["households"]})
+	if not ok:
+		Log.error("World", "; ".join(saver.errors))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_world()
+
+
+## Villagers go where their routine says for the current time. On zone
+## entry they are placed at once; when the time changes they walk: out of
+## the door of the place they leave, along the streets, into the door of
+## the place they reach. Who goes out of sight walks to the door first.
+func _spawn_npcs(zone: ZoneData, walk: bool) -> void:
+	if not walk:
+		for v in _views.values():
+			if is_instance_valid(v):
+				v.queue_free()
+		_views.clear()
+	if people_by_id.is_empty():
+		return
+	var minute := clock.minute_of_day()
+	var where: Dictionary = {}
+	var alive := living()
+	for p: Dictionary in alive:
+		where[p["id"]] = npc_where(p, minute)
+	if zone.kind == "interior":
+		where = NpcPlacement.at_workstations(zone, alive, where)
+	var cells := NpcPlacement.place(zone, alive, where)
+	for p: Dictionary in alive:
+		var npc_id: String = p["id"]
+		var view: Node2D = _views.get(npc_id)
+		if view != null and not is_instance_valid(view):
+			_views.erase(npc_id)
+			view = null
+		var target: Variant = cells.get(npc_id)
+		if view == null:
+			if target == null:
+				continue
+			view = NpcView.new()
+			view.setup(p, _gen.appearance)
+			view.vanished.connect(func(id: String) -> void: _views.erase(id))
+			_zone_view.add_child(view)
+			_views[npc_id] = view
+			var door: Variant = _way_in_out(where[npc_id])
+			if walk and door != null:
+				view.position = cell_center(door)
+				view.walk(_points(door, target), false)
+			else:
+				view.position = cell_center(target)
+		elif view.place_id == where[npc_id] and not view.is_walking():
+			continue
+		elif target != null:
+			view.walk(_points(_cell_of(view), target), false)
+		else:
+			# Going out of sight: walk to the door of the place left behind.
+			var exit: Variant = _way_in_out(view.place_id)
+			var route: Array[Vector2] = []
+			if exit != null:
+				route = _points(_cell_of(view), exit)
+			view.walk(route, true)
+		view.place_id = where[npc_id]
+	for p: Dictionary in alive:
+		var v: Node2D = _views.get(p["id"])
+		if v != null and is_instance_valid(v):
+			v.drunk = _villager_drunk(p, str(where.get(p["id"], "")), minute)
+
+
+func holiday() -> bool:
+	return Calendar.is_holiday(clock.day())
+
+
+## The routine for `day`: holidays change who works (D-050).
+func routine_where(p: Dictionary, minute: int, day: int) -> String:
+	var hj: Array = _calendar.data.get("holiday_jobs", [])
+	return Routine.where(p, minute, _workplaces, Calendar.is_holiday(day), hj)
+
+
+## The player lies down (D-050). Too early: a message. Otherwise the night
+## is skipped as soon as every player is in bed.
+func go_to_bed() -> void:
+	var m := clock.minute_of_day()
+	_message_cell = player_cell()
+	if not _calendar.can_sleep(m):
+		_hud.show_message("Il tuo letto", "È presto per dormire: a letto si va dalle %d:00." % (int(_calendar.data["sleep_from"]) / 60))
+		return
+	asleep[PLAYER_ID] = true
+	if Calendar.all_asleep(asleep):
+		_sleep_until_morning(false)
+
+
+## Bedtime reminder at 23 and collapse at 3 (D-050).
+func _night_tick() -> void:
+	if _calendar.data.is_empty() or _transitioning or people_by_id.is_empty():
+		return
+	var m := clock.minute_of_day()
+	if m >= int(_calendar.data["bedtime"]) and _bed_told_day != clock.day():
+		_bed_told_day = clock.day()
+		_message_cell = player_cell()
+		_hud.show_message("Sono le 23", "È ora di andare a letto: il tuo letto è a casa. Puoi anche restare sveglio, ma alle 3 crolli dal sonno.")
+	elif _calendar.collapses(m):
+		_sleep_until_morning(true)
+
+
+## Fast-forwards to 7:00: villagers live the night quarter by quarter
+## (needs, encounters), the player wakes at home, the game saves.
+func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
+	var ended_holiday := holiday()
+	_transitioning = true
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	_hud.hide_message()
+	await _hud.fade(1.0, FADE_SECONDS)
+	fast_forward(_calendar.next_wake(clock.total_minutes))
+	asleep.clear()
+	_span_passed = Calendar.advance(clock.day(), Config.get_int("time.days_per_played_day", 7))
+	var life := live_week()
+	var hung := false
+	if not _subst.data.is_empty():
+		var m: Dictionary = _subst.morning(use_state, clock.total_minutes)
+		use_state = m["state"]
+		hung = m["hangover"]
+	_last_use_minutes = clock.total_minutes
+	_use_told.clear()
+	var payslip := _payday(ended_holiday)
+	enter_zone("int_casa_giocatore", "bed")
+	save_world()
+	Log.info("World", "risveglio: %s" % Calendar.label(clock.day(), clock.minute_of_day()))
+	await _hud.fade(0.0, FADE_SECONDS)
+	_message_cell = player_cell()
+	var title := "Buongiorno" if not collapsed else "Ti svegli a casa"
+	var why := "" if not collapsed else "Alle 3 sei crollato dal sonno e qualcuno ti ha riaccompagnato a casa. "
+	if why_text != "":
+		why = why_text + " "
+	if hung:
+		why += str(_subst.data["texts"]["hangover"]) + " "
+	if payslip != "":
+		why += payslip + " "
+	var news := "" if (life["news"] as PackedStringArray).is_empty() else "
+" + "
+".join(life["news"])
+	_hud.show_message(title, "%sÈ passata una settimana: oggi è un giorno %s. Partita salvata.%s" % [why, Calendar.day_kind(clock.day()), news])
+	_player.input_enabled = true
+	_transitioning = false
+
+
+# --- alcohol, tobacco and drugs (D-054) ------------------------------------------------
+
+func _texts() -> Dictionary:
+	return _subst.data["texts"]
+
+
+func _kg(p: Dictionary) -> float:
+	if p.has("appearance") and _gen != null and _gen.appearance != null:
+		return _gen.appearance.weight_kg(p["appearance"], float(p.get("age", 30)))
+	return 70.0
+
+
+## Is someone with `job` standing in the zone the player is in?
+func _someone_here(job: String) -> bool:
+	for id: String in _views:
+		var v: Node2D = _views[id]
+		if is_instance_valid(v) and not v.is_walking() and str(people_by_id.get(id, {}).get("job", "")) == job:
+			return true
+	return false
+
+
+func _villager_drunk(p: Dictionary, place: String, minute: int) -> bool:
+	if _subst.data.is_empty() or place != "bld_bar_campanile":
+		return false
+	var h := _subst.habits_of(p, int(population.get("seed", 0)))
+	return _subst.villager_bac(p, h, minute, true, _kg(p)) >= 0.8
+
+
+func _ask(mode: String, title: String, text: String, options: Array, close_label: String = "Chiudi") -> void:
+	_choice_mode = mode
+	_hud.hide_message()
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	_hud.choice_panel.show_choices(title, text, options, close_label)
+
+
+## The bar counter: drinks by the glass, tobacco by the pack. Someone must
+## be serving; no alcohol or tobacco to minors (the player is always adult).
+func open_bar() -> void:
+	_message_cell = player_cell()
+	if not _someone_here("barista"):
+		_hud.show_message(_texts()["order_title"], _texts()["no_staff"])
+		return
+	if not _subst.allowed(player if not player.is_empty() else {"age": 18}):
+		_hud.show_message(_texts()["order_title"], _texts()["minor"])
+		return
+	_ask("bar", _texts()["order_title"], _texts()["order_text"], _priced(_subst.menu("bld_bar_campanile")))
+
+
+func _priced(options: Array) -> Array:
+	if _purse.data.is_empty():
+		return options
+	var out: Array = []
+	for o: Dictionary in options:
+		out.append({"id": o["id"], "label": "%s — %s" % [o["label"], Purse.money(_purse.price(o["id"]))]})
+	return out
+
+
+## The player pays `to`; false (and a message) when the money is not there.
+func _charge(to: String, cents: int, reason: String, debt: bool = false) -> bool:
+	if economy.is_empty() or cents <= 0:
+		return true
+	var res := _purse.pay(economy, Purse.PLAYER, to, cents, reason, clock.day(), clock.minute_of_day(), debt)
+	if not res["ok"]:
+		_message_cell = player_cell()
+		_hud.show_message("Portafoglio", "Non hai abbastanza soldi: servono %s, hai %s." % [Purse.money(cents),
+			Purse.money(Purse.balance(economy, Purse.PLAYER))])
+		return false
+	economy = res["state"]
+	Log.info("World", "pagamento: %s a %s per %s" % [Purse.money(cents), to, reason])
+	return true
+
+
+func open_pocket() -> void:
+	if _transitioning or _hud.dialogue_panel.visible or _subst.data.is_empty():
+		return
+	var items := _subst.pocket(use_state)
+	if items.is_empty():
+		_message_cell = player_cell()
+		_hud.show_message(_texts()["pocket_title"], _texts()["pocket_empty"])
+		return
+	_ask("pocket", _texts()["pocket_title"], "", items)
+
+
+func _on_choice(id: String) -> void:
+	var mode := _choice_mode
+	_choice_mode = ""
+	_restore_input()
+	if mode == "task" and id == "":
+		_task_done("")
+		return
+	if id == "":
+		return
+	var it: Dictionary = _subst.items.get(id, {})
+	_message_cell = player_cell()
+	if mode == "bar":
+		if not _charge("bld_bar_campanile", _purse.price(id), "bar: " + id):
+			return
+		if it["kind"] == "alcohol":
+			_consume(id)
+		else:
+			use_state = _subst.buy(use_state, id)
+			_hud.show_message(_texts()["order_title"], "Hai preso: %s." % it.get("pack_label", it["label"]))
+		return
+	if mode == "jobs":
+		_choose_job(id)
+		return
+	if mode == "task":
+		_task_done(id)
+		return
+	if mode == "pocket":
+		var b := data.buildings.get_building(current_zone.building_id) if current_zone.kind == "interior" else {}
+		if not b.is_empty() and str(b.get("owner", "")) != PLAYER_ID and current_zone.id != "int_casa_giocatore":
+			_hud.show_message(_texts()["pocket_title"], _texts()["smoke_inside"])
+			_player_deed("fumo_dentro")
+			return
+		use_state = _subst.take_from_stash(use_state, id)
+		_consume(id)
+
+
+func _consume(id: String) -> void:
+	var it: Dictionary = _subst.items[id]
+	var res: Dictionary = _subst.use(use_state, id, clock.total_minutes, _kg(player), str(player.get("gender", "M")))
+	use_state = res["state"]
+	_use_told.erase("craving")
+	Log.info("World", "consumo: %s" % id)
+	if res["passed_out"]:
+		_sleep_until_morning(true, _texts()["pass_out"])
+		return
+	var text := ""
+	match str(it["kind"]):
+		"alcohol":
+			var lv := _subst.level(float(use_state["bac"]))
+			text = "Bevi: %s. %s" % [it["label"], "Ti senti %s." % lv if lv != "" else "Per ora sei lucido."]
+		"tobacco":
+			text = "Fumi: %s." % it["label"]
+		"drug":
+			text = "%s. La testa gira e i colori sono più forti." % it["label"] if id == "cannabis" \
+				else "%s. Il cuore batte forte e ti senti invincibile." % it["label"]
+			if _someone_here("police_officer"):
+				text += "\n" + str(_texts()["report_drugs"])
+	_hud.show_message(it["label"], text)
+
+
+## Time wears effects off; the walk sways; cravings and public drunkenness.
+func _use_tick() -> void:
+	if _subst.data.is_empty():
+		return
+	if _last_use_minutes < 0.0 or clock.total_minutes < _last_use_minutes:
+		_last_use_minutes = clock.total_minutes
+	var hours := (clock.total_minutes - _last_use_minutes) / 60.0
+	if hours >= 0.25:
+		use_state = _subst.wear_off(use_state, hours)
+		_last_use_minutes = clock.total_minutes
+		var crave := _subst.craving(use_state, clock.total_minutes)
+		if crave != "" and int(use_state["stash"].get(crave, 0)) > 0 and not _use_told.has("craving") and not _hud.is_message_visible():
+			_use_told["craving"] = true
+			_message_cell = player_cell()
+			_hud.show_message(_texts()["pocket_title"], _texts()["craving"])
+		if float(use_state["bac"]) >= float(_subst.data["public_drunk"]) and not _use_told.has("fined") \
+				and current_zone != null and current_zone.id != "int_casa_giocatore" and _someone_here("police_officer"):
+			_use_told["fined"] = true
+			_message_cell = player_cell()
+			_charge("comune", _purse.fine("public_drunk"), "multa: ubriachezza", true)
+			_hud.show_message("Polizia locale", "%s Multa: %s." % [_texts()["fine_drunk"], Purse.money(_purse.fine("public_drunk"))])
+			_player_deed("ubriaco")
+	_player.sway = _subst.sway(use_state)
+	_player.slow = 0.8 if clock.total_minutes < float(use_state["hangover_until"]) else 1.0
+
+
+# --- the player's job (D-056) ----------------------------------------------------------
+
+func open_job_board() -> void:
+	var options: Array = []
+	for o: Dictionary in _work.data["offers"]:
+		if o["id"] == work_state["job"]:
+			continue
+		var b := data.buildings.get_building(o["workplace"])
+		options.append({"id": o["id"], "label": "%s, %s
+%s a settimana, ore %s" % [o["label"], b.get("name", ""),
+			Purse.money(int(o["weekly_net"])), PlayerWork.hours_label(o)]})
+	var text := "Lavori disponibili. Ogni giornata di lavoro vale %s di paga." % str(Calendar.SPAN_LABELS[Calendar.span])
+	if not _rep.data.is_empty():
+		text += "\nLa tua reputazione in paese: %s." % _rep.label(_rep.town(reputation, _alive_ids()))
+	if work_state["job"] != "":
+		text = "Ora lavori come %s, e %s. Puoi cambiare o lasciare." % [str(_work.offers[work_state["job"]]["label"]).to_lower(),
+			WorkTasks.rating_label(int(work_state.get("rating", 60)))]
+		options.append({"id": "quit", "label": "Lascia il lavoro"})
+	_ask("jobs", "Annunci di lavoro", text, options)
+
+
+## Something the player did in front of others becomes a story (D-059).
+## Witnesses: villagers in sight; `also` hear it first-hand (coworkers).
+func _player_deed(kind: String, place: String = "", also: Array = []) -> void:
+	if _rep.data.is_empty() or _gossip.data.is_empty() or not _rep.is_deed(kind):
+		return
+	if place == "" and current_zone != null:
+		place = current_zone.building_id if current_zone.kind == "interior" else ""
+	var rec := Reputation.record(kind, place, clock.day(), clock.minute_of_day())
+	var who := {}
+	for id: String in _views:
+		if is_instance_valid(_views[id]):
+			who[id] = true
+	for id: String in also:
+		who[id] = true
+	for id: String in who:
+		gossip = Gossip.learn(gossip, id, rec, clock.day(), true)
+		reputation = _rep.learned(reputation, id, kind, true)
+	Log.info("World", "reputazione: %s, visto da %d" % [kind, who.size()])
+
+
+## The player offers a coffee or a hand (D-060). Returns the answer.
+func _good_deed(kind: String, p: Dictionary, rel: Dictionary) -> String:
+	var tone := DayQuirks.shifted_tone(PlayerRelations.shifted_tone(Dialogue.tone(p), _with_fame(p["id"], rel)), quirk_today(p))
+	var at_bar := current_zone != null and current_zone.kind == "interior" and current_zone.building_id == "bld_bar_campanile"
+	var cost := _purse.price(str(_deeds.data["kinds"][kind].get("price", ""))) if not _purse.data.is_empty() else 0
+	var ctx := {"doing": str(needs.get(p["id"], {}).get("doing", "")), "at_bar": at_bar, "barista": _someone_here("barista"),
+		"can_pay": economy.is_empty() or Purse.balance(economy, Purse.PLAYER) >= cost * 2}
+	var v := _deeds.verdict(kind, p, rel, clock.day(), ctx)
+	if v != "yes":
+		return _deeds.text(v, tone)
+	if kind == "treat" and cost > 0 and not _charge("bld_bar_campanile", cost * 2, "due caffè"):
+		return _deeds.text("no_money", tone)
+	relations[p["id"]] = _deeds.accepted(rel, kind, clock.day())
+	_player_deed(str(_deeds.data["kinds"][kind]["deed"]))
+	return _deeds.text(kind + "_yes", tone)
+
+
+## The player in church during a funeral pays respects, once (D-061).
+func _funeral_tick() -> void:
+	if funerals.is_empty() or current_zone == null or current_zone.kind != "interior" or _transitioning:
+		return
+	var f := Funerals.ongoing(funerals, current_zone.building_id, clock.day(), clock.minute_of_day())
+	if f.is_empty():
+		return
+	var key := "%s_%d" % [f["who"], int(f["day"])]
+	if _funeral_seen.has(key):
+		return
+	_funeral_seen[key] = true
+	var p: Dictionary = people_by_id.get(f["who"], {})
+	_message_cell = player_cell()
+	_hud.show_message("Funerale", "In chiesa si celebra il funerale di %s %s. Ti fermi in fondo, in silenzio." % [
+		p.get("first_name", ""), p.get("surname", "")])
+	_player_deed("funerale", str(f["place"]), f["mourners"])
+
+
+## Villagers whose job is at `building`.
+func _staff_of(building: String) -> Array:
+	var out: Array = []
+	for p: Dictionary in living():
+		if str(p.get("job", "")) != "" and _workplaces.get(p["job"], "") == building:
+			out.append(p["id"])
+	return out
+
+
+func _alive_ids() -> Dictionary:
+	var out := {}
+	for p: Dictionary in living():
+		out[p["id"]] = true
+	return out
+
+
+## Personal warmth plus what the villager heard about the player.
+func _with_fame(id: String, rel: Dictionary) -> Dictionary:
+	var fame := Reputation.opinion(reputation, id)
+	if fame == 0:
+		return rel
+	var out := rel.duplicate()
+	out["warmth"] = clampi(int(out.get("warmth", 0)) + fame, -100, 100)
+	return out
+
+
+## The answer to a task at work (D-058); "" when the panel was closed.
+func _task_done(kind: String) -> void:
+	if work_state["job"] == "" or _task_now.is_empty():
+		return
+	work_state = _tasks.answer(work_state, kind)
+	_task_now = {}
+	_message_cell = player_cell()
+	var said := {"good": "Fatto bene.", "sloppy": "Fatto, ma alla buona.", "bad": "Il titolare se ne accorge e non è contento.",
+		"": "Hai lasciato perdere. Il titolare lo nota."}
+	_hud.show_message("Al lavoro", str(said.get(kind, said[""])))
+
+
+func _choose_job(id: String) -> void:
+	_message_cell = player_cell()
+	if id == "quit":
+		work_state = PlayerWork.empty()
+		_hud.show_message("Lavoro", "Hai lasciato il lavoro.")
+		return
+	if not _rep.data.is_empty() and _rep.refuses_hire(_rep.town(reputation, _alive_ids())):
+		_hud.show_message("Lavoro", "Il titolare ha sentito parlare di te e preferisce di no.")
+		return
+	var res := _work.hire(work_state, id, int(player.get("age", 18)), clock.day())
+	if not res["ok"]:
+		_hud.show_message("Lavoro", "Non puoi prendere questo lavoro (%s)." % res["reason"])
+		return
+	work_state = res["state"]
+	var o: Dictionary = _work.offers[id]
+	_player_deed("assunto", o["workplace"], _staff_of(o["workplace"]))
+	var b := data.buildings.get_building(o["workplace"])
+	_hud.show_message("Assunto", "Lavori come %s a %s, ore %s. Presentati in orario: la paga arriva al risveglio." % [
+		str(o["label"]).to_lower(), b.get("name", ""), PlayerWork.hours_label(o)])
+	save_world()
+
+
+## Counts minutes at the workplace during the hours.
+func _work_tick() -> void:
+	if _work.data.is_empty() or work_state["job"] == "":
+		_last_work_minutes = clock.total_minutes
+		return
+	if _last_work_minutes < 0.0 or clock.total_minutes < _last_work_minutes:
+		_last_work_minutes = clock.total_minutes
+	var minutes := clock.total_minutes - _last_work_minutes
+	_last_work_minutes = clock.total_minutes
+	if current_zone == null or current_zone.kind != "interior" or _transitioning:
+		return
+	var before := float(work_state["worked"])
+	work_state = _work.clock_in(work_state, current_zone.building_id, clock.minute_of_day(), holiday(), minutes)
+	if float(work_state["worked"]) > before and _work_told_day != clock.day():
+		_work_told_day = clock.day()
+		_message_cell = player_cell()
+		_hud.show_message("Al lavoro", "Sei al lavoro come %s. Resta qui durante l'orario." % str(_work.offers[work_state["job"]]["label"]).to_lower())
+	elif not _tasks.data.is_empty() and _choice_mode == "" and _tasks.due(work_state):
+		_task_now = _tasks.pick(work_state, clock.day())
+		if not _task_now.is_empty():
+			_ask("task", "Al lavoro", _task_now["text"], _tasks.options(_task_now, clock.day()), "Lascia perdere")
+
+
+## Pay for the day that ended, from the employer. Returns the text for the
+## wake-up message, "" when there is no job.
+func _payday(ended_holiday: bool) -> String:
+	if _work.data.is_empty() or work_state["job"] == "":
+		return ""
+	var o: Dictionary = _work.offers[work_state["job"]]
+	var praised := int(work_state.get("rating", 0)) >= int(_rep.data.get("praise_rating", 101)) and int(work_state.get("asked", 0)) > 0
+	var res := _work.settle(work_state, ended_holiday, _tasks.poor_day(work_state) if not _tasks.data.is_empty() else false)
+	work_state = res["state"]
+	res["cents"] = int(round(float(res["cents"]) * _span_passed / 7.0))  # weekly_net per week of town time (D-062)
+	if res["fired"]:
+		_player_deed("licenziato", o["workplace"], _staff_of(o["workplace"]))
+	elif praised:
+		_player_deed("lavora_bene", o["workplace"], _staff_of(o["workplace"]))
+	var out := ""
+	if int(res["cents"]) > 0 and not economy.is_empty():
+		var paid := _purse.pay(economy, o["workplace"], Purse.PLAYER, int(res["cents"]), "paga: " + str(o["id"]), clock.day(), clock.minute_of_day())
+		if paid["ok"]:
+			economy = paid["state"]
+			out = "Paga: %s (%d%% del turno, per %s di lavoro)." % [Purse.money(int(res["cents"])), int(round(float(res["share"]) * 100.0)),
+				str(Calendar.SPAN_LABELS.get(_span_passed, "%d giorni" % _span_passed))]
+		else:
+			out = "Il datore di lavoro non ha i soldi per pagarti."
+	if res["fired"]:
+		out += " Sei stat%s licenziat%s: troppe assenze." % (["a", "a"] if player.get("gender", "M") == "F" else ["o", "o"])
+	elif res["warned"] and res["why"] == "tasks":
+		out += " Il titolare ti richiama: ieri il lavoro è stato fatto male."
+	elif res["warned"]:
+		out += " Il titolare ti richiama: ieri hai lavorato troppo poco."
+	return out.strip_edges()
+
+
+## A villager with drugs may pass some to a player they like (D-054).
+func _offer_answer(p: Dictionary, rel: Dictionary) -> String:
+	var h := _subst.habits_of(p, int(population.get("seed", 0)))
+	var verdict := _subst.offer(p, h, int(rel.get("warmth", 0)))
+	if verdict == "police":
+		_player_deed("droga")
+		return _texts()["offer_police"]
+	if verdict == "yes":
+		var cost := _purse.price(h["drug"]) if not _purse.data.is_empty() else 0
+		if not economy.is_empty() and Purse.balance(economy, Purse.PLAYER) < cost:
+			return "Costa %s, e tu non li hai." % Purse.money(cost)
+		_charge(p["id"], cost, "da " + p["id"])
+		use_state = _subst.buy(use_state, h["drug"])
+		return "%s (%s)" % [_texts()["offer_yes"], _subst.items[h["drug"]]["label"]]
+	return _texts()["offer_no"]
+
+
+## Villagers still alive (D-052): the dead stay in the save for family
+## history but never walk, meet or need anything.
+func living() -> Array:
+	if population.is_empty():
+		return []
+	return (population["people"] as Array).filter(func(p: Dictionary) -> bool: return Lifecycle.is_alive(p))
+
+
+## The week behind the night (D-051): birthdays and births. Called once per
+## wake-up, before the save. Returns {births, news}.
+func live_week() -> Dictionary:
+	if population.is_empty() or _lifecycle.data.is_empty():
+		return {"births": [], "news": PackedStringArray()}
+	var from := Calendar.anchor_date - _span_passed
+	var out: Dictionary = _lifecycle.week(population["people"], people_by_id, population["households"],
+		clock.day(), int(population["seed"]), _gen, Calendar.weeks_starting(from, _span_passed), _span_passed / 7.0,
+		Calendar.played_days(int(_lifecycle.data["mourning_weeks"]) * 7))
+	if not (out["news"] as PackedStringArray).is_empty():
+		Log.info("World", "settimana: " + " ".join(out["news"]))
+	_family_news(out["events"])
+	if not _funerals.data.is_empty():
+		funerals = funerals.filter(func(f: Dictionary) -> bool: return int(f["day"]) >= clock.day())
+		for id: String in out["deaths"]:
+			funerals.append(_funerals.plan(id, people_by_id, clock.day(), _workplaces))
+			if not economy.is_empty():
+				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day())
+				economy = res["state"]
+				Log.info("World", "funerale di %s: pagati %s, eredità %s" % [id, Purse.money(int(res["paid"])), str(res["inherited"])])
+	if not _rep.data.is_empty():
+		reputation = _rep.fade(reputation, _span_passed / 7.0)
+	if not economy.is_empty() and not _vmoney.data.is_empty():
+		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
+		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0)
+		economy = m["state"]
+		var rep: Dictionary = m["report"]
+		Log.info("World", "soldi del paese: %d stipendi, %d non pagati, %d pensioni, %d famiglie in difficoltà" % [
+			rep["wages"], rep["unpaid_wages"], rep["pensions"], (rep["short"] as Array).size()])
+	return out
+
+
+## Advances the clock to `target` (total minutes), running the town quarter
+## by quarter so nothing is lost on the way.
+func fast_forward(target: float) -> void:
+	while clock.total_minutes < target:
+		clock.total_minutes = minf(floorf(clock.total_minutes / 15.0) * 15.0 + 15.0, target)
+		_needs_tick()
+		_meet_tick()
+	_last_quarter = clock.quarter()
+
+
+## At closing time a visitor inside is told to leave, once (D-047). They are
+## not pushed out: the door works as always.
+func _closing_tick() -> void:
+	if current_zone == null or current_zone.kind != "interior" or _transitioning:
+		_closing_told = false
+		return
+	var b := data.buildings.get_building(current_zone.building_id)
+	if b.is_empty() or str(b.get("owner", "")) == PLAYER_ID:
+		return
+	var open := BuildingRegistry.is_open(b, clock.minute_of_day(), holiday())
+	if open:
+		_closing_told = false
+	elif not _closing_told:
+		_closing_told = true
+		_message_cell = player_cell()
+		_hud.show_message(str(b.get("name", "")), "È orario di chiusura: ti accompagnano gentilmente alla porta. Orari: %s." % BuildingRegistry.hours_label(b, holiday()))
+
+
+## Street manners (D-044): walkers sidestep to the right or wait behind.
+func _crowd_tick() -> void:
+	if _views.is_empty():
+		return
+	if _crowd == null:
+		_crowd = Crowd.new()
+		_crowd.load_default()
+	if _crowd.data.is_empty():
+		return
+	var walkers: Array = []
+	for v in _views.values():
+		if is_instance_valid(v):
+			walkers.append({"id": v.npc_id, "pos": v.position, "dir": v.heading()})
+	var s: Dictionary = _crowd.steer(walkers)
+	for v in _views.values():
+		if not is_instance_valid(v):
+			continue
+		var r: Dictionary = s.get(v.npc_id, {})
+		v.side_speed = float(_crowd.data["side_speed"])
+		v.side_target = r.get("side", Vector2.ZERO)
+		v.waiting = r.get("wait", false)
+
+
+## Where someone arrives from or leaves by: outside, the door of the place;
+## inside a building, its own entrance (D-045).
+func _way_in_out(place_id: String) -> Variant:
+	if current_zone.kind == "interior" and not current_zone.doors.is_empty():
+		return current_zone.doors[0]["cell"]
+	return _anchors.get(place_id)
+
+
+func _points(from: Vector2i, to: Vector2i) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for c in _pathing.path(from, to):
+		out.append(cell_center(c))
+	return out
+
+
+func _cell_of(view: Node2D) -> Vector2i:
+	return Vector2i((view.position / _tile_size).floor())
+
+
+## A villager on the player's cell or the one in front becomes the focus.
+func _npc_focus(cell: Vector2i) -> Dictionary:
+	var front: Vector2i = cell + _player.facing
+	for npc_id: String in _views:
+		var view: Node2D = _views[npc_id]
+		if not is_instance_valid(view):
+			continue
+		var c := _cell_of(view)
+		if c == front or c == cell:
+			var p: Dictionary = people_by_id[npc_id]
+			return {"id": npc_id, "kind": "npc", "verb": "Parla",
+				"title": NpcCard.title_of(p, knows(npc_id, "name")), "text": ""}
+	return {}
+
+
+func open_npc_card(npc_id: String) -> void:
+	var p: Dictionary = people_by_id.get(npc_id, {})
+	if p.is_empty() or _transitioning:
+		return
+	if _hud.map_panel.visible:
+		_hud.map_panel.hide_map()
+	_hud.hide_message()
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	var sections := NpcCard.describe(p, people_by_id, _gen, home_title(p),
+		Config.get_bool("game.debug_mode", false), PackedStringArray(knowledge.get(npc_id, [])))
+	var at := 2 if NpcCard.section(sections, "Aspetto") != "" else 1
+	var bond := PlayerRelations.describe(relations.get(npc_id, {}))
+	var fame := Reputation.opinion(reputation, npc_id)
+	if fame >= 5:
+		bond += " Ha sentito parlare bene di te."
+	elif fame <= -5:
+		bond += " Ha sentito parlare male di te."
+	if Courtship.stage(relations.get(npc_id, {})) != "":
+		bond += " Tra voi: %s." % _courtship.stage_label(relations.get(npc_id, {}))
+	sections.insert(at, ["Rapporto con te", bond])
+	sections.insert(at + 1, ["Cosa ricorda di te", "
+".join(_memory.describe(memories.get(npc_id, {}), _names()))])
+	if Config.get_bool("game.debug_mode", false) and quirk_today(p) != "":
+		sections.append(["Oggi (dato interno, debug)", "Giornata fuori norma: " + _quirks.label(quirk_today(p)) + "."])
+	if Config.get_bool("game.debug_mode", false):
+		if Custody.is_held(custody, npc_id, clock.day(), clock.minute_of_day()):
+			sections.append(["Celle (dato interno, debug)", _custody.describe(custody, npc_id, clock.day(), clock.minute_of_day())])
+		var record := _crimes.describe(crimes, npc_id) if not _crimes.data.is_empty() else ""
+		if record != "":
+			sections.append(["Reati (dato interno, debug)", record])
+		var news := story_text(Gossip.freshest(gossip, npc_id))
+		var talk := Gossip.talked_about(gossip, npc_id)
+		if news != "" or talk > 0:
+			sections.append(["Voci (dato interno, debug)", "Ne parlano %d persone. Ultima voce che conosce: %s" % [talk, news if news != "" else "nessuna."]])
+		if not _subst.data.is_empty() and _subst.allowed(p):
+			var hb := _subst.habits_of(p, int(population.get("seed", 0)))
+			var parts := PackedStringArray()
+			if hb["tobacco"] != "":
+				parts.append("fuma (%s)" % _subst.items[hb["tobacco"]]["label"].to_lower())
+			if hb["drinker"]:
+				parts.append("beve molto")
+			if hb["drug"] != "":
+				parts.append("fa uso di %s" % _subst.items[hb["drug"]]["label"].to_lower())
+			sections.append(["Abitudini (dato interno, debug)", ", ".join(parts).capitalize() + "." if not parts.is_empty() else "Nessun vizio."])
+		var cash := VillagerMoney.describe(economy, p)
+		if cash != "":
+			sections.append(["Soldi (dato interno, debug)", cash])
+		sections.append(["Bisogni (dato interno, debug)", _needs.describe(needs.get(npc_id, {}))])
+		sections.append(["Rapporti in paese (dato interno, debug)", _meetings.describe(npc_id, links, _names())])
+	if Config.get_bool("game.debug_mode", false) and relations.has(npc_id):
+		var r: Dictionary = relations[npc_id]
+		sections.append(["Rapporto (dato interno, debug)", "confidenza %d/100, simpatia %d" % [int(r["familiarity"]), int(r["warmth"])]])
+	_hud.npc_card.show_card(p, sections, knows(npc_id, "name"))
+
+
+## Readable name of a villager's home.
+func home_title(p: Dictionary) -> String:
+	var home: String = p["home"]
+	if home.begins_with("house_"):
+		return "Casa n. %d" % (int(home.trim_prefix("house_")) + 1)
+	var b := data.buildings.get_building(home)
+	var title := str(b.get("name", home))
+	return "%s, appartamento %d" % [title, int(p["unit"]) + 1]
+
+
+func knows(npc_id: String, fact: String) -> bool:
+	return fact in (knowledge.get(npc_id, []) as Array)
+
+
+func _restore_input() -> void:
+	var busy: bool = _hud.dialogue_panel.visible or _hud.npc_card.visible or _hud.choice_panel.visible or _transitioning
+	_player.input_enabled = not busy
+
+
+## Dialogue channel (GDD §18.9) with a villager who is present.
+func open_dialogue(npc_id: String) -> void:
+	var p: Dictionary = people_by_id.get(npc_id, {})
+	if p.is_empty() or _transitioning:
+		return
+	if _hud.map_panel.visible:
+		_hud.map_panel.hide_map()
+	_hud.hide_message()
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), _dialogue.topics)
+	_refresh_actions(npc_id)
+
+
+## Composer choices: people the player knows by name, levers that are true.
+func _refresh_actions(npc_id: String) -> void:
+	var targets: Array = []
+	for id: String in knowledge:
+		if id != npc_id and knows(id, "name") and people_by_id.has(id):
+			targets.append({"id": id, "label": NpcCard.title_of(people_by_id[id], true)})
+	targets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["label"] < b["label"])
+	var levers := _ops.levers_for(knowledge.get(npc_id, []), relations.get(npc_id, {}))
+	levers.append({"id": _ops.data["lie"]["id"], "label": _ops.data["lie"]["label"]})
+	_hud.dialogue_panel.set_actions(_ops.operations(), targets, levers)
+	var rel: Dictionary = relations.get(npc_id, {})
+	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel)
+	_hud.dialogue_panel.set_courtship(court, _courtship.stage_label(rel))
+
+
+## Needs and free-time choices of every villager (D-041), once per game
+## quarter hour, before villagers are placed; at most four missed quarters.
+func _needs_tick() -> void:
+	if people_by_id.is_empty() or _needs.data.is_empty():
+		return
+	var q := clock.quarter()
+	if q == _last_needs_quarter:
+		return
+	var from := maxi(_last_needs_quarter + 1, q - 3) if _last_needs_quarter >= 0 else q
+	_last_needs_quarter = q
+	for quarter in range(from, q + 1):
+		var minute := (quarter * 15) % 1440
+		var usual := {}
+		var alive := living()
+		for p: Dictionary in alive:
+			usual[p["id"]] = routine_where(p, minute, int(quarter * 15 / 1440) + 1)
+		needs = _needs.tick(needs, alive, usual, minute, quarter, int(population["seed"]),
+			Calendar.is_holiday(int(quarter * 15 / 1440) + 1))
+
+
+## Where the player stands, for the save.
+func _spot_now() -> Dictionary:
+	if current_zone == null:
+		return {}
+	var c := player_cell()
+	return {"zone": current_zone.id, "cell": [c.x, c.y]}
+
+
+## Puts the player back where they were at the last save (Phase 2).
+func _restore_spot() -> void:
+	var spot := PlayerProfile.saved_spot(_saved_spot, data.zones)
+	if spot.is_empty():
+		return
+	if spot["zone"] != current_zone.id:
+		var zone: ZoneData = data.zones[spot["zone"]]
+		enter_zone(spot["zone"], zone.spawns.keys()[0])
+	place_player(spot["cell"])
+	_door_armed = current_zone.door_at(player_cell()).is_empty()
+	_update_camera(true)
+
+
+## Encounters between villagers (D-038), once per game quarter hour; when
+## time jumps, at most four missed quarters are played.
+func _meet_tick() -> void:
+	if people_by_id.is_empty() or _meetings.data.is_empty():
+		return
+	var q := clock.quarter()
+	if q == _last_meet_quarter:
+		return
+	var from := maxi(_last_meet_quarter + 1, q - 3) if _last_meet_quarter >= 0 else q
+	_last_meet_quarter = q
+	for quarter in range(from, q + 1):
+		var minute := (quarter * 15) % 1440
+		var where := {}
+		for p: Dictionary in living():
+			where[p["id"]] = npc_where(p, minute)
+		var res := _meetings.tick(links, people_by_id, where, quarter, int(population["seed"]), _workplaces)
+		links = res["links"]
+		for ev: Dictionary in res["events"]:
+			if quarter == q:
+				_show_meeting(ev)
+			if ev["rare"]:
+				Log.info("World", "%s e %s: %s" % [ev["a"], ev["b"], ev["label"]])
+			if ev["kind"] == "feud" and not _crimes.data.is_empty() and _crimes.brawl(people_by_id[ev["a"]], people_by_id[ev["b"]],
+					Crimes.roll(int(population["seed"]), quarter, "brawl", ev["a"] + ev["b"])):
+				_crime("rissa", [ev["a"], ev["b"]], where[ev["a"]], quarter, where)
+			_seen_encounter(ev, quarter, where)
+			_spread(ev, quarter)
+		_theft_tick(quarter, where)
+		if minute == 0 and not _gossip.data.is_empty():
+			gossip = _gossip.forget(gossip, int(quarter * 15 / 1440) + 1, Calendar.played_days(int(_gossip.data["forget_days"]) * 7))
+
+
+## Shoplifting among those shopping now (D-048).
+func _theft_tick(quarter: int, where: Dictionary) -> void:
+	if _crimes.data.is_empty() or _needs.data.is_empty():
+		return
+	var places := {}
+	for a: Dictionary in _needs.data["activities"]:
+		places[a["id"]] = a["place"]
+	for p: Dictionary in living():
+		var doing := str(needs.get(p["id"], {}).get("doing", ""))
+		if doing == "" or where[p["id"]] != places.get(doing, "-"):
+			continue
+		if _crimes.theft(p, doing, Crimes.roll(int(population["seed"]), quarter, "theft", p["id"])):
+			_crime("furto", [p["id"]], where[p["id"]], quarter, where)
+
+
+## A story told aloud (D-049, D-053), to follow "Si dice che": "ieri Mario Rossi ha rubato all'Alimentari
+## La Dispensa. L'hanno arrestato." "" when there is none.
+func story_text(s: Dictionary) -> String:
+	if s.is_empty():
+		return ""
+	if (s["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty():
+		var ago0 := clock.day() - int(s["crime_day"])
+		var b0 := data.buildings.get_building(str(s["place"]))
+		return _rep.story(str(s["kind"]), "oggi" if ago0 <= 0 else ("ieri" if ago0 == 1 else "%d giorni fa" % ago0),
+			" a %s" % b0["name"] if not b0.is_empty() else "", str(player.get("gender", "M")) == "F")
+	var names := PackedStringArray()
+	for id: String in s["who"]:
+		var p: Dictionary = people_by_id.get(id, {})
+		names.append("%s %s" % [p.get("first_name", "qualcuno"), p.get("surname", "")] if not p.is_empty() else "qualcuno")
+	var ago := clock.day() - int(s["crime_day"])
+	var when := "oggi" if ago <= 0 else ("ieri" if ago == 1 else "%d giorni fa" % ago)
+	var b := data.buildings.get_building(str(s["place"]))
+	var where := " a %s" % b["name"] if not b.is_empty() else ""
+	var plural := names.size() > 1
+	var fem := str(people_by_id.get(s["who"][0], {}).get("gender", "")) == "F"
+	var o := "a" if fem else "o"
+	var extra: Array = s.get("extra", [])
+	var baby: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
+	match str(s["kind"]):
+		"lite":
+			return "%s %s e %s hanno litigato di brutto%s." % [when, names[0], names[1], where]
+		"corteggiamento":
+			return "%s %s faceva il galante con %s%s." % [when, names[0], names[1], where] if not fem 				else "%s %s faceva la galante con %s%s." % [when, names[0], names[1], where]
+		"tradimento":
+			return "%s %s, che ha già qualcuno, faceva il galante con %s%s. Chissà a casa…" % [when, names[0], names[1], where] if not fem 				else "%s %s, che ha già qualcuno, faceva la galante con %s%s. Chissà a casa…" % [when, names[0], names[1], where]
+		"nascita":
+			return "%s a %s e %s è nat%s %s." % [when, names[0], names[1], "o" if baby.get("gender", "") == "M" else "a", baby.get("first_name", "un bambino")]
+		"morte":
+			var dead: Dictionary = people_by_id.get(s["who"][0], {})
+			return "%s è mort%s %s, a %d anni. Che dispiacere." % [when, o, names[0], int(dead.get("age", 0))]
+		"pensione":
+			return "%s %s è andat%s in pensione." % [when, names[0], o]
+		"scuola":
+			return "%s %s ha finito la scuola e cerca lavoro." % [when, names[0]]
+	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else "%s ha rubato in negozio" % names[0]
+	var end := {"arrested": "Li hanno arrestati." if plural else "L'hanno arrestato.",
+		"reported": "Li hanno denunciati." if plural else "L'hanno denunciato.",
+		"unsolved": "Ma nessuno l'ha fermato." if not plural else "Ma nessuno li ha fermati."}
+	return "%s %s%s. %s" % [when, what, where, end.get(s["outcome"], "")]
+
+
+## Friendly encounters pass on news about crimes (D-049).
+func _spread(ev: Dictionary, quarter: int) -> void:
+	if _gossip.data.is_empty() or gossip.is_empty():
+		return
+	var day := int(quarter * 15 / 1440) + 1
+	var r := absi(hash([int(population["seed"]), quarter, ev["a"], ev["b"], "gossip"])) % 100
+	var res := _gossip.spread(gossip, people_by_id[ev["a"]], people_by_id[ev["b"]], ev["kind"], day, r)
+	if res["story"].is_empty():
+		return
+	gossip = res["state"]
+	if (res["story"]["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty():
+		reputation = _rep.learned(reputation, ev["b"], res["story"]["kind"], false)
+	if not _gossip.blames(res["story"]["kind"]):
+		return
+	for c: String in res["story"]["who"]:
+		_think_less(ev["b"], c, _gossip.drop(false))
+
+
+## A quarrel or a flirt in public is seen by whoever is there (D-053). A
+## flirt by someone with another partner is a betrayal.
+func _seen_encounter(ev: Dictionary, quarter: int, where: Dictionary) -> void:
+	if _gossip.data.is_empty():
+		return
+	var kind := str(_gossip.data.get("seen_kinds", {}).get(ev["kind"], ""))
+	if kind == "":
+		return
+	var a: Dictionary = people_by_id[ev["a"]]
+	var who: Array = [ev["a"], ev["b"]]
+	if kind == "corteggiamento" and str(a.get("partner", "")) not in ["", ev["b"]]:
+		kind = "tradimento"
+	var place := str(where.get(ev["a"], ""))
+	if place == "" or place.begins_with("house_"):
+		return  # only in public
+	var record := {"day": int(quarter * 15 / 1440) + 1, "minute": (quarter * 15) % 1440, "kind": kind, "who": who,
+		"place": place, "outcome": ""}
+	for id: String in Gossip.witnesses(record, where):
+		gossip = Gossip.learn(gossip, id, record, record["day"], true)
+		if _gossip.blames(kind):
+			_think_less(id, ev["a"], _gossip.drop(true))
+
+
+## Life events of the week start as news in the family (D-053).
+func _family_news(events: Array) -> void:
+	if _gossip.data.is_empty():
+		return
+	var day := clock.day()
+	for e: Dictionary in events:
+		var knowers := {}
+		for id: String in e["who"]:
+			for k: String in Lifecycle.close_family(id, people_by_id):
+				knowers[k] = true
+			var hh := str(people_by_id.get(id, {}).get("household", ""))
+			for h: Dictionary in population["households"]:
+				if h["id"] == hh:
+					for m: String in h["members"]:
+						knowers[m] = true
+		var record := {"day": day, "minute": 0, "kind": e["kind"], "who": e["who"], "extra": e["extra"], "place": "", "outcome": ""}
+		for id: String in knowers:
+			if not (e["who"] as Array).has(id) and not (e["extra"] as Array).has(id) and Lifecycle.is_alive(people_by_id[id]):
+				gossip = Gossip.learn(gossip, id, record, day, false)  # told at home, not seen
+
+
+## `viewer` thinks less of `culprit` (warmth of the pair link, D-038).
+func _think_less(viewer: String, culprit: String, amount: int) -> void:
+	if viewer == culprit or not people_by_id.has(viewer) or not people_by_id.has(culprit):
+		return
+	var l: Dictionary = _meetings.link(links, people_by_id[viewer], people_by_id[culprit], people_by_id, _workplaces).duplicate(true)
+	l["warmth"][viewer] = clampi(int(l["warmth"][viewer]) - amount, -100, 100)
+	links[NpcInteractions.key(viewer, culprit)] = l
+
+
+## A crime happened: the police may catch who did it (D-048).
+func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictionary) -> void:
+	var officers := 0
+	for p: Dictionary in living():
+		if p["job"] == "police_officer" and where.get(p["id"], "") == "bld_municipio":
+			officers += 1
+	var r := Crimes.roll(int(population["seed"]), quarter, "caught", ",".join(who)) % 100
+	var day := int(quarter * 15 / 1440) + 1
+	var record := {"day": day, "minute": (quarter * 15) % 1440, "kind": kind, "who": who, "place": place}
+	var seen: Array = Gossip.witnesses(record, where) if not _gossip.data.is_empty() else []
+	var bonus := seen.size() * int(_gossip.data.get("caught_per_witness", 0))
+	var res := _crimes.settle(kind, who, place, day, record["minute"], officers, r, custody, _custody, people_by_id, bonus, Calendar.span)
+	for id: String in seen:
+		gossip = Gossip.learn(gossip, id, res["record"], day, true)
+		for c: String in who:
+			_think_less(id, c, _gossip.drop(true))
+	custody = res["custody"]
+	crimes = _crimes.add(crimes, res["record"])
+	Log.info("World", "reato: %s di %s a %s, %s" % [kind, ", ".join(who), place, res["record"]["outcome"]])
+
+
+## Bubbles over an encounter the player can see (D-039): both villagers in
+## the current zone. Within hearing range (D-029) the player reads the
+## words, farther away only a sign. The answer comes a moment later.
+func _show_meeting(ev: Dictionary) -> void:
+	var va: Node2D = _views.get(ev["a"])
+	var vb: Node2D = _views.get(ev["b"])
+	if va == null or vb == null or not is_instance_valid(va) or not is_instance_valid(vb):
+		return
+	# One conversation at a time in a crowd: bubbles must not cover each other.
+	for v: Node2D in _views.values():
+		if is_instance_valid(v) and v != va and v != vb and (v.has_bubble() or v.has_meta("bubble_pending")) 				and minf(v.position.distance_to(va.position), v.position.distance_to(vb.position)) < BUBBLE_GAP_TILES * _tile_size:
+			return
+	var secs := float(_meetings.data.get("bubble_seconds", 4.0))
+	var zoom := _camera.zoom.x
+	var h := hash([ev["a"], ev["b"], clock.quarter()])
+	var near := func(v: Node2D) -> bool:
+		return _hearing.data.is_empty() or Vector2(Vector2i((v.position / _tile_size).floor()) - player_cell()).length() 			<= _hearing.radius_tiles(false) + 0.001
+	va.say(_meetings.bubble(ev["kind"], "a", near.call(va), h), secs, zoom)
+	vb.set_meta("bubble_pending", true)
+	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+		if is_instance_valid(vb):
+			vb.remove_meta("bubble_pending")
+			vb.say(_meetings.bubble(ev["kind"], "b", near.call(vb), h), secs, zoom))
+
+
+## Today's quirk of a villager (D-037), "" on an ordinary day.
+func quirk_today(p: Dictionary) -> String:
+	return _quirks.quirk(p, clock.day(), int(population.get("seed", 0)))
+
+
+## Where a villager is now: the routine, bent by today's quirk.
+func npc_where(p: Dictionary, minute: int) -> String:
+	if Custody.is_held(custody, p["id"], clock.day(), clock.minute_of_day()):
+		return Custody.CELLS  # behind bars: seen only inside the Municipio (D-045)
+	var rite := Funerals.attending(funerals, p["id"], clock.day(), minute)
+	if not rite.is_empty():
+		return str(rite["place"])  # at a funeral (D-061)
+	var usual := routine_where(p, minute, clock.day())
+	usual = _needs.where(usual, needs.get(p["id"], {}))
+	return _quirks.where(p, usual, minute, quirk_today(p), str(_workplaces.get(p["job"], "")))
+
+
+## The player's body takes skin, hair and beard from their looks (D-064).
+func _dress_player() -> void:
+	var a: Dictionary = player.get("appearance", {})
+	if a.is_empty() or _gen.appearance == null:
+		return
+	var age := float(player.get("age", 25))
+	var beard := str(a.get("beard", "none")) in ["short", "full"]
+	_player.set_look(Color("#2b4c7e"), _gen.appearance.hair_color(a, age), _gen.appearance.skin_color(a), beard)
+
+
+func _on_player_created(choice: Dictionary) -> void:
+	player = PlayerProfile.build(choice)
+	_dress_player()
+	_player.input_enabled = true
+	save_world()
+	Log.info("World", "personaggio creato")
+
+
+## A courtship step from the composer (D-035).
+func _on_courtship_requested(action: String) -> void:
+	var npc_id: String = _hud.dialogue_panel.npc_id
+	var p: Dictionary = people_by_id.get(npc_id, {})
+	if p.is_empty() or player.is_empty():
+		return
+	var label := action
+	for a: Dictionary in _courtship.data["actions"]:
+		if a["id"] == action:
+			label = a["label"]
+	_hud.dialogue_panel.add_line("Tu", "(%s)" % label, true)
+	var key := "court|%s|%s|%d" % [action, npc_id, clock.day()]
+	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
+	var r := _courtship.resolve(action, p, {"rel": rel, "attraction": _gen.attraction.attraction(p, player),
+		"tried": _tried.has(key), "seed": int(population.get("seed", 0)), "day": clock.day()})
+	if r["valid"]:
+		_tried[key] = true
+	rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"]), -100, 100)
+	rel["familiarity"] = clampi(int(rel["familiarity"]) + int(r["familiarity"]), 0, 100)
+	rel["romance"] = r["stage"]
+	relations[npc_id] = rel
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
+	if Config.get_bool("game.debug_mode", false) and r["valid"]:
+		_hud.dialogue_panel.add_line("Debug", Courtship.explain(r), true)
+	_refresh_actions(npc_id)
+	Log.info("World", "corteggiamento %s su %s: %s" % [action, npc_id, "sì" if r["ok"] else "no"])
+
+
+## A social operation from the composer (GDD §18.4, §18.5).
+func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
+	var npc_id: String = _hud.dialogue_panel.npc_id
+	var p: Dictionary = people_by_id.get(npc_id, {})
+	var t: Dictionary = people_by_id.get(target_id, {})
+	if p.is_empty() or t.is_empty():
+		return
+	var op_label := ""
+	for o: Dictionary in _ops.operations():
+		if o["id"] == op:
+			op_label = o["label"]
+	_hud.dialogue_panel.add_line("Tu", "(%s: %s)" % [op_label, NpcCard.title_of(t, true)], true)
+	var key := "%s|%s|%s|%d" % [op, npc_id, target_id, clock.day()]
+	var r := _ops.resolve(op, p, t, levers, {"people_by_id": people_by_id, "workplaces": _workplaces,
+		"seed": int(population.get("seed", 0)), "day": clock.day(), "known": knowledge.get(npc_id, []),
+		"rel": relations.get(npc_id, {}), "tried": _tried.has(key),
+		"caught_before": NpcMemory.has(memories.get(npc_id, {}), "lie_caught"),
+		"describe_facts": func(x: Dictionary) -> String:
+			var occ: String = NpcCard.section(NpcCard.describe(x, people_by_id, _gen, home_title(x), true), "Occupazione")
+			return "Occupazione: %s. Casa: %s." % [occ.to_lower(), home_title(x)]})
+	if r["valid"]:
+		_tried[key] = true
+	for id: String in r["learn"]:
+		var facts: Array = knowledge.get(id, [])
+		for f: String in r["learn"][id]:
+			if not f in facts:
+				facts.append(f)
+		knowledge[id] = facts
+	for id: String in r["warmth"]:
+		var rel: Dictionary = relations.get(id, PlayerRelations.empty())
+		rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"][id]), -100, 100)
+		relations[id] = rel
+	relations[npc_id] = PlayerRelations.after_line(relations.get(npc_id, PlayerRelations.empty()), p, "", clock.day())
+	if r["valid"] or r["caught"]:
+		var kind := "lie_caught" if r["caught"] else (op if op == "ask_about" else op + ("_ok" if r["ok"] else "_no"))
+		if kind == "ask_about":
+			kind = "asked_about"
+		_remember(npc_id, kind, 3 if r["caught"] else (2 if op == "good_word" else 1), "", target_id)
+	var title := NpcCard.title_of(p, knows(npc_id, "name"))
+	_hud.dialogue_panel.add_line(title, r["text"], false)
+	if Config.get_bool("game.debug_mode", false) and r["valid"]:
+		_hud.dialogue_panel.add_line("Debug", "probabilità %d%%%s" % [int(r["chance"]), ", bugia scoperta" if r["caught"] else ""], true)
+	_refresh_actions(npc_id)
+	Log.info("World", "operazione %s su %s per %s: %s" % [op, npc_id, target_id, "riuscita" if r["ok"] else "fallita"])
+
+
+## The player said `text` (or picked `topic`): the villager answers from
+## what they know; what the player learns goes to `knowledge`.
+func _on_line_sent(topic: String, text: String) -> void:
+	var npc_id: String = _hud.dialogue_panel.npc_id
+	var p: Dictionary = people_by_id.get(npc_id, {})
+	if p.is_empty():
+		return
+	var said := _hearing.parse(text) if not _hearing.data.is_empty() else {"text": text, "whisper": false}
+	text = said["text"]
+	var whisper: bool = said["whisper"] or _hud.dialogue_panel.whispering()
+	if topic.is_empty():
+		topic = _dialogue.topic_from_text(text, people_by_id)
+	_hud.dialogue_panel.add_line("Tu (sussurri)" if whisper else "Tu", text, true)
+	_overhear(npc_id, whisper)
+	var turn := int(_turns.get(npc_id, 0)) + 1
+	_turns[npc_id] = turn
+	var where := npc_where(p, clock.minute_of_day())
+	var place := "home" if where == p["home"] else ("school" if where == Routine.SCHOOL else ("away" if where in ["", Custody.CELLS] else "work"))
+	var sections := NpcCard.describe(p, people_by_id, _gen, home_title(p), true)
+	var rel: Dictionary = PlayerRelations.after_line(relations.get(npc_id, PlayerRelations.empty()), p, topic, clock.day())
+	relations[npc_id] = rel
+	var day := clock.day()
+	var mem: Dictionary = _memory.consolidate(memories.get(npc_id, NpcMemory.empty()), day)
+	var met := NpcMemory.has_met(mem)
+	var said_before := topic in ["name", "job", "family", "home"] and NpcMemory.told_today(mem, topic, day)
+	var r := _dialogue.reply(p, "greet_again" if topic == "greet" and met else topic, {"people_by_id": people_by_id, "home_title": home_title(p),
+		"occupation": NpcCard.section(sections, "Occupazione"), "place": place, "text": text, "turn": turn,
+		"seed": int(population.get("seed", 0)), "workplaces": _workplaces, "story": story_text(Gossip.freshest(gossip, npc_id)),
+		"story_seen": Gossip.freshest(gossip, npc_id).get("seen", false),
+		"tone": DayQuirks.shifted_tone(PlayerRelations.shifted_tone(Dialogue.tone(p), _with_fame(p["id"], rel)), quirk_today(p))})
+	var facts: Array = knowledge.get(npc_id, [])
+	for f: String in r["learned"]:
+		if not f in facts:
+			facts.append(f)
+	knowledge[npc_id] = facts
+	# Hearing about the family, the player learns the relatives' names.
+	if "family" in r["learned"]:
+		var kin: Array = p["parents"].duplicate()
+		if p["partner"] != "":
+			kin.append(p["partner"])
+		for o: Dictionary in population["people"]:
+			if npc_id in (o["parents"] as Array):
+				kin.append(o["id"])
+		for k: String in kin:
+			var kf: Array = knowledge.get(k, [])
+			if not "name" in kf:
+				kf.append("name")
+			knowledge[k] = kf
+	_refresh_actions(npc_id)
+	var title := NpcCard.title_of(p, knows(npc_id, "name"))
+	_hud.dialogue_panel.set_title(title)
+	var answer: String = r["text"]
+	if topic == "greet" and met:
+		var recall := _memory.recall_line(mem, day, _names())
+		if not recall.is_empty():
+			answer += " " + recall
+	elif said_before:
+		answer = _memory.already_told() + " " + answer
+	if topic in ["treat", "help"] and not _deeds.data.is_empty():
+		answer = _good_deed(topic, p, rel)
+		rel = relations[npc_id]
+	elif topic == "offer" and not _subst.data.is_empty():
+		answer = _offer_answer(p, rel)
+	elif turn == 1 and float(use_state["bac"]) >= 0.8 and not _subst.data.is_empty():
+		answer = str(_subst.data["texts"]["drunk_remark"]) + " " + answer
+	_say(npc_id, p, title, answer, rel)
+	memories[npc_id] = mem
+	if topic in ["name", "job", "family", "home"]:
+		_remember(npc_id, "asked", 1, topic)
+	elif topic == "other":
+		var about := Dialogue.mentioned(text, people_by_id)
+		if not about.is_empty() and about != npc_id:
+			_remember(npc_id, "asked_about", 1, "", about)
+	else:
+		_remember(npc_id, "", 0)
+	Log.info("World", "dialogo %s: %s" % [npc_id, topic])
+
+
+## D-029: who stands within earshot of the player hears the exchange (both
+## lines: the villager answers at the same volume). Villagers remember it;
+## the panel says who can hear. Other players: none yet (no multiplayer).
+func _overhear(npc_id: String, whisper: bool) -> void:
+	if _hearing.data.is_empty():
+		return
+	var cells := {}
+	for id: String in _views:
+		var v: Node2D = _views[id]
+		if is_instance_valid(v) and v.visible:
+			cells[id] = Vector2i((v.position / _tile_size).floor())
+	var heard := _hearing.listeners(player_cell(), cells, whisper, [npc_id])
+	var names := PackedStringArray()
+	var strangers := 0
+	var day := clock.day()
+	for id: String in heard:
+		if knows(id, "name"):
+			names.append(NpcCard.title_of(people_by_id.get(id, {}), true))
+		else:
+			strangers += 1
+		memories[id] = _memory.add(memories.get(id, NpcMemory.empty()), day, "overheard", 1, "", npc_id)
+	if strangers > 0:
+		names.append("una persona che non conosci" if strangers == 1 else "%d persone che non conosci" % strangers)
+	_hud.dialogue_panel.set_hearers(names, whisper)
+	if not heard.is_empty():
+		Log.info("World", "dialogo con %s sentito da %s%s" % [npc_id, ", ".join(PackedStringArray(heard)), " (sussurro)" if whisper else ""])
+
+
+## Shows the villager's line. With the AI voice ready (and not already busy),
+## a "..." line appears and a worker thread asks for the rewrite; the template
+## comes back on any failure (GDD §8.3: content from the simulation only).
+func _say(npc_id: String, p: Dictionary, title: String, line: String, rel: Dictionary) -> void:
+	var panel = _hud.dialogue_panel
+	if not _voice.ready() or _voice_busy:
+		panel.add_line(title, line, false)
+		return
+	var last: Array = Array(panel.lines()).slice(-4)
+	panel.add_line(title, "…", false)
+	var label: Label = panel.last_line()
+	var sheet := {"name": "%s %s" % [p["first_name"], p["surname"]], "age": p["age"],
+		"job": NpcCard.section(NpcCard.describe(p, people_by_id, _gen, home_title(p), true), "Occupazione"),
+		"tone": DayQuirks.shifted_tone(PlayerRelations.shifted_tone(Dialogue.tone(p), _with_fame(p["id"], rel)), quirk_today(p)), "traits": p["traits"],
+		"social": p.get("social", {}), "warmth": rel.get("warmth", 0),
+		"familiarity": rel.get("familiarity", 0), "last": last}
+	_voice_busy = true
+	WorkerThreadPool.add_task(func() -> void:
+		var r: Dictionary = _voice.rephrase(sheet, line)
+		_voice_done.call_deferred(npc_id, label, title, r))
+
+
+func _voice_done(npc_id: String, label: Label, title: String, r: Dictionary) -> void:
+	_voice_busy = false
+	_hud.dialogue_panel.set_line_text(label, title, r["text"])
+	if r["ai"]:
+		Log.info("World", "voce %s: riscritta" % npc_id)
+		Log.debug("World", "voce %s: %s" % [npc_id, r["text"]])
+	else:
+		Log.info("World", "voce %s: battuta del modello (%s)" % [npc_id, r["why"]])
+
+
+## Records a memory of the player; the first conversation is always remembered.
+func _remember(npc_id: String, kind: String, weight: int, topic := "", about := "") -> void:
+	var day := clock.day()
+	var mem: Dictionary = memories.get(npc_id, NpcMemory.empty())
+	if not NpcMemory.has_met(mem):
+		mem = _memory.add(mem, day, "met", int(_memory.data["pin_weight"]))
+	if not kind.is_empty():
+		mem = _memory.add(mem, day, kind, weight, topic, about)
+	memories[npc_id] = mem
+
+
+## Full names by id, for the villagers' recollections.
+func _names() -> Dictionary:
+	var out := {}
+	for id: String in people_by_id:
+		out[id] = NpcCard.title_of(people_by_id[id], true)
+	return out

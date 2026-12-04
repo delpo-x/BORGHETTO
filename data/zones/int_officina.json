@@ -1,0 +1,74 @@
+{
+	"schema_version": 1,
+	"id": "int_officina",
+	"name": "Officina",
+	"kind": "interior",
+	"building": "bld_officina",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"A": "car",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WssssooosssssW",
+		"WOOOOOOOOOOOOW",
+		"WOAAOOOOOttOOW",
+		"WOAAOOOOOOOOOW",
+		"WOOOOOOOOOOOkW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "officina_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "officina_ponte",
+			"at": [
+				2,
+				3
+			],
+			"kind": "car",
+			"verb": "Guarda",
+			"title": "Auto sul ponte",
+			"text": "Un'utilitaria con il cofano aperto.",
+			"place": "bld_officina",
+			"jobs": [
+				"mechanic"
+			]
+		},
+		{
+			"id": "officina_forgia",
+			"at": [
+				9,
+				3
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Forgia del fabbro",
+			"text": "Martello, incudine e un cancello da sistemare.",
+			"jobs": [
+				"blacksmith"
+			]
+		}
+	]
+}

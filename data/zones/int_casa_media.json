@@ -1,0 +1,78 @@
+{
+	"schema_version": 1,
+	"id": "int_casa_media",
+	"name": "Casa dei media",
+	"kind": "interior",
+	"building": "bld_casa_media",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"k": "counter",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"a": "wardrobe",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WttoootWokkoaW",
+		"WccoootWooooaW",
+		"WooooooWooooOW",
+		"WttoootWWWoWWW",
+		"WccoooooooooOW",
+		"WooooooooooopW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			6
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				7
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "casa_media_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "media_redazione",
+			"at": [
+				2,
+				1
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Redazione",
+			"text": "Bozze della prossima edizione, piene di correzioni rosse.",
+			"place": "bld_casa_media",
+			"jobs": [
+				"editor_in_chief",
+				"journalist"
+			]
+		},
+		{
+			"id": "media_studio",
+			"at": [
+				9,
+				1
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Studio radio",
+			"text": "Un microfono, la spia «In onda» spenta.",
+			"jobs": [
+				"radio_host",
+				"tv_anchor"
+			]
+		}
+	]
+}

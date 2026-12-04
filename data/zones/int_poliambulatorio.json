@@ -1,0 +1,105 @@
+{
+	"schema_version": 1,
+	"id": "int_poliambulatorio",
+	"name": "Poliambulatorio",
+	"kind": "interior",
+	"building": "bld_poliambulatorio",
+	"legend": {
+		"W": "wall",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"b": "bed",
+		"p": "plant",
+		"B": "bench",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WbOOWOOOOWsssW",
+		"WOOOWObOOWOOOW",
+		"WOOOWOOOOWOOOW",
+		"WWOWWWWOWWkkOW",
+		"WOOOOOOOOOOOOW",
+		"WBBBOOOOOOOOpW",
+		"WOOOOOOOOOOOOW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			7
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				8
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "poliambulatorio_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "poli_farmacia",
+			"at": [
+				10,
+				4
+			],
+			"kind": "counter",
+			"verb": "Chiama",
+			"title": "Banco della farmacia",
+			"text": "Scatole ordinate per nome e un cartello: «Si serve dalla porta».",
+			"place": "bld_poliambulatorio",
+			"jobs": [
+				"pharmacist",
+				"chemist"
+			]
+		},
+		{
+			"id": "poli_lettino",
+			"at": [
+				1,
+				1
+			],
+			"kind": "bed",
+			"verb": "Guarda",
+			"title": "Lettino",
+			"text": "Carta pulita stesa sul lettino dell'ambulatorio.",
+			"jobs": [
+				"doctor",
+				"nurse"
+			]
+		},
+		{
+			"id": "poli_attesa",
+			"at": [
+				1,
+				6
+			],
+			"kind": "bench",
+			"verb": "Guarda",
+			"title": "Sala d'attesa",
+			"text": "Riviste vecchie di qualche mese."
+		},
+		{
+			"id": "poli_studi",
+			"at": [
+				6,
+				2
+			],
+			"kind": "bed",
+			"verb": "Guarda",
+			"title": "Studi medici",
+			"text": "Poltrona del dentista, tabella delle lettere e un divanetto per i colloqui.",
+			"jobs": [
+				"dentist",
+				"optician",
+				"psychologist"
+			]
+		}
+	]
+}

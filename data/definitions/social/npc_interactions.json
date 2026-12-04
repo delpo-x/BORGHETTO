@@ -1,0 +1,45 @@
+{
+	"schema_version": 1,
+	"_doc": "Encounters between villagers (D-038, principle D-036). Every game quarter hour, villagers at the same place are paired by a roll fixed per world, quarter and place; each pair meets with meet_chance percent. The kind of encounter is picked by weight; trait_up scales a weight by the actor's trait (value/50); more_if_cold / less_if_warm scale it when the actor's warmth is <= -20 / >= 40. Effects add familiarity (both) and warmth (wa: actor towards other, wb: other towards actor). flirt needs both adults, attraction >= flirt_attraction and not close family; the other warms up if attracted back (flirt_reply_like), cools otherwise. Someone with a partner flirts less, and not at all when honest. Rare kinds roll first, rate in percent per encounter, times wildcard_rare for the 'wildcard' exception. Baselines give the starting relation of partners, family, housemates and coworkers. Values are defaults to tune.",
+	"meet_chance": 35,
+	"min_age_flirt": 18,
+	"flirt_attraction": 60,
+	"flirt_reply_like": 50,
+	"flirt_reply_up": 2,
+	"flirt_reply_down": -2,
+	"flirt_taken_honest": 50,
+	"flirt_taken_factor": 0.3,
+	"wildcard_rare": 3.0,
+	"log_keep": 6,
+	"baseline": {
+		"partner": {"familiarity": 90, "warmth": 60},
+		"family": {"familiarity": 80, "warmth": 40},
+		"household": {"familiarity": 60, "warmth": 20},
+		"coworker": {"familiarity": 30, "warmth": 5},
+		"none": {"familiarity": 0, "warmth": 0}
+	},
+	"kinds": [
+		{"id": "greet", "weight": 30, "familiarity": 1, "wa": 1, "wb": 1, "label": "si sono salutati"},
+		{"id": "chat", "weight": 35, "trait_up": "extraversion", "familiarity": 2, "wa": 2, "wb": 2, "label": "hanno fatto due chiacchiere"},
+		{"id": "joke", "weight": 8, "trait_up": "extraversion", "min_familiarity": 20, "familiarity": 1, "wa": 3, "wb": 3, "label": "hanno riso insieme"},
+		{"id": "help", "weight": 6, "trait_up": "empathy", "familiarity": 2, "wa": 1, "wb": 5, "label": "ha dato una mano"},
+		{"id": "argue", "weight": 5, "trait_up": "competitiveness", "more_if_cold": 2.0, "less_if_warm": 0.5, "familiarity": 1, "wa": -5, "wb": -5, "label": "hanno discusso"},
+		{"id": "flirt", "weight": 8, "flirt": true, "familiarity": 1, "wa": 3, "wb": 0, "label": "ha fatto il galante"}
+	],
+	"bubble_seconds": 4.0,
+	"far": {"greet": "Ciao!", "chat": "...", "joke": "Ah ah!", "help": "...", "argue": "!", "flirt": "...", "feud": "!!", "bond": "..."},
+	"lines": {
+		"greet": {"a": ["Buongiorno!", "Ciao!", "Salve!"], "b": ["Ciao!", "Buongiorno a te.", "Ehi, ciao."]},
+		"chat": {"a": ["Come va?", "Che giornata, eh?", "Tutto bene a casa?"], "b": ["Si tira avanti.", "Eh, non me ne parlare.", "Tutto bene, grazie."]},
+		"joke": {"a": ["Questa non la sapevi, eh?", "Ti ricordi quella volta?"], "b": ["Ah ah, smettila!", "Sei sempre il solito!"]},
+		"help": {"a": ["Aspetta, ti do una mano.", "Lascia, faccio io."], "b": ["Grazie, sei gentile.", "Ti devo un favore."]},
+		"argue": {"a": ["Non sono d'accordo.", "Ma che dici?"], "b": ["Lascia perdere.", "Sempre a polemizzare."]},
+		"flirt": {"a": ["Oggi sei proprio in forma.", "Ti offro un caffè?"], "b": ["Ma dai...", "Vedremo."]},
+		"feud": {"a": ["Basta, non ti voglio più vedere!", "Questa non te la perdono."], "b": ["Benissimo, vattene!", "Fai come ti pare!"]},
+		"bond": {"a": ["Posso dirti una cosa che non ho mai detto?", "Con te posso parlare."], "b": ["Certo, sono qui.", "Grazie di fidarti."]}
+	},
+	"rare": [
+		{"id": "feud", "rate": 0.4, "familiarity": 2, "wa": -25, "wb": -25, "label": "hanno litigato di brutto"},
+		{"id": "bond", "rate": 0.6, "familiarity": 10, "wa": 15, "wb": 15, "label": "si sono confidati"}
+	]
+}

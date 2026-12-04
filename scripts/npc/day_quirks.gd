@@ -1,0 +1,98 @@
+extends RefCounted
+## Days out of the ordinary (D-037, principle D-036). Most days a villager
+## follows the routine; now and then one is sick, skips work for the bar,
+## or is in a bad or a great mood. At most one quirk per villager per game
+## day, from a roll fixed per world, villager and day, so it is the same
+## every time it is asked and nothing needs saving. Pure.
+
+const PATH := "res://data/definitions/social/day_quirks.json"
+
+var errors: PackedStringArray = PackedStringArray()
+var data: Dictionary = {}
+
+
+func load_default() -> bool:
+	return load_text(FileAccess.get_file_as_string(PATH))
+
+
+func load_text(text: String) -> bool:
+	errors.clear()
+	var d: Variant = JSON.parse_string(text)
+	if typeof(d) != TYPE_DICTIONARY or int(d.get("schema_version", -1)) != 1:
+		errors.append("giornate fuori norma: JSON non valido o schema_version non supportata")
+		return false
+	for k in ["bar_place", "clinic_place", "visit_start", "visit_end", "quirks", "modifiers"]:
+		if not d.has(k):
+			errors.append("giornate fuori norma: manca '%s'" % k)
+	if not errors.is_empty():
+		return false
+	data = d
+	return true
+
+
+## Chance in percent that `p` has quirk `q` on a day.
+func rate(q: Dictionary, p: Dictionary) -> float:
+	match str(q["who"]):
+		"worker":
+			if str(p.get("job", "")) == "":
+				return 0.0
+		"adult":
+			if int(p["age"]) < 18:
+				return 0.0
+	var m: Dictionary = data["modifiers"]
+	var r := float(q["rate"])
+	if str(p.get("exceptional", "")) == "wildcard":
+		r *= float(m["wildcard"])
+	var traits: Dictionary = p.get("traits", {})
+	if int(traits.get("impulsiveness", 50)) > int(m["impulsive_above"]):
+		r *= float(m["impulsive"])
+	if q["id"] == "skip_work" and int(traits.get("prudence", 50)) > int(m["prudent_above"]):
+		r *= float(m["prudent_skip_work"])
+	return r
+
+
+## The quirk id of `p` on `day`, or "".
+func quirk(p: Dictionary, day: int, world_seed: int) -> String:
+	if data.is_empty():
+		return ""
+	var roll := float(absi(hash([world_seed, p["id"], day, "quirk"])) % 10000) / 100.0
+	for q: Dictionary in data["quirks"]:
+		var r := rate(q, p)
+		if roll < r:
+			return str(q["id"])
+		roll -= r
+	return ""
+
+
+func label(id: String) -> String:
+	for q: Dictionary in data["quirks"]:
+		if q["id"] == id:
+			return str(q["label"])
+	return ""
+
+
+## Where the villager is, given where the routine would put them (`usual`)
+## and today's quirk. Night is never changed.
+func where(p: Dictionary, usual: String, minute: int, q: String, work_place: String) -> String:
+	if minute >= 22 * 60 or minute < 7 * 60:
+		return usual
+	match q:
+		"sick":
+			if minute >= int(data["visit_start"]) and minute < int(data["visit_end"]) and int(p["age"]) >= 18:
+				return str(data["clinic_place"])
+			return str(p["home"])
+		"skip_work":
+			if usual != "" and usual == work_place:
+				return str(data["bar_place"])
+	return usual
+
+
+## Tone shifted by the mood of the day.
+static func shifted_tone(base: String, q: String) -> String:
+	var order := ["cold", "plain", "warm"]
+	var i := order.find(base)
+	if q == "bad_day" or q == "sick":
+		i -= 1
+	elif q == "good_day":
+		i += 1
+	return order[clampi(i, 0, 2)]

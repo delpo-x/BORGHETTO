@@ -1,0 +1,88 @@
+{
+	"schema_version": 1,
+	"id": "int_chiesa",
+	"name": "Chiesa parrocchiale",
+	"kind": "interior",
+	"building": "bld_chiesa",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"k": "counter",
+		"p": "plant",
+		"a": "wardrobe",
+		"B": "bench",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WpoookkkkooopW",
+		"WoooooooooooaW",
+		"WooooooooooooW",
+		"WBBBBooooBBBBW",
+		"WooooooooooooW",
+		"WBBBBooooBBBBW",
+		"WooooooooooooW",
+		"WBBBBooooBBBBW",
+		"WooooooooooooW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			9
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				10
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "chiesa_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "chiesa_altare",
+			"at": [
+				6,
+				1
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Altare",
+			"text": "Una tovaglia bianca, due candele e un messale aperto.",
+			"place": "bld_chiesa",
+			"jobs": [
+				"priest"
+			]
+		},
+		{
+			"id": "chiesa_sacrestia",
+			"at": [
+				12,
+				2
+			],
+			"kind": "wardrobe",
+			"verb": "Guarda",
+			"title": "Armadio della sacrestia",
+			"text": "Paramenti piegati con cura e il registro dei battesimi.",
+			"jobs": [
+				"sexton"
+			]
+		},
+		{
+			"id": "chiesa_panche",
+			"at": [
+				2,
+				4
+			],
+			"kind": "bench",
+			"verb": "Guarda",
+			"title": "Panche",
+			"text": "Legno lucidato da generazioni di fedeli."
+		}
+	]
+}

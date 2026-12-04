@@ -1,0 +1,43 @@
+{
+	"schema_version": 1,
+	"_doc": "Tasks during the player's shift, v1 (D-058). While the player is at work on duty, every every_minutes of time worked a task comes up, picked by a fixed hash of day, count and job (same world, same tasks). Each task has three answers: good (done properly), sloppy (done, but badly or in a hurry) and bad (a mistake the employer notices). Closing the panel without answering counts as missed. rating is what the employer thinks of the player, 0..100, starting at rating_start; each answer moves it by rating_moves. At the end of the day, if the tasks went badly (rating below warn_rating), the employer warns the player, the same as too few hours (D-056): warnings add up toward dismissal. Pay still follows the hours worked: a net wage is not cut for a poor job. Texts are Italian, in the second person.",
+	"every_minutes": 90,
+	"rating_start": 60,
+	"warn_rating": 30,
+	"rating_moves": {"good": 4, "sloppy": -1, "bad": -8, "missed": -10},
+	"tasks": {
+		"bar_help": [
+			{"id": "coffee_rush", "text": "Al banco tre persone aspettano il caffè, e uno lo vuole macchiato freddo.", "good": "Li servi in ordine, senza sbagliare il macchiato", "sloppy": "Fai tre caffè normali e lasci a lui il latte", "bad": "Servi prima il tuo amico, gli altri aspettano"},
+			{"id": "tables", "text": "Fuori i tavolini sono pieni di tazzine e bicchieri vuoti.", "good": "Sparecchi e passi lo straccio", "sloppy": "Porti dentro le tazzine, lo straccio lo passi dopo", "bad": "Li lasci lì, tanto il vento non li porta via"},
+			{"id": "bill", "text": "Un cliente dice di aver pagato due spritz, ma in cassa ne risulta uno.", "good": "Controlli lo scontrino e chiedi gentilmente", "sloppy": "Lasci perdere, metti la differenza a fine giornata", "bad": "Lo accusi a voce alta davanti a tutti"},
+			{"id": "minor_beer", "text": "Un ragazzino chiede una birra \"per suo padre\".", "good": "Dici di no: niente alcol ai minorenni", "sloppy": "Gli dici di tornare con il padre", "bad": "Gliela dai, è per il padre"},
+			{"id": "glasses", "text": "Il lavabicchieri ha finito il giro e i bicchieri sono ancora caldi.", "good": "Li asciughi e li rimetti in ordine sullo scaffale", "sloppy": "Li impili ancora umidi", "bad": "Usi quelli sporchi rimasti al banco"}
+		],
+		"shop_clerk": [
+			{"id": "shelves", "text": "Il bancale di pasta è arrivato e gli scaffali sono mezzi vuoti.", "good": "Riempi gli scaffali mettendo davanti le scadenze più vicine", "sloppy": "Riempi gli scaffali come capita", "bad": "Lasci il bancale in mezzo alla corsia"},
+			{"id": "deli", "text": "Una signora vuole due etti di prosciutto tagliato fine.", "good": "Lo tagli fine e lo pesi giusto", "sloppy": "Lo tagli un po' spesso, \"tanto è buono uguale\"", "bad": "Le dai tre etti e le fai pagare tre etti"},
+			{"id": "expired", "text": "Trovi tre yogurt scaduti ieri sullo scaffale del fresco.", "good": "Li togli e li segni nel registro degli scarti", "sloppy": "Li togli ma non li segni", "bad": "Li lasci, scadono ma sono ancora buoni"},
+			{"id": "till", "text": "Alla cassa si forma la fila e la collega è in pausa.", "good": "Apri la seconda cassa", "sloppy": "Dici a chi aspetta di avere pazienza", "bad": "Fai finta di non vedere e continui a sistemare"},
+			{"id": "change", "text": "Un anziano ti dà venti euro per una spesa di sette e cinquanta.", "good": "Conti il resto ad alta voce, dodici e cinquanta", "sloppy": "Gli dai il resto in fretta senza contarlo", "bad": "Sbagli il resto e non controlli"}
+		],
+		"workshop_help": [
+			{"id": "sanding", "text": "Il falegname ti passa un'anta da carteggiare prima della vernice.", "good": "Carteggi seguendo la vena del legno, grana fine alla fine", "sloppy": "Dai una passata veloce con la grana grossa", "bad": "Carteggi contro vena e righi il legno"},
+			{"id": "safety", "text": "Tocca a te tagliare delle assi alla sega circolare.", "good": "Occhiali, cuffie e spingitoio, poi tagli", "sloppy": "Metti solo gli occhiali", "bad": "Tagli a mani nude vicino alla lama"},
+			{"id": "sawdust", "text": "Il pavimento della bottega è pieno di segatura.", "good": "Aspiri e svuoti il sacco nel contenitore giusto", "sloppy": "Spazzi in un angolo", "bad": "La lasci, tanto domani ce n'è altra"},
+			{"id": "measure", "text": "Bisogna tagliare sei ripiani da 80 centimetri.", "good": "Misuri due volte e tagli una", "sloppy": "Misuri il primo e usi quello come sagoma", "bad": "Tagli a occhio"}
+		],
+		"garage_help": [
+			{"id": "oil", "text": "Un cliente aspetta il cambio dell'olio della sua utilitaria.", "good": "Scarichi l'olio vecchio nel fusto, cambi il filtro e controlli il livello", "sloppy": "Cambi l'olio ma non il filtro", "bad": "Butti l'olio vecchio nel tombino"},
+			{"id": "tyres", "text": "Bisogna montare le gomme invernali a una station wagon.", "good": "Stringi i bulloni a croce con la chiave dinamometrica", "sloppy": "Stringi con l'avvitatore e basta", "bad": "Dimentichi di stringere un bullone"},
+			{"id": "tools", "text": "A fine lavoro gli attrezzi sono sparsi sul banco.", "good": "Li pulisci e li rimetti al loro posto sul pannello", "sloppy": "Li butti tutti nel cassetto", "bad": "Li lasci sotto la macchina sul ponte"},
+			{"id": "brakes", "text": "Una signora dice che i freni fischiano.", "good": "Lo segni sulla scheda e chiami il meccanico", "sloppy": "Le dici che è normale", "bad": "Smonti le pastiglie da solo senza dire niente"}
+		],
+		"office_clerk": [
+			{"id": "mail", "text": "Sono arrivate quaranta email, tre con scritto \"urgente\".", "good": "Rispondi prima alle urgenti, poi archivi le altre", "sloppy": "Rispondi in ordine di arrivo", "bad": "Le segni tutte come lette"},
+			{"id": "phone", "text": "Il telefono squilla mentre stai scrivendo una lettera.", "good": "Rispondi, prendi nome e numero e richiami", "sloppy": "Rispondi e dici di richiamare più tardi", "bad": "Lo lasci squillare"},
+			{"id": "invoice", "text": "Una fattura ha la partita IVA sbagliata.", "good": "La segnali al fornitore e chiedi una nota di credito", "sloppy": "La metti da parte per dopo", "bad": "La registri lo stesso"},
+			{"id": "privacy", "text": "Un collega ti chiede il fascicolo di un cliente che non segue lui.", "good": "Gli dici di chiederlo al responsabile", "sloppy": "Gli dici dove trovarlo", "bad": "Glielo dai e ne parlate a pranzo"},
+			{"id": "meeting", "text": "Alle dieci c'è la riunione e ti chiedono di preparare la sala.", "good": "Prepari la sala, le copie e il proiettore in tempo", "sloppy": "Prepari la sala ma le copie le fai durante", "bad": "Te ne dimentichi"}
+		]
+	}
+}

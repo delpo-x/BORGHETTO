@@ -1,0 +1,68 @@
+extends CharacterBody2D
+## Player avatar: top-down movement with collisions. Drawn with the shared
+## pixel-art body (D-064), dressed by set_look().
+## Input sources, strongest wins: keyboard actions, `touch_input` (virtual
+## joystick), `scripted_input` (automated checks). Movement is local for now;
+## in Phase 7 the host will validate final positions (GDD §9.1).
+
+const SPEED := 72.0          # px/s = 4.5 tiles/s
+const RADIUS := 5.0
+const VillagerSprite := preload("res://scripts/npc/villager_sprite.gd")
+const A11y := preload("res://scripts/ui/a11y.gd")
+
+var touch_input := Vector2.ZERO
+var scripted_input := Vector2.ZERO
+var input_enabled := true
+var facing := Vector2i.DOWN
+## D-054: 0..1, drunk or high walking sways and slows; `slow` multiplies the
+## speed (hangover). Set by the world each frame.
+var sway := 0.0
+var slow := 1.0
+var _t := 0.0
+var _moving := false
+
+
+func _ready() -> void:
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = RADIUS
+	shape.shape = circle
+	add_child(shape)
+	set_look(Color("#2b4c7e"), Color("#3a2a20"), Color("#f1c9a5"), false)
+
+
+## Colours of the body: clothes, hair, skin; beard on or off.
+func set_look(clothes: Color, hair: Color, skin: Color, beard: bool) -> void:
+	material = VillagerSprite.material(clothes, hair, skin, Color("#2b2f3a"), beard)
+	queue_redraw()
+
+
+func _physics_process(_delta: float) -> void:
+	_t += _delta
+	var v := Vector2.ZERO
+	if input_enabled:
+		v = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		for other in [touch_input, scripted_input]:
+			if other.length() > v.length():
+				v = other
+	v = v.limit_length(1.0)
+	if sway > 0.0 and v.length() > 0.1:
+		# Weaving walk: the heading swings slowly, more the drunker.
+		v = v.rotated(sin(_t * 2.3) * 0.7 * sway + sin(_t * 5.1) * 0.25 * sway)
+	velocity = v * SPEED * slow * (1.0 - 0.35 * sway)
+	move_and_slide()
+	var was := _moving
+	_moving = velocity.length() > 1.0
+	if _moving or was:
+		queue_redraw()
+	if v.length() > 0.2:
+		var new_facing := Vector2i(signi(roundi(v.x)), 0) if absf(v.x) > absf(v.y) else Vector2i(0, signi(roundi(v.y)))
+		if new_facing != facing and new_facing != Vector2i.ZERO:
+			facing = new_facing
+			queue_redraw()
+
+
+func _draw() -> void:
+	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_t, _moving)
+	VillagerSprite.draw(self, VillagerSprite.view_for(Vector2(facing), 0), Vector2.ZERO, 1.0, m.x, m.y)

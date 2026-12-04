@@ -1,0 +1,88 @@
+{
+	"schema_version": 1,
+	"id": "int_negozi_via_roma",
+	"name": "Negozi di Via Roma",
+	"kind": "interior",
+	"building": "bld_negozi_via_roma",
+	"legend": {
+		"W": "wall",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"p": "plant",
+		"f": "fridge",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWWWW",
+		"WsssWtttWsssssfW",
+		"WOOOWOOOWOOOOOOW",
+		"WkkOWkkOWkkOOOOW",
+		"WOOOOOOOOOOOOOOW",
+		"WOOOOOOOOOOOOOpW",
+		"WWWWWWWDWWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			7,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				7,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "negozi_via_roma_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "viaroma_ferramenta",
+			"at": [
+				1,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Ferramenta",
+			"text": "Viti sfuse vendute a peso e chiavi da copiare.",
+			"place": "bld_negozi_via_roma",
+			"jobs": [
+				"hardware_owner"
+			]
+		},
+		{
+			"id": "viaroma_pc",
+			"at": [
+				5,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Negozio di PC",
+			"text": "Un portatile aperto in riparazione.",
+			"jobs": [
+				"pc_seller"
+			]
+		},
+		{
+			"id": "viaroma_animali",
+			"at": [
+				9,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Negozio di animali",
+			"text": "Mangimi, guinzagli e un acquario che gorgoglia.",
+			"jobs": [
+				"pet_shop_owner"
+			]
+		}
+	]
+}

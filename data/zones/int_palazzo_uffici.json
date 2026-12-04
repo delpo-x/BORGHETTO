@@ -1,0 +1,92 @@
+{
+	"schema_version": 1,
+	"id": "int_palazzo_uffici",
+	"name": "Palazzo degli uffici",
+	"kind": "interior",
+	"building": "bld_palazzo_uffici",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WssoWootoWsooW",
+		"WtcoWocooWtcoW",
+		"WoooWoooOWoooW",
+		"WWoWWWoWWWWoWW",
+		"WOOOOOOOOOOOOW",
+		"WkkkkOOOOOOOpW",
+		"WOOOOOOOOOOOOW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			7
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				8
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "palazzo_uffici_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "uffici_banca",
+			"at": [
+				2,
+				6
+			],
+			"kind": "counter",
+			"verb": "Chiama",
+			"title": "Sportello della banca",
+			"text": "Vetro spesso e una penna legata con la catenella.",
+			"place": "bld_palazzo_uffici",
+			"jobs": [
+				"bank_manager"
+			]
+		},
+		{
+			"id": "uffici_notaio",
+			"at": [
+				6,
+				1
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Studio del notaio",
+			"text": "Faldoni allineati e un timbro di ottone.",
+			"jobs": [
+				"notary",
+				"lawyer"
+			]
+		},
+		{
+			"id": "uffici_agenzia",
+			"at": [
+				10,
+				2
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Agenzia immobiliare",
+			"text": "Annunci in vetrina: bilocale in centro, rustico con vigneto.",
+			"jobs": [
+				"estate_agent"
+			]
+		}
+	]
+}

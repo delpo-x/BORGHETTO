@@ -1,0 +1,140 @@
+{
+	"schema_version": 1,
+	"_doc": "Population at game start, GDD §3.1, D-027. Homes: houses of the exterior map (units = ceil(footprint tiles / 6), tools/mapgen/borghetto_exterior.py) plus flats above shops. The player's house is not counted.",
+	"exceptions": {
+		"_doc": "Rare outliers (D-036): each town gets min..max villagers with one exceptional trait, drawn by weight. talent: the best physical potential rises by talent_bonus (up to the genetic ceiling). beauty: everyone's attraction towards them rises by beauty_bonus (attraction.json). wildcard: impulsiveness and prudence pushed to the extremes. talent and wildcard can be anyone; beauty only adults.",
+		"min": 1,
+		"max": 2,
+		"weights": {"talent": 40, "beauty": 30, "wildcard": 30},
+		"talent_bonus": 15,
+		"wildcard": {"impulsiveness": 95, "prudence": 8}
+	},
+	"target": 150,
+	"tolerance": 5,
+	"min_minors_per_mandatory_place": 1.0,
+	"adult_age": 18,
+	"unit_capacity": 6,
+	"families_with_children": {
+		"single_parent_share": 0.15,
+		"children_weights": [
+			[
+				1,
+				0.3
+			],
+			[
+				2,
+				0.45
+			],
+			[
+				3,
+				0.2
+			],
+			[
+				4,
+				0.05
+			]
+		],
+		"parent_age_at_birth": [
+			20,
+			42
+		],
+		"grandparent_share": 0.08
+	},
+	"elderly": {
+		"age": [
+			66,
+			92
+		],
+		"couple_share": 0.5
+	},
+	"young_adults": {
+		"age": [
+			19,
+			30
+		],
+		"living_with_parents_share": 0.3
+	},
+	"adults_without_children": {
+		"age": [
+			25,
+			64
+		],
+		"couple_share": 0.5,
+		"same_gender_couple_share": 0.1
+	},
+	"other_status_weights": {
+		"homemaker": 0.25,
+		"unemployed": 0.25,
+		"commuter": 0.5
+	},
+	"homes": [
+		{
+			"id": "house_0",
+			"units": 4
+		},
+		{
+			"id": "house_1",
+			"units": 3
+		},
+		{
+			"id": "house_2",
+			"units": 3
+		},
+		{
+			"id": "house_3",
+			"units": 3
+		},
+		{
+			"id": "house_4",
+			"units": 4
+		},
+		{
+			"id": "house_5",
+			"units": 4
+		},
+		{
+			"id": "house_6",
+			"units": 5
+		},
+		{
+			"id": "house_7",
+			"units": 5
+		},
+		{
+			"id": "house_8",
+			"units": 5
+		},
+		{
+			"id": "house_9",
+			"units": 5
+		},
+		{
+			"id": "house_10",
+			"units": 5
+		},
+		{
+			"id": "house_11",
+			"units": 4
+		},
+		{
+			"id": "house_12",
+			"units": 4
+		},
+		{
+			"id": "house_13",
+			"units": 4
+		},
+		{
+			"id": "bld_portici_nord",
+			"units": 2
+		},
+		{
+			"id": "bld_portici_sud",
+			"units": 2
+		},
+		{
+			"id": "bld_negozi_via_roma",
+			"units": 2
+		}
+	]
+}

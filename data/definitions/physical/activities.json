@@ -1,0 +1,35 @@
+{
+	"schema_version": 1,
+	"_doc": "Training activities and rules. GDD §3.6 'Allenamento', DECISIONS D-025. Weights 0..1 per physical ability. Numbers are provisional.",
+	"rules": {
+		"base_gain": 0.01,
+		"diminishing_span": 0.4,
+		"intensity": { "light": 0.5, "medium": 1.0, "hard": 1.5 },
+		"quality_min": 0.5,
+		"quality_max": 1.2,
+		"age_factor": [[0, 1.0], [30, 1.0], [50, 0.7], [70, 0.4]],
+		"detraining_after_days": 14,
+		"detraining_per_day": 0.002,
+		"fatigue_per_session": 10,
+		"fatigue_recovery_per_night": 25,
+		"fatigue_halving_threshold": 60,
+		"injury_base": 0.002,
+		"injury_fatigue_divisor": 25,
+		"injury_age": 50,
+		"injury_age_multiplier": 1.5,
+		"injury_severe_share": 0.1,
+		"injury_light_development_loss": 0.05,
+		"injury_light_days": [7, 21],
+		"injury_severe_days": [28, 84],
+		"injury_severe_potential_loss_max": 5
+	},
+	"activities": [
+		{ "id": "gym_weights", "name": "Pesi in palestra", "weights": { "strength": 1.0, "endurance": 0.3 } },
+		{ "id": "running", "name": "Corsa", "weights": { "endurance": 1.0, "speed": 0.5 } },
+		{ "id": "five_a_side", "name": "Calcetto", "weights": { "agility": 0.8, "speed": 0.7, "coordination": 0.6, "endurance": 0.5 } },
+		{ "id": "swimming", "name": "Nuoto", "weights": { "endurance": 0.9, "coordination": 0.5, "strength": 0.4 } },
+		{ "id": "dancing", "name": "Ballo", "weights": { "coordination": 1.0, "agility": 0.6 } },
+		{ "id": "bench_work", "name": "Lavoro al banco", "weights": { "dexterity": 0.8, "coordination": 0.4 } },
+		{ "id": "heavy_work", "name": "Lavoro pesante", "weights": { "strength": 0.7, "endurance": 0.6 } }
+	]
+}

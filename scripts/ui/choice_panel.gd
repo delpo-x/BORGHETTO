@@ -1,0 +1,101 @@
+extends CenterContainer
+## A short list of choices (D-054): what to order at the bar, what to take
+## from the pocket. Big touch targets, keyboard focus on the first choice,
+## a "Chiudi" button always last. No time limit (WCAG 2.2.1).
+
+signal chosen(id: String)
+
+const A11y := preload("res://scripts/ui/a11y.gd")
+const MapPanelScript := preload("res://scripts/ui/map_panel.gd")
+
+var _title: Label
+var _text: Label
+var _list: VBoxContainer
+var _scroll: ScrollContainer
+var _panel: PanelContainer
+
+
+func _ready() -> void:
+	# Full screen and modal: the panel sits in the middle, taps outside
+	# do not reach the world.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", A11y.panel_style())
+	add_child(panel)
+	_panel = panel
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_title = Label.new()
+	A11y.set_font(_title, 24)
+	_title.add_theme_color_override("font_color", A11y.TEXT_ACCENT)
+	_text = Label.new()
+	A11y.set_font(_text, 20)
+	_text.add_theme_color_override("font_color", A11y.TEXT)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 8)
+	box.add_child(_title)
+	box.add_child(_text)
+	# Large text (WCAG 1.4.4) can make the list taller than the screen: it
+	# scrolls, and keyboard focus scrolls with it.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_list)
+	box.add_child(_scroll)
+	panel.add_child(box)
+	visible = false
+
+
+## `options` are {id, label}; a close button ("Chiudi" unless
+## `close_label` says otherwise) is added at the end.
+func show_choices(title: String, text: String, options: Array, close_label: String = "Chiudi") -> void:
+	_title.text = title
+	_text.text = text
+	_text.visible = text != ""
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	for o: Dictionary in options + [{"id": "", "label": close_label}]:
+		var b := Button.new()
+		b.text = str(o["label"])
+		b.custom_minimum_size = Vector2(0, 56)
+		# Long labels wrap inside the panel instead of widening it (1.4.10).
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		A11y.style_button(b, 20)
+		MapPanelScript.press_feedback(b)
+		var id: String = o["id"]
+		b.pressed.connect(func() -> void:
+			visible = false
+			chosen.emit(id))
+		_list.add_child(b)
+	var vw := get_viewport_rect().size.x
+	_panel.custom_minimum_size = Vector2(minf(vw - 48.0, maxf(420.0, 360.0 * A11y.text_scale())), 0)
+	var lines := 1.0
+	for o: Dictionary in options:
+		lines = maxf(lines, float(str(o["label"]).count("
+") + 1))
+	var row := float(A11y.font(20)) * 1.4 * lines + 28.0
+	var room := get_viewport_rect().size.y - 140.0 - float(A11y.font(24) + A11y.font(20)) * 1.5
+	_scroll.custom_minimum_size = Vector2(0, minf(row * float(_list.get_child_count()), maxf(row * 2.0, room)))
+	visible = true
+	_fit.call_deferred()
+	(_list.get_child(0) as Button).grab_focus.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		visible = false
+		get_viewport().set_input_as_handled()
+		chosen.emit("")
+
+
+## Once laid out: the list gets the room left on screen by the title and
+## the text, never more than it needs.
+func _fit() -> void:
+	var vh := get_viewport_rect().size.y
+	var header := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	var need := _list.get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = clampf(need, 60.0, maxf(60.0, vh - 32.0 - header))

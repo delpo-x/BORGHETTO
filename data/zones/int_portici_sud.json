@@ -1,0 +1,103 @@
+{
+	"schema_version": 1,
+	"id": "int_portici_sud",
+	"name": "Portici sud",
+	"kind": "interior",
+	"building": "bld_portici_sud",
+	"legend": {
+		"W": "wall",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"a": "wardrobe",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWWWW",
+		"WpppWcOcWsaaWttW",
+		"WOOOWOOOWOOOWOcW",
+		"WkkOWkOOWkOOWOOW",
+		"WOOOOOOOOOOOOOOW",
+		"WOOOOOOOOOOOOOOW",
+		"WWWWWWWDWWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			7,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				7,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "portici_sud_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "sud_fioreria",
+			"at": [
+				1,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Fioreria",
+			"text": "Secchi di fiori freschi e nastri colorati.",
+			"place": "bld_portici_sud",
+			"jobs": [
+				"florist"
+			]
+		},
+		{
+			"id": "sud_parrucchiere",
+			"at": [
+				5,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Parrucchiere",
+			"text": "Due poltrone, specchi e odore di lacca.",
+			"jobs": [
+				"hairdresser"
+			]
+		},
+		{
+			"id": "sud_sartoria",
+			"at": [
+				9,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Sartoria",
+			"text": "Un manichino con un abito da sposa imbastito.",
+			"jobs": [
+				"tailor"
+			]
+		},
+		{
+			"id": "sud_ristorante",
+			"at": [
+				13,
+				1
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Ristorante",
+			"text": "Tovaglie a quadri e il menù del giorno scritto a gesso.",
+			"jobs": [
+				"restaurateur"
+			]
+		}
+	]
+}

@@ -1,0 +1,25 @@
+{
+	"schema_version": 1,
+	"_doc": "Attraction (D-032, D-034). Each villager has an orientation and, for each visible trait, a liked value or 'any'. attraction(a, b) is 0-100 and only between adults (age >= min_age); 0 when b's sex is outside a's orientation. Score = base + match for each liked trait b has - mismatch for each it lacks, clamped. Only physical attraction: character compatibility is a separate later step. Weights are defaults to tune.",
+	"min_age": 18,
+	"orientation": {"weights": {"hetero": 88, "homo": 5, "bi": 7}},
+	"base": 50,
+	"match": 12,
+	"mismatch": 5,
+	"beauty_bonus": 20,
+	"prefs": {
+		"hair": {"any": 50, "black": 12, "dark_brown": 10, "brown": 9, "blond": 12, "red": 4, "grey": 3},
+		"eyes": {"any": 55, "brown": 10, "blue": 14, "green": 13, "hazel": 5, "grey": 3},
+		"height": {"any": 40, "taller": 35, "similar": 15, "shorter": 10},
+		"build": {"any": 45, "slim": 20, "average": 25, "sturdy": 10},
+		"beard": {"any": 55, "shaven": 25, "beard": 20}
+	},
+	"labels": {
+		"orientation": {"hetero": "eterosessuale", "homo": "omosessuale", "bi": "bisessuale"},
+		"hair": {"black": "capelli neri", "dark_brown": "capelli castano scuro", "brown": "capelli castani", "blond": "capelli biondi", "red": "capelli rossi", "grey": "capelli grigi o bianchi"},
+		"eyes": {"brown": "occhi marroni", "blue": "occhi azzurri", "green": "occhi verdi", "hazel": "occhi nocciola", "grey": "occhi grigi"},
+		"height": {"taller": "persone più alte", "similar": "statura simile", "shorter": "persone più basse"},
+		"build": {"slim": "fisico magro", "average": "corporatura media", "sturdy": "fisico robusto"},
+		"beard": {"shaven": "uomini rasati", "beard": "uomini con la barba"}
+	}
+}

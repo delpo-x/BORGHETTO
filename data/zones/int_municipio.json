@@ -1,0 +1,131 @@
+{
+	"schema_version": 1,
+	"id": "int_municipio",
+	"name": "Municipio",
+	"kind": "interior",
+	"building": "bld_municipio",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"X": "bars",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWWWW",
+		"WOOOXOOOXWssssoW",
+		"WOOOXOOOXWooooOW",
+		"WXXOXXXOXWottoOW",
+		"WOOOOOOOOWottoOW",
+		"WOOOOOOOOOOOOOOW",
+		"WkkkkOOOOOOOkkkW",
+		"WOOOOOOOOOOOOOOW",
+		"WcOcOOOOOOOOOpOW",
+		"WOOOOOOOOOOOOOOW",
+		"WWWWWWWDWWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			7,
+			9
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				7,
+				10
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "municipio_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "municipio_sportello",
+			"at": [
+				2,
+				6
+			],
+			"kind": "counter",
+			"verb": "Chiama",
+			"title": "Sportello comunale",
+			"text": "Moduli per l'anagrafe e un timbro tondo. Si chiama con il campanello.",
+			"place": "bld_municipio",
+			"jobs": [
+				"clerk"
+			]
+		},
+		{
+			"id": "municipio_posta",
+			"at": [
+				13,
+				6
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Ufficio postale",
+			"text": "Bilancia per i pacchi, francobolli e una pila di bollette.",
+			"jobs": [
+				"postman"
+			]
+		},
+		{
+			"id": "municipio_celle",
+			"at": [
+				2,
+				1
+			],
+			"kind": "floor",
+			"verb": "Guarda",
+			"title": "Celle di sicurezza",
+			"text": "Due celle piccole e pulite, chiuse da sbarre. Si resta al massimo qualche giorno.",
+			"place": "celle"
+		},
+		{
+			"id": "municipio_biblioteca",
+			"at": [
+				11,
+				1
+			],
+			"kind": "shelf",
+			"verb": "Guarda",
+			"title": "Biblioteca",
+			"text": "Romanzi, storia locale e un angolo con i quotidiani.",
+			"jobs": [
+				"librarian"
+			]
+		},
+		{
+			"id": "municipio_polizia",
+			"at": [
+				1,
+				8
+			],
+			"kind": "chair",
+			"verb": "Guarda",
+			"title": "Comando di polizia locale",
+			"text": "Una scrivania con la radio di servizio e il registro dei fermi.",
+			"jobs": [
+				"police_officer"
+			]
+		},
+		{
+			"id": "municipio_lavoro",
+			"at": [
+				4,
+				6
+			],
+			"kind": "counter",
+			"verb": "Cerca lavoro",
+			"title": "Bacheca degli annunci di lavoro",
+			"text": "Annunci di lavoro delle botteghe del paese."
+		}
+	]
+}

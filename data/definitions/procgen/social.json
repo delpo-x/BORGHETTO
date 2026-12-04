@@ -1,0 +1,115 @@
+{
+	"schema_version": 1,
+	"_doc": "Social abilities (NPC only), GDD §3.6, D-023. Start = age base + job bonus + personality push (trait - 50) x weight, capped at a third of the value + noise.",
+	"age_base": [
+		[
+			0,
+			10
+		],
+		[
+			6,
+			20
+		],
+		[
+			12,
+			30
+		],
+		[
+			18,
+			38
+		],
+		[
+			30,
+			45
+		],
+		[
+			60,
+			45
+		],
+		[
+			90,
+			42
+		]
+	],
+	"noise_sd": 8,
+	"personality_share_max": 0.34,
+	"abilities": [
+		{
+			"id": "persuasion",
+			"name": "Persuasione",
+			"personality": {
+				"extraversion": 0.2,
+				"assertiveness": 0.15
+			}
+		},
+		{
+			"id": "negotiation",
+			"name": "Negoziazione",
+			"personality": {
+				"ambition": 0.15,
+				"prudence": 0.1
+			}
+		},
+		{
+			"id": "listening",
+			"name": "Ascolto",
+			"personality": {
+				"empathy": 0.3
+			}
+		},
+		{
+			"id": "social_insight",
+			"name": "Intuito sociale",
+			"personality": {
+				"curiosity": 0.15,
+				"empathy": 0.15
+			}
+		},
+		{
+			"id": "eloquence",
+			"name": "Eloquenza",
+			"personality": {
+				"extraversion": 0.3
+			}
+		},
+		{
+			"id": "leadership",
+			"name": "Leadership",
+			"personality": {
+				"assertiveness": 0.2,
+				"ambition": 0.15
+			}
+		},
+		{
+			"id": "mediation",
+			"name": "Mediazione",
+			"personality": {
+				"empathy": 0.2,
+				"prudence": 0.1
+			}
+		},
+		{
+			"id": "deception",
+			"name": "Inganno",
+			"personality": {
+				"honesty": -0.3
+			}
+		},
+		{
+			"id": "intimidation",
+			"name": "Intimidazione",
+			"personality": {
+				"assertiveness": 0.2,
+				"competitiveness": 0.15
+			}
+		},
+		{
+			"id": "teaching",
+			"name": "Insegnamento",
+			"personality": {
+				"generosity": 0.15,
+				"empathy": 0.1
+			}
+		}
+	]
+}

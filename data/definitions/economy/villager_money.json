@@ -1,0 +1,66 @@
+{
+	"schema_version": 1,
+	"_doc": "Money of villagers, v1 (D-057). Each household has one shared account (its id, hh_001...), each business one account (its building id). Once a week, at the wake-up (a played day is a week since D-050), the town settles: 1) employers pay the weekly net wage of each living worker into their household; 2) retired people get a pension from 'fuori'; 3) each household pays food for every living member to the grocery, a fixed weekly bill to 'fuori' (power, gas, phone) and a local tax to the Comune; 4) it spends other_share of what came in this week across the shops by weight; 5) every business in town also sells outside: it gets outside_sales times its weekly wage bill from 'fuori', then pays supply_share of all this week's takings to 'fuori' (wholesalers); 6) households get the national child benefit (child_benefit per minor) and, when nobody brought money in that week, the minimum income support (income_support), both from 'fuori'. 'fuori' is everything outside the town: out-of-town customers of people with no workplace in town, the national pension and health system, wholesalers and utilities. The Comune pays its staff with the local tax plus a weekly transfer from the State (state_transfer times its wage bill, from 'fuori'); the priest and sexton are paid from outside (the diocese), the parish only collects offerings. payers maps a workplace to the account that pays its wages (public places are paid by the Comune or by 'fuori'). Nobody pays what they do not have: an unpaid wage or bill is counted, not forced. Wages are net, in cents a week, close to Italian levels for 2026: wage_by_class is the default, wage_by_job overrides it. Starting money: savings per household by kind, capital per business, comune and fuori. These moves do not go line by line into the ledger: one summary line per week. Values are defaults to tune.",
+	"wage_by_class": {
+		"office": 38000,
+		"fine": 36000,
+		"bench": 34000,
+		"active": 33000,
+		"heavy": 35000,
+		"athlete": 45000,
+		"community": 32000
+	},
+	"wage_by_job": {
+		"priest": 23000,
+		"doctor": 85000,
+		"dentist": 75000,
+		"notary": 95000,
+		"lawyer": 60000,
+		"bank_manager": 70000,
+		"pharmacist": 50000,
+		"principal": 50000,
+		"psychologist": 50000,
+		"vet": 50000
+	},
+	"pension": 28000,
+	"payers": {
+		"bld_municipio": "comune",
+		"bld_scuola": "comune",
+		"bld_poliambulatorio": "fuori",
+		"bld_chiesa": "fuori",
+		"": "fuori"
+	},
+	"food_adult": 7000,
+	"food_minor": 5000,
+	"food_to": "bld_alimentari",
+	"bills": 6000,
+	"local_tax": 1500,
+	"church_offering": 300,
+	"other_share": 0.3,
+	"shops": {
+		"bld_bar_campanile": 3,
+		"bld_negozi_via_roma": 3,
+		"bld_portici_nord": 3,
+		"bld_portici_sud": 3,
+		"bld_officina": 1,
+		"bld_falegnameria": 1,
+		"bld_autosalone": 1,
+		"bld_casa_media": 1,
+		"bld_palazzo_uffici": 1,
+		"bld_rifugio": 1,
+		"cantina": 1
+	},
+	"supply_share": 0.5,
+	"savings": {
+		"family": 800000,
+		"elderly": 1500000,
+		"adults": 500000
+	},
+	"business_capital": 1000000,
+	"comune_capital": 5000000,
+	"fuori_capital": 100000000000,
+	"outside_sales": 2.0,
+	"child_benefit": 4600,
+	"income_support": 11500,
+	"state_transfer": 0.85
+}

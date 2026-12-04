@@ -1,0 +1,679 @@
+{
+	"schema_version": 1,
+	"_doc": "Mandatory jobs, GDD §17.10 (55 jobs, 57 places). physical_class picks the starting development and the abilities a job trains; social_bonus adds to social abilities (GDD §3.6, D-023). The two acting places are one man and one woman.",
+	"physical_classes": {
+		"office": {
+			"development": 0.74,
+			"focus": {}
+		},
+		"fine": {
+			"development": 0.78,
+			"focus": {
+				"dexterity": 0.08,
+				"coordination": 0.04
+			}
+		},
+		"bench": {
+			"development": 0.8,
+			"focus": {
+				"dexterity": 0.1,
+				"coordination": 0.05,
+				"strength": 0.03
+			}
+		},
+		"active": {
+			"development": 0.8,
+			"focus": {
+				"endurance": 0.06,
+				"speed": 0.03
+			}
+		},
+		"heavy": {
+			"development": 0.84,
+			"focus": {
+				"strength": 0.1,
+				"endurance": 0.08
+			}
+		},
+		"athlete": {
+			"development": 0.95,
+			"focus": {}
+		},
+		"community": {
+			"development": 0.76,
+			"focus": {}
+		}
+	},
+	"athlete_disciplines": [
+		"ciclismo",
+		"atletica",
+		"nuoto",
+		"calcio",
+		"tennis",
+		"sci",
+		"pugilato",
+		"pallavolo"
+	],
+	"jobs": [
+		{
+			"id": "priest",
+			"name": "Prete",
+			"slots": 1,
+			"age_min": 35,
+			"age_max": 75,
+			"workplace": "bld_chiesa",
+			"physical_class": "community",
+			"social_bonus": {
+				"listening": 20,
+				"eloquence": 15,
+				"mediation": 10
+			}
+		},
+		{
+			"id": "sexton",
+			"name": "Sagrestano",
+			"slots": 1,
+			"age_min": 40,
+			"age_max": 75,
+			"workplace": "bld_chiesa",
+			"physical_class": "community"
+		},
+		{
+			"id": "police_officer",
+			"name": "Agente di polizia locale",
+			"slots": 2,
+			"age_min": 25,
+			"age_max": 60,
+			"workplace": "bld_municipio",
+			"physical_class": "community",
+			"social_bonus": {
+				"intimidation": 20,
+				"social_insight": 10
+			}
+		},
+		{
+			"id": "clerk",
+			"name": "Impiegato comunale",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 64,
+			"workplace": "bld_municipio",
+			"physical_class": "office"
+		},
+		{
+			"id": "postman",
+			"name": "Postino",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 64,
+			"workplace": "bld_municipio",
+			"physical_class": "active"
+		},
+		{
+			"id": "librarian",
+			"name": "Bibliotecario",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 66,
+			"workplace": "bld_municipio",
+			"physical_class": "office"
+		},
+		{
+			"id": "principal",
+			"name": "Preside",
+			"slots": 1,
+			"age_min": 45,
+			"age_max": 66,
+			"workplace": "bld_scuola",
+			"physical_class": "office",
+			"social_bonus": {
+				"leadership": 20,
+				"teaching": 10
+			}
+		},
+		{
+			"id": "teacher",
+			"name": "Insegnante",
+			"slots": 1,
+			"age_min": 26,
+			"age_max": 66,
+			"workplace": "bld_scuola",
+			"physical_class": "office",
+			"social_bonus": {
+				"teaching": 25,
+				"eloquence": 5
+			}
+		},
+		{
+			"id": "kindergarten_teacher",
+			"name": "Maestro d'asilo",
+			"slots": 1,
+			"age_min": 24,
+			"age_max": 64,
+			"workplace": "bld_scuola",
+			"physical_class": "office",
+			"social_bonus": {
+				"teaching": 20,
+				"listening": 10
+			}
+		},
+		{
+			"id": "doctor",
+			"name": "Medico",
+			"slots": 1,
+			"age_min": 30,
+			"age_max": 70,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "office",
+			"social_bonus": {
+				"listening": 10,
+				"social_insight": 10
+			}
+		},
+		{
+			"id": "dentist",
+			"name": "Dentista",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 70,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "fine"
+		},
+		{
+			"id": "optician",
+			"name": "Oculista",
+			"slots": 1,
+			"age_min": 30,
+			"age_max": 70,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "fine"
+		},
+		{
+			"id": "psychologist",
+			"name": "Psicologo",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 70,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "office",
+			"social_bonus": {
+				"listening": 25,
+				"social_insight": 15,
+				"mediation": 10
+			}
+		},
+		{
+			"id": "nurse",
+			"name": "Infermiere",
+			"slots": 1,
+			"age_min": 23,
+			"age_max": 64,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "active",
+			"social_bonus": {
+				"listening": 10
+			}
+		},
+		{
+			"id": "pharmacist",
+			"name": "Farmacista",
+			"slots": 1,
+			"age_min": 26,
+			"age_max": 70,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "office"
+		},
+		{
+			"id": "vet",
+			"name": "Veterinario",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 68,
+			"workplace": "bld_rifugio",
+			"physical_class": "active"
+		},
+		{
+			"id": "caregiver",
+			"name": "Badante",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 65,
+			"workplace": "",
+			"physical_class": "active",
+			"social_bonus": {
+				"listening": 15
+			}
+		},
+		{
+			"id": "bank_manager",
+			"name": "Direttore della filiale bancaria",
+			"slots": 1,
+			"age_min": 35,
+			"age_max": 66,
+			"workplace": "bld_palazzo_uffici",
+			"physical_class": "office",
+			"social_bonus": {
+				"negotiation": 20,
+				"leadership": 10
+			}
+		},
+		{
+			"id": "lawyer",
+			"name": "Avvocato",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 72,
+			"workplace": "bld_palazzo_uffici",
+			"physical_class": "office",
+			"social_bonus": {
+				"persuasion": 20,
+				"eloquence": 15,
+				"deception": 5
+			}
+		},
+		{
+			"id": "notary",
+			"name": "Notaio",
+			"slots": 1,
+			"age_min": 35,
+			"age_max": 75,
+			"workplace": "bld_palazzo_uffici",
+			"physical_class": "office",
+			"social_bonus": {
+				"negotiation": 10
+			}
+		},
+		{
+			"id": "estate_agent",
+			"name": "Agente immobiliare",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 66,
+			"workplace": "bld_palazzo_uffici",
+			"physical_class": "office",
+			"social_bonus": {
+				"persuasion": 20,
+				"negotiation": 20
+			}
+		},
+		{
+			"id": "editor_in_chief",
+			"name": "Capo redattore",
+			"slots": 1,
+			"age_min": 35,
+			"age_max": 68,
+			"workplace": "bld_casa_media",
+			"physical_class": "office",
+			"social_bonus": {
+				"leadership": 20,
+				"eloquence": 10
+			}
+		},
+		{
+			"id": "journalist",
+			"name": "Giornalista",
+			"slots": 1,
+			"age_min": 24,
+			"age_max": 66,
+			"workplace": "bld_casa_media",
+			"physical_class": "office",
+			"social_bonus": {
+				"social_insight": 15,
+				"listening": 10,
+				"eloquence": 10
+			}
+		},
+		{
+			"id": "radio_host",
+			"name": "Speaker radiofonico",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 65,
+			"workplace": "bld_casa_media",
+			"physical_class": "office",
+			"social_bonus": {
+				"eloquence": 25
+			}
+		},
+		{
+			"id": "tv_anchor",
+			"name": "Conduttore del TG locale",
+			"slots": 1,
+			"age_min": 26,
+			"age_max": 65,
+			"workplace": "bld_casa_media",
+			"physical_class": "office",
+			"social_bonus": {
+				"eloquence": 25,
+				"persuasion": 5
+			}
+		},
+		{
+			"id": "actor",
+			"name": "Attore",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 70,
+			"workplace": "",
+			"physical_class": "active",
+			"gender": "M",
+			"social_bonus": {
+				"deception": 20,
+				"eloquence": 15
+			}
+		},
+		{
+			"id": "actress",
+			"name": "Attrice",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 70,
+			"workplace": "",
+			"physical_class": "active",
+			"gender": "F",
+			"social_bonus": {
+				"deception": 20,
+				"eloquence": 15
+			}
+		},
+		{
+			"id": "athlete",
+			"name": "Atleta professionista",
+			"slots": 1,
+			"age_min": 19,
+			"age_max": 36,
+			"workplace": "bld_scuola",
+			"physical_class": "athlete"
+		},
+		{
+			"id": "game_developer",
+			"name": "Game developer",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 55,
+			"workplace": "",
+			"physical_class": "office"
+		},
+		{
+			"id": "car_dealer",
+			"name": "Titolare dell'autosalone",
+			"slots": 1,
+			"age_min": 30,
+			"age_max": 68,
+			"workplace": "bld_autosalone",
+			"physical_class": "office",
+			"social_bonus": {
+				"negotiation": 25,
+				"persuasion": 15,
+				"deception": 5
+			}
+		},
+		{
+			"id": "pet_shop_owner",
+			"name": "Responsabile del negozio di animali e del rifugio",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 66,
+			"workplace": "bld_negozi_via_roma",
+			"physical_class": "active"
+		},
+		{
+			"id": "pc_seller",
+			"name": "Venditore di PC e ricambi",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 66,
+			"workplace": "bld_negozi_via_roma",
+			"physical_class": "fine",
+			"social_bonus": {
+				"persuasion": 10
+			}
+		},
+		{
+			"id": "carpenter",
+			"name": "Falegname",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 68,
+			"workplace": "bld_falegnameria",
+			"physical_class": "bench"
+		},
+		{
+			"id": "blacksmith",
+			"name": "Fabbro",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 66,
+			"workplace": "bld_officina",
+			"physical_class": "heavy"
+		},
+		{
+			"id": "plumber",
+			"name": "Idraulico",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 66,
+			"workplace": "",
+			"physical_class": "active"
+		},
+		{
+			"id": "electrician",
+			"name": "Elettricista",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 66,
+			"workplace": "",
+			"physical_class": "active"
+		},
+		{
+			"id": "bricklayer",
+			"name": "Muratore",
+			"slots": 1,
+			"age_min": 20,
+			"age_max": 64,
+			"workplace": "",
+			"physical_class": "heavy"
+		},
+		{
+			"id": "mechanic",
+			"name": "Meccanico",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 66,
+			"workplace": "bld_officina",
+			"physical_class": "bench"
+		},
+		{
+			"id": "tailor",
+			"name": "Sarto",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 75,
+			"workplace": "bld_portici_sud",
+			"physical_class": "bench"
+		},
+		{
+			"id": "hairdresser",
+			"name": "Parrucchiere o barbiere",
+			"slots": 1,
+			"age_min": 20,
+			"age_max": 68,
+			"workplace": "bld_portici_sud",
+			"physical_class": "fine",
+			"social_bonus": {
+				"listening": 15
+			}
+		},
+		{
+			"id": "supermarket_manager",
+			"name": "Gestore del supermercato",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 66,
+			"workplace": "bld_alimentari",
+			"physical_class": "active",
+			"social_bonus": {
+				"leadership": 10,
+				"negotiation": 10
+			}
+		},
+		{
+			"id": "hardware_owner",
+			"name": "Titolare della ferramenta",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 70,
+			"workplace": "bld_negozi_via_roma",
+			"physical_class": "active"
+		},
+		{
+			"id": "restaurateur",
+			"name": "Ristoratore",
+			"slots": 1,
+			"age_min": 28,
+			"age_max": 68,
+			"workplace": "bld_portici_sud",
+			"physical_class": "active",
+			"social_bonus": {
+				"negotiation": 10,
+				"leadership": 5
+			}
+		},
+		{
+			"id": "barista",
+			"name": "Barista",
+			"slots": 1,
+			"age_min": 20,
+			"age_max": 66,
+			"workplace": "bld_bar_campanile",
+			"physical_class": "active",
+			"social_bonus": {
+				"listening": 15,
+				"social_insight": 10
+			}
+		},
+		{
+			"id": "pastry_chef",
+			"name": "Pasticcere",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 68,
+			"workplace": "bld_portici_nord",
+			"physical_class": "bench"
+		},
+		{
+			"id": "baker",
+			"name": "Panettiere",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 68,
+			"workplace": "bld_portici_nord",
+			"physical_class": "active"
+		},
+		{
+			"id": "butcher",
+			"name": "Macellaio",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 68,
+			"workplace": "bld_portici_nord",
+			"physical_class": "heavy"
+		},
+		{
+			"id": "newsagent",
+			"name": "Edicolante-tabaccaio",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 75,
+			"workplace": "bld_portici_nord",
+			"physical_class": "office",
+			"social_bonus": {
+				"social_insight": 10
+			}
+		},
+		{
+			"id": "florist",
+			"name": "Fioraio",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 70,
+			"workplace": "bld_portici_sud",
+			"physical_class": "fine"
+		},
+		{
+			"id": "winemaker",
+			"name": "Viticoltore e cantiniere",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 75,
+			"workplace": "cantina",
+			"physical_class": "heavy"
+		},
+		{
+			"id": "truck_driver",
+			"name": "Camionista",
+			"slots": 1,
+			"age_min": 23,
+			"age_max": 64,
+			"workplace": "",
+			"physical_class": "office"
+		},
+		{
+			"id": "taxi_driver",
+			"name": "Tassista",
+			"slots": 1,
+			"age_min": 25,
+			"age_max": 68,
+			"workplace": "",
+			"physical_class": "office",
+			"social_bonus": {
+				"listening": 10
+			}
+		},
+		{
+			"id": "courier",
+			"name": "Corriere",
+			"slots": 1,
+			"age_min": 20,
+			"age_max": 60,
+			"workplace": "",
+			"physical_class": "active"
+		},
+		{
+			"id": "chemist",
+			"name": "Chimico",
+			"slots": 1,
+			"age_min": 26,
+			"age_max": 67,
+			"workplace": "bld_poliambulatorio",
+			"physical_class": "fine",
+			"social_bonus": {
+				"social_insight": 5
+			}
+		},
+		{
+			"id": "personal_trainer",
+			"name": "Personal trainer",
+			"slots": 1,
+			"age_min": 20,
+			"age_max": 55,
+			"workplace": "",
+			"physical_class": "athlete",
+			"social_bonus": {
+				"teaching": 5
+			}
+		},
+		{
+			"id": "tennis_coach",
+			"name": "Allenatore di tennis",
+			"slots": 1,
+			"age_min": 22,
+			"age_max": 65,
+			"workplace": "",
+			"physical_class": "active",
+			"social_bonus": {
+				"teaching": 5
+			}
+		}
+	]
+}

@@ -1,0 +1,21 @@
+{
+	"schema_version": 1,
+	"_doc": "Days out of the ordinary (D-037, principle D-036). Each villager has at most one quirk per game day, from a roll fixed per world, villager and day; most days have none. rate is the chance per day in percent. who: anyone, worker (has a job), adult. Modifiers multiply the rate: the exceptional 'wildcard' (D-036), high impulsiveness, high prudence. sick: home all day, at the clinic visit_start..visit_end. skip_work: at bar_place instead of work. bad_day / good_day: tone one step colder / warmer. Values are defaults to tune.",
+	"bar_place": "bld_bar_campanile",
+	"clinic_place": "bld_poliambulatorio",
+	"visit_start": 540,
+	"visit_end": 600,
+	"quirks": [
+		{"id": "sick", "label": "è malato e resta a casa", "rate": 2.0, "who": "anyone"},
+		{"id": "skip_work", "label": "salta il lavoro e va al bar", "rate": 1.0, "who": "worker"},
+		{"id": "bad_day", "label": "ha una giornata no", "rate": 4.0, "who": "anyone"},
+		{"id": "good_day", "label": "è di ottimo umore", "rate": 4.0, "who": "anyone"}
+	],
+	"modifiers": {
+		"wildcard": 3.0,
+		"impulsive_above": 75,
+		"impulsive": 1.5,
+		"prudent_above": 75,
+		"prudent_skip_work": 0.3
+	}
+}

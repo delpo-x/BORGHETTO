@@ -1,0 +1,85 @@
+{
+	"schema_version": 1,
+	"id": "int_bar_campanile",
+	"name": "Bar Al Campanile",
+	"kind": "interior",
+	"building": "bld_bar_campanile",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WsssssoooooopW",
+		"WooooooooooooW",
+		"WkkkkkoocctooW",
+		"WooooooooooooW",
+		"WoooooooctcooW",
+		"WpoooooooooooW",
+		"WooooooooooooW",
+		"WooooooooooooW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			8
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				9
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "bar_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "bar_counter",
+			"at": [
+				3,
+				3
+			],
+			"kind": "counter",
+			"verb": "Ordina",
+			"place": "bld_bar_campanile",
+			"title": "Bancone",
+			"text": "Dietro al bancone non c'è nessuno. La macchina del caffè è ancora calda.",
+			"jobs": [
+				"barista"
+			]
+		},
+		{
+			"id": "bar_shelf",
+			"at": [
+				2,
+				1
+			],
+			"kind": "shelf",
+			"verb": "Guarda",
+			"title": "Scaffale delle bottiglie",
+			"text": "Bottiglie di Franciacorta, qualche amaro e una grappa che nessuno ordina mai."
+		},
+		{
+			"id": "bar_table",
+			"at": [
+				10,
+				3
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Tavolino",
+			"text": "Sul tavolino c'è il giornale locale, aperto alla pagina dello sport."
+		}
+	]
+}

@@ -1,0 +1,37 @@
+{
+	"schema_version": 1,
+	"_doc": "Physical abilities, genetics and age curves. GDD §3.6, DECISIONS D-022..D-026. Numbers are provisional and must be tuned with the prototype.",
+	"genetics": {
+		"loci_per_ability": 8,
+		"shared_loci": 2,
+		"allele_frequency": 0.5,
+		"mutation_rate": 0.005,
+		"potential_min": 20,
+		"potential_span": 80,
+		"luck_range": 5
+	},
+	"development": {
+		"min": 0.6,
+		"max": 1.0,
+		"newborn": 0.8,
+		"sedentary": 0.7
+	},
+	"player": {
+		"budget": 360,
+		"min": 20,
+		"max": 85
+	},
+	"pairs": [
+		["strength", "endurance"],
+		["speed", "agility"],
+		["coordination", "dexterity"]
+	],
+	"abilities": [
+		{ "id": "strength", "name": "Forza", "birth": 0.10, "peak_start": 25, "peak_end": 35, "decline": 0.008, "decline_old": 0.015, "old_age": 65, "floor": 0.35 },
+		{ "id": "endurance", "name": "Resistenza", "birth": 0.15, "peak_start": 20, "peak_end": 30, "decline": 0.007, "decline_old": 0.013, "old_age": 65, "floor": 0.35 },
+		{ "id": "speed", "name": "Velocità", "birth": 0.15, "peak_start": 18, "peak_end": 25, "decline": 0.010, "decline_old": 0.018, "old_age": 65, "floor": 0.25 },
+		{ "id": "agility", "name": "Agilità", "birth": 0.20, "peak_start": 18, "peak_end": 25, "decline": 0.009, "decline_old": 0.016, "old_age": 65, "floor": 0.30 },
+		{ "id": "coordination", "name": "Coordinazione", "birth": 0.10, "peak_start": 25, "peak_end": 40, "decline": 0.004, "decline_old": 0.010, "old_age": 65, "floor": 0.45 },
+		{ "id": "dexterity", "name": "Destrezza", "birth": 0.10, "peak_start": 30, "peak_end": 45, "decline": 0.003, "decline_old": 0.009, "old_age": 65, "floor": 0.50 }
+	]
+}

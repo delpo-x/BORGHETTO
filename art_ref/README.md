@@ -1,0 +1,21 @@
+# Riferimenti di stile (non usati nel gioco)
+
+Immagini generate con Gemini dall'utente, usate solo come riferimento di stile per gli sprite e le tessere.
+Le viste di Google Maps e Street View usate per ottenerle restano un riferimento privato e non sono in questa cartella.
+
+- `stile_piazza_chiesa.webp`: piazza della chiesa, approvata come stile (pixel art vista dall'alto, contorni scuri, pochi colori).
+  Difetto noto: il muretto in pietra del sagrato ha la prospettiva sbagliata. Le tessere vere avranno il muretto visto di fronte, come le facciate.
+- `stile_parcheggio_campo.webp`: zona a nord-ovest della chiesa, stessa scala e stesso stile dell'immagine della chiesa. Utile per i tipi di elementi: case in pietra con orto, strada con incrocio, parcheggio, campo da calcio con recinzione.
+  La disposizione non è quella vera: manca la strada diagonale, le villette moderne con le piscine sono diventate case in pietra e in alto a destra c'è la chiesa invece del Comune. La disposizione vera si fa nella mappa del gioco.
+- `zona_a_parcheggio.webp`: pezzo A, parcheggio e incrocio a nord-ovest del Comune. Disposizione vicina alla realtà: strada diagonale, incrocio con la strada nord-sud, parcheggio con stalli obliqui al centro, casa moderna dal tetto grigio tra gli alberi, tetto del Comune in basso a destra.
+  Differenze: in basso a sinistra c'è un bosco al posto delle villette, e il tetto del Comune è più semplice di quello dell'immagine della chiesa.
+- `zona_b_villette.webp`: pezzo B, villette a sud-ovest del parcheggio. Tre villette a due piani con tetto in coppi e una casa moderna con tetto piano e pannelli solari; giardini recintati con cancelletto, piscine, olivi, vialetto pedonale in pietra.
+  Differenze: la strada è dritta invece che diagonale. Il tetto piano della casa moderna si vede dall'alto, a differenza degli altri tetti.
+- `zona_c_campo.webp`: pezzo C, campo da calcio a est della strada nord-sud. Strada con marciapiede, campo con linee, porta, rete metallica, muretto in pietra, cancelletto sul marciapiede, fila di cipressi, sterrato sul bordo destro.
+  Differenze: la fila di cipressi è schiacciata in una sola macchia. Le proporzioni del campo (circa 40 m di larghezza rispetto alle persone) sono plausibili per un campo di paese.
+
+## SpriteCook (cartella `spritecook/`)
+- `abitante_base.png` (fronte), `abitante_retro.png`, `abitante_destra.png`: abitante adulto di prova, 74-76 px, sfondo trasparente. 36 crediti in tutto (12 a immagine).
+- `abitante_sinistra.png`: la vista destra specchiata, senza costi.
+- `abitante_4dir.png`: le quattro viste in fila, 80x80 per riquadro, piedi allineati in basso. `abitante_4dir_x4.png`: anteprima ingrandita su fondo neutro.
+- Non ci sono animazioni: con il piano gratuito il set di camminata non è alla portata.

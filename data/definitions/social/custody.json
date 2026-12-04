@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"_doc": "Small jail in the local police station (D-043): holding cells inside the Municipio, where the local police is. cells is how many people can be held at once; max_days the longest stay before release or transfer out of town; min_age who can be held (never minors). A held villager is out of sight inside the building. max_hours is the real limit of a police hold (3 days). Stays are in real hours and become game clock time through the span of a played day (D-062): with 1 day per played day, 48 hours are two played days; with a week, about 7 clock hours; with two months, under an hour. Values are defaults to tune.",
+	"place": "bld_municipio",
+	"cells": 2,
+	"max_hours": 72,
+	"min_age": 18,
+	"label": "trattenuto nelle celle del comando di polizia"
+}

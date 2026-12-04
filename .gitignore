@@ -1,0 +1,23 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+
+# Export
+/build/
+/export/
+export_credentials.cfg
+*.apk
+*.aab
+*.ipa
+
+# Secrets (never commit)
+.env
+*.key
+*.keystore
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

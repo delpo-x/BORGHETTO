@@ -1,0 +1,61 @@
+extends RefCounted
+## World save v1 (GDD §17.2, §13): the generated population and the game
+## clock, as JSON in user:// (never res://). A save records the world seed
+## and the generator version that made it; a save from another seed or
+## version is not reused, so a generator update never rewrites old worlds
+## silently. The file is written to a temporary name and then renamed, so a
+## crash while saving never leaves half a file.
+
+const SCHEMA_VERSION := 1
+const DEFAULT_PATH := "user://saves/world.json"
+
+var errors: PackedStringArray = PackedStringArray()
+
+
+func save(path: String, state: Dictionary) -> bool:
+	errors.clear()
+	var doc := state.duplicate()
+	doc["schema_version"] = SCHEMA_VERSION
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		errors.append("impossibile scrivere %s" % tmp)
+		return false
+	f.store_string(JSON.stringify(doc, "\t"))
+	f.close()
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		errors.append("impossibile rinominare %s" % tmp)
+		return false
+	return true
+
+
+## Returns the saved state, or {} when there is no usable save for this
+## seed and generator version (reason in `errors`).
+func load_for(path: String, world_seed: int, generator_version: int) -> Dictionary:
+	errors.clear()
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		errors.append("salvataggio illeggibile")
+		return {}
+	var d: Dictionary = json.data
+	if int(d.get("schema_version", -1)) != SCHEMA_VERSION:
+		errors.append("formato del salvataggio non supportato")
+		return {}
+	if int(d.get("world_seed", -1)) != world_seed or int(d.get("generator_version", -1)) != generator_version:
+		errors.append("salvataggio di un altro mondo")
+		return {}
+	if typeof(d.get("people")) != TYPE_ARRAY or typeof(d.get("households")) != TYPE_ARRAY:
+		errors.append("salvataggio senza popolazione")
+		return {}
+	# JSON turns every number into a float: restore the integer fields.
+	for p: Dictionary in d["people"]:
+		for k in ["age", "unit"]:
+			p[k] = int(p[k])
+	for h: Dictionary in d["households"]:
+		h["unit"] = int(h["unit"])
+	return d

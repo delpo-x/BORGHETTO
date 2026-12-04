@@ -1,0 +1,93 @@
+{
+	"schema_version": 1,
+	"id": "int_alimentari",
+	"name": "Alimentari La Dispensa",
+	"kind": "interior",
+	"building": "bld_alimentari",
+	"legend": {
+		"W": "wall",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"f": "fridge",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWW",
+		"WssssssssffW",
+		"WOOOOOOOOOOW",
+		"WOsssOOsssOW",
+		"WOOOOOOOOOOW",
+		"WOsssOOsssOW",
+		"WOOOOOOOOOOW",
+		"WkkkOOOOOOOW",
+		"WWWWWDWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			5,
+			7
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				5,
+				8
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "alimentari_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "alim_shelf_a",
+			"at": [
+				3,
+				3
+			],
+			"kind": "shelf",
+			"verb": "Guarda",
+			"title": "Scaffale",
+			"text": "Pasta, pelati, olio e caffè, in file ordinate."
+		},
+		{
+			"id": "alim_shelf_b",
+			"at": [
+				8,
+				5
+			],
+			"kind": "shelf",
+			"verb": "Guarda",
+			"title": "Scaffale",
+			"text": "Detersivi, candele e un barattolo di miele di un'azienda della zona."
+		},
+		{
+			"id": "alim_fridge",
+			"at": [
+				9,
+				1
+			],
+			"kind": "fridge",
+			"verb": "Apri",
+			"title": "Banco frigo",
+			"text": "Formaggi, salumi e latte fresco."
+		},
+		{
+			"id": "alim_counter",
+			"at": [
+				2,
+				7
+			],
+			"kind": "counter",
+			"verb": "Chiama",
+			"place": "bld_alimentari",
+			"title": "Cassa",
+			"text": "La cassa è incustodita. Sul bancone, un campanello.",
+			"jobs": [
+				"supermarket_manager"
+			]
+		}
+	]
+}

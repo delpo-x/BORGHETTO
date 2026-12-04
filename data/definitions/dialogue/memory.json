@@ -1,0 +1,30 @@
+{
+	"schema_version": 1,
+	"_doc": "What villagers remember of the player, v1 (GDD §8.5). Entries with weight >= pin_weight are pinned and never forgotten; the others stay keep_days and at most max_recent. Phrases: {when} is 'poco fa', 'ieri' or 'qualche giorno fa'; {other} a person's name; {topic} a topic in words.",
+	"pin_weight": 3,
+	"keep_days": 3,
+	"max_recent": 10,
+	"caught_before_insight": 15,
+	"when": {"today": "poco fa", "yesterday": "ieri", "older": "qualche giorno fa"},
+	"topics": {"name": "come mi chiamo", "job": "del mio lavoro", "family": "della mia famiglia", "home": "di dove abito"},
+	"already_told": "Te l'ho già detto.",
+	"recall": {
+		"lie_caught": "L'ultima volta mi hai raccontato una bugia: me lo ricordo bene.",
+		"good_word_ok": "Ho messo una buona parola per te con {other}, come mi avevi chiesto.",
+		"good_word_no": "Mi avevi chiesto di parlarti bene con {other}. Non l'ho fatto.",
+		"asked_about": "Mi avevi chiesto di {other}, {when}.",
+		"asked": "Mi avevi chiesto {topic}, {when}.",
+		"met": "Ci siamo già parlati, {when}.",
+		"overheard": "Ti ho sentito parlare con {other}, {when}."
+	},
+	"card": {
+		"met": "Vi siete conosciuti il giorno {day}.",
+		"lie_caught": "Ti ha scoperto a mentire (giorno {day}).",
+		"good_word_ok": "Ha messo una buona parola per te con {other} (giorno {day}).",
+		"good_word_no": "Non ha voluto parlarti bene con {other} (giorno {day}).",
+		"asked_about": "Gli hai chiesto di {other} (giorno {day}).",
+		"asked": "Gli hai chiesto {topic} (giorno {day}).",
+		"overheard": "Ti ha sentito parlare con {other} (giorno {day}).",
+		"none": "Non ricorda niente di te."
+	}
+}

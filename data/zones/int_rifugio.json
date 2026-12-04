@@ -1,0 +1,73 @@
+{
+	"schema_version": 1,
+	"id": "int_rifugio",
+	"name": "Rifugio e veterinario",
+	"kind": "interior",
+	"building": "bld_rifugio",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"b": "bed",
+		"p": "plant",
+		"f": "fridge",
+		"X": "bars",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WXoXoXoWbOOsfW",
+		"WoooooooOOOOOW",
+		"WoooooooWWOWWW",
+		"WoooooooOOOOOW",
+		"WokkooooOOOOpW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "rifugio_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "rifugio_ambulatorio",
+			"at": [
+				8,
+				1
+			],
+			"kind": "bed",
+			"verb": "Guarda",
+			"title": "Ambulatorio veterinario",
+			"text": "Un tavolo d'acciaio e una bilancia per animali.",
+			"place": "bld_rifugio",
+			"jobs": [
+				"vet"
+			]
+		},
+		{
+			"id": "rifugio_box",
+			"at": [
+				1,
+				1
+			],
+			"kind": "bars",
+			"verb": "Guarda",
+			"title": "Box",
+			"text": "Cani e gatti in attesa di una famiglia."
+		}
+	]
+}

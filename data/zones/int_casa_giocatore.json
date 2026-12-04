@@ -1,0 +1,86 @@
+{
+	"schema_version": 1,
+	"id": "int_casa_giocatore",
+	"name": "Casa tua",
+	"kind": "interior",
+	"building": "bld_casa_giocatore",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"r": "rug",
+		"B": "bed",
+		"a": "wardrobe",
+		"t": "table",
+		"c": "chair",
+		"f": "fridge",
+		"k": "counter",
+		"p": "plant",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWW",
+		"WBBoooaaoW",
+		"WBBoooooaW",
+		"WoooorrrrW",
+		"WootcrrrrW",
+		"WooooooofW",
+		"WpooooookW",
+		"WWWWDWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			4,
+			6
+		],
+		"bed": [
+			3,
+			1
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				4,
+				7
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "casa_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "casa_bed",
+			"at": [
+				2,
+				2
+			],
+			"kind": "bed",
+			"verb": "Dormi",
+			"title": "Il tuo letto",
+			"text": "Dalle 21 puoi andare a dormire: la notte passa e ti svegli alle 7."
+		},
+		{
+			"id": "casa_wardrobe",
+			"at": [
+				6,
+				1
+			],
+			"kind": "wardrobe",
+			"verb": "Apri",
+			"title": "Armadio",
+			"text": "Qualche camicia, una giacca pesante e un ombrello."
+		},
+		{
+			"id": "casa_fridge",
+			"at": [
+				8,
+				5
+			],
+			"kind": "fridge",
+			"verb": "Apri",
+			"title": "Frigorifero",
+			"text": "Il frigorifero è quasi vuoto: due uova e mezzo limone."
+		}
+	]
+}

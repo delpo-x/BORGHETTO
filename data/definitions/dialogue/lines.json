@@ -1,0 +1,403 @@
+{
+	"schema_version": 1,
+	"_doc": "Deterministic dialogue v1 (GDD §17.7, §18.9). Lines by topic and tone. Tone: 'warm' when extraversion >= 60, 'cold' when <= 40, else 'plain'. Placeholders: {name} {surname} {job} (as on the card, capitalized) {job_l} (lowercase, for mid-sentence) {status} (a whole sentence for villagers without a job, from status_lines: [male, female]) {family} {home} {place} {other} {relation}. Keywords map free text to topics (lowercase, no accents needed). {story} (topic news, D-049) is the freshest crime story the villager knows, a whole sentence.",
+	"topics": [
+		{
+			"id": "greet",
+			"label": "Saluta",
+			"keywords": [
+				"ciao",
+				"salve",
+				"buongiorno",
+				"buonasera",
+				"saluti"
+			]
+		},
+		{
+			"id": "name",
+			"label": "Chiedi chi è",
+			"keywords": [
+				"chi sei",
+				"come ti chiami",
+				"nome",
+				"presentati"
+			]
+		},
+		{
+			"id": "job",
+			"label": "Chiedi del lavoro",
+			"keywords": [
+				"lavoro",
+				"lavori",
+				"mestiere",
+				"che fai nella vita",
+				"professione"
+			]
+		},
+		{
+			"id": "family",
+			"label": "Chiedi della famiglia",
+			"keywords": [
+				"famiglia",
+				"figli",
+				"moglie",
+				"marito",
+				"genitori",
+				"sposat"
+			]
+		},
+		{
+			"id": "home",
+			"label": "Chiedi dove abita",
+			"keywords": [
+				"abiti",
+				"casa",
+				"vivi",
+				"dove stai"
+			]
+		},
+		{
+			"id": "now",
+			"label": "Chiedi cosa fa",
+			"keywords": [
+				"cosa fai",
+				"dove vai",
+				"adesso",
+				"ora"
+			]
+		},
+		{
+			"id": "other",
+			"label": "Chiedi di qualcuno",
+			"keywords": [
+				"conosci",
+				"sai chi",
+				"chi è"
+			]
+		},
+		{
+			"id": "news",
+			"label": "Chiedi le novità",
+			"keywords": [
+				"novita",
+				"novità",
+				"pettegolezz",
+				"hai sentito",
+				"che si dice",
+				"notizie"
+			]
+		},
+		{
+			"id": "treat",
+			"label": "Offri un caffè",
+			"keywords": [
+				"offro io",
+				"ti offro",
+				"un caffe",
+				"un caffè",
+				"prendi qualcosa"
+			]
+		},
+		{
+			"id": "help",
+			"label": "Offri una mano",
+			"keywords": [
+				"ti aiuto",
+				"serve una mano",
+				"posso aiutar",
+				"ti do una mano",
+				"aiuto"
+			]
+		},
+		{
+			"id": "offer",
+			"label": "Chiedi se ha roba",
+			"keywords": [
+				"hai roba",
+				"hai qualcosa da fumare",
+				"erba",
+				"canna",
+				"spinello",
+				"coca"
+			]
+		},
+		{
+			"id": "bye",
+			"label": "Saluta e vai",
+			"keywords": [
+				"arrivederci",
+				"a dopo",
+				"addio",
+				"ci vediamo"
+			]
+		}
+	],
+	"lines": {
+		"greet_again": {
+			"warm": [
+				"Oh, sei tu! Ben ritrovato.",
+				"Ciao di nuovo! Mi fa piacere rivederti."
+			],
+			"plain": [
+				"Ah, sei tu. Buongiorno.",
+				"Di nuovo qui. Salve."
+			],
+			"cold": [
+				"Ancora tu.",
+				"Mh. Di nuovo."
+			]
+		},
+		"greet": {
+			"warm": [
+				"Buongiorno! Che piacere vedere una faccia nuova.",
+				"Ciao! Bella giornata, vero?"
+			],
+			"plain": [
+				"Buongiorno.",
+				"Salve."
+			],
+			"cold": [
+				"Mh. Buongiorno.",
+				"Sì?"
+			]
+		},
+		"name": {
+			"warm": [
+				"Mi chiamo {name} {surname}, piacere mio!",
+				"Sono {name}, {name} {surname}. E tu?"
+			],
+			"plain": [
+				"{name} {surname}.",
+				"Mi chiamo {name} {surname}."
+			],
+			"cold": [
+				"{name} {surname}. Perché?",
+				"{name}. Basta così."
+			]
+		},
+		"job": {
+			"warm": [
+				"Lavoro come {job_l}, e mi piace pure!",
+				"Io? {job}. Passa a trovarmi quando vuoi."
+			],
+			"plain": [
+				"Lavoro come {job_l}.",
+				"Di mestiere faccio {job_l}."
+			],
+			"cold": [
+				"{job}.",
+				"Lavoro come {job_l}. Altro?"
+			]
+		},
+		"job_none": {
+			"warm": [
+				"{status} Le giornate passano lo stesso!"
+			],
+			"plain": [
+				"{status}"
+			],
+			"cold": [
+				"{status} Non c'è molto da dire."
+			]
+		},
+		"family": {
+			"warm": [
+				"{family} Siamo una bella famiglia.",
+				"{family}"
+			],
+			"plain": [
+				"{family}"
+			],
+			"cold": [
+				"{family} Non c'è altro."
+			]
+		},
+		"family_none": {
+			"warm": [
+				"Qui in paese non ho parenti, ma ho tanti amici."
+			],
+			"plain": [
+				"Non ho famiglia qui."
+			],
+			"cold": [
+				"Nessuno. Va bene così."
+			]
+		},
+		"home": {
+			"warm": [
+				"Abito a {home}, passa quando vuoi!"
+			],
+			"plain": [
+				"Abito a {home}."
+			],
+			"cold": [
+				"Da quelle parti. {home}."
+			]
+		},
+		"now": {
+			"warm": [
+				"Adesso? {place}"
+			],
+			"plain": [
+				"{place}"
+			],
+			"cold": [
+				"{place} Ho da fare."
+			]
+		},
+		"other_known": {
+			"warm": [
+				"{other}? Certo, è {relation}!"
+			],
+			"plain": [
+				"{other} è {relation}."
+			],
+			"cold": [
+				"{other}. È {relation}."
+			]
+		},
+		"other_unknown": {
+			"warm": [
+				"{other}? Mi spiace, non mi pare di conoscerlo."
+			],
+			"plain": [
+				"Non conosco nessuno con quel nome."
+			],
+			"cold": [
+				"Mai sentito."
+			]
+		},
+		"other_ask": {
+			"warm": [
+				"Di chi parli? Dimmi nome e cognome."
+			],
+			"plain": [
+				"Chi? Dimmi nome e cognome."
+			],
+			"cold": [
+				"Chi?"
+			]
+		},
+		"bye": {
+			"warm": [
+				"A presto!",
+				"Ciao, alla prossima!"
+			],
+			"plain": [
+				"Arrivederci."
+			],
+			"cold": [
+				"Sì, ciao."
+			]
+		},
+		"unknown": {
+			"warm": [
+				"Scusa, non ho capito. Prova a chiedermi del lavoro o della famiglia."
+			],
+			"plain": [
+				"Non ho capito."
+			],
+			"cold": [
+				"Cosa?"
+			]
+		},
+		"news": {
+			"warm": [
+				"Hai sentito? Pare che {story}"
+			],
+			"plain": [
+				"Si dice che {story}"
+			],
+			"cold": [
+				"Pare che {story} Non sono affari miei."
+			]
+		},
+		"offer": {
+			"warm": [
+				"Roba? Non so di cosa parli."
+			],
+			"plain": [
+				"Non ho niente del genere."
+			],
+			"cold": [
+				"Chiedi a qualcun altro."
+			]
+		},
+		"news_none": {
+			"warm": [
+				"Novità? Qui è tutto tranquillo, per fortuna."
+			],
+			"plain": [
+				"Niente di nuovo."
+			],
+			"cold": [
+				"Non so niente."
+			]
+		},
+		"news_seen": {
+			"warm": [
+				"Non ci crederai, l'ho visto con i miei occhi: {story}"
+			],
+			"plain": [
+				"L'ho visto io: {story}"
+			],
+			"cold": [
+				"Ero lì: {story} Fine della storia."
+			]
+		},
+		"treat": {
+			"warm": [
+				"Un caffè? Volentieri."
+			],
+			"plain": [
+				"Va bene."
+			],
+			"cold": [
+				"Mah."
+			]
+		},
+		"help": {
+			"warm": [
+				"Una mano? Grazie."
+			],
+			"plain": [
+				"Grazie."
+			],
+			"cold": [
+				"Mah."
+			]
+		}
+	},
+	"status_lines": {
+		"child": [
+			"Sono ancora piccolo, io.",
+			"Sono ancora piccola, io."
+		],
+		"student": [
+			"Studio.",
+			"Studio."
+		],
+		"retired": [
+			"Sono in pensione.",
+			"Sono in pensione."
+		],
+		"homemaker": [
+			"Mi occupo della casa.",
+			"Mi occupo della casa."
+		],
+		"unemployed": [
+			"Sto cercando lavoro.",
+			"Sto cercando lavoro."
+		],
+		"commuter": [
+			"Lavoro fuori paese.",
+			"Lavoro fuori paese."
+		]
+	},
+	"places": {
+		"home": "Sto a casa.",
+		"work": "Sono al lavoro.",
+		"school": "Sono a scuola.",
+		"away": "Sto andando via."
+	}
+}

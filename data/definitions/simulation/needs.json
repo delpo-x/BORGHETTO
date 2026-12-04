@@ -1,0 +1,39 @@
+{
+	"schema_version": 1,
+	"_doc": "Needs of villagers and free-time choices (D-041, GDD §4). Each need is an urge 0..100 (0 satisfied, 100 pressing) that rises per game hour: per_hour while awake and free, work_per_hour at work or school, night_per_hour asleep. trait scales the rise by the villager's trait (value/50). In free daytime (the routine sends them home), every quarter hour each villager picks the activity with the highest utility: sum of urge x relief for each need it relieves, /100, plus inertia for the current one, plus a small fixed jitter. An activity is possible only within its opening hours and age range. In mourning (D-052) only activities with in_mourning are possible. On holidays (D-050) holiday_open replaces open when present: shops are closed. effects are applied per quarter hour spent doing it (negative = relief). Values are defaults to tune.",
+	"inertia": 8.0,
+	"jitter": 4.0,
+	"needs": [
+		{"id": "hunger", "label": "fame", "per_hour": 6.0, "work_per_hour": 6.0, "night_per_hour": 1.0},
+		{"id": "energy", "label": "stanchezza", "per_hour": 4.0, "work_per_hour": 6.0, "night_per_hour": -12.0},
+		{"id": "social", "label": "voglia di compagnia", "per_hour": 4.0, "work_per_hour": 1.0, "night_per_hour": 0.0, "trait": "extraversion"},
+		{"id": "fun", "label": "voglia di svago", "per_hour": 3.0, "work_per_hour": 4.0, "night_per_hour": 0.0, "trait": "curiosity"},
+		{"id": "errands", "label": "commissioni da fare", "per_hour": 1.5, "work_per_hour": 1.5, "night_per_hour": 0.0, "min_age": 18}
+	],
+	"activities": [
+		{"id": "home", "in_mourning": true, "label": "è a casa", "place": "home", "min_age": 0, "open": [[0, 1440]],
+			"relief": {"hunger": 1.0, "energy": 0.8, "social": 0.1, "fun": 0.2},
+			"effects": {"hunger": -20, "energy": -6, "social": -3, "fun": -1}},
+		{"id": "bar", "label": "è al bar per compagnia", "place": "bld_bar_campanile", "min_age": 14, "open": [[420, 1320]],
+			"relief": {"social": 1.0, "fun": 0.6, "hunger": 0.3},
+			"effects": {"social": -12, "fun": -6, "hunger": -5}},
+		{"id": "shopping", "label": "fa la spesa", "place": "bld_alimentari", "min_age": 18, "holiday_open": [], "open": [[480, 780], [960, 1170]],
+			"relief": {"errands": 1.2, "social": 0.2},
+			"effects": {"errands": -30, "social": -2}},
+		{"id": "shops", "label": "gira per i negozi", "place": "bld_negozi_via_roma", "min_age": 12, "holiday_open": [], "open": [[540, 780], [960, 1170]],
+			"relief": {"fun": 0.7, "errands": 0.6, "social": 0.3},
+			"effects": {"fun": -8, "errands": -15, "social": -3}},
+		{"id": "piazza", "label": "sta in piazza", "place": "piazza", "min_age": 12, "open": [[480, 1260]],
+			"relief": {"social": 0.9, "fun": 0.9, "energy": 0.1},
+			"effects": {"social": -8, "fun": -6, "energy": -2}},
+		{"id": "church", "in_mourning": true, "label": "è in chiesa", "place": "bld_chiesa", "min_age": 12, "open": [[480, 720], [960, 1140]],
+			"relief": {"social": 0.6, "energy": 0.9},
+			"effects": {"social": -4, "fun": -2, "energy": -3}},
+		{"id": "stroll_north", "label": "passeggia sotto i portici", "place": "portici_nord_out", "min_age": 12, "open": [[480, 1260]],
+			"relief": {"fun": 0.8, "social": 0.5},
+			"effects": {"fun": -8, "social": -5}},
+		{"id": "stroll_south", "label": "passeggia sotto i portici", "place": "portici_sud_out", "min_age": 12, "open": [[480, 1260]],
+			"relief": {"fun": 0.8, "social": 0.5},
+			"effects": {"fun": -8, "social": -5}}
+	]
+}

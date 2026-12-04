@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"_doc": "Money, v1 (D-055, GDD §5). Amounts are euro cents, whole numbers. Money is never created or destroyed by the game rules: the only source is the starting endowment (player_start), written once in the ledger. Every payment moves money between two accounts and leaves a ledger line. Accounts: 'player', a business by its building id (the bar), 'comune' for fines, a villager by their id. prices are what the bar asks (Italian prices of 2026, roughly); drugs are paid to the villager who passes them. fines: smoking indoors (Legge Sirchia, minimum in misura ridotta) and visible drunkenness in public (art. 688 c.p.). A fine can push the player into debt with the Comune; a purchase cannot. ledger_keep is how many lines are kept in the save.",
+	"player_start": 30000,
+	"prices": {
+		"beer": 500,
+		"wine": 300,
+		"spirits": 300,
+		"spritz": 500,
+		"cigarette": 620,
+		"cigar": 700,
+		"pipe": 1000,
+		"cannabis": 1000,
+		"cocaine": 8000,
+		"coffee": 130
+	},
+	"fines": {
+		"smoke_inside": 5500,
+		"public_drunk": 10300
+	},
+	"ledger_keep": 200
+}

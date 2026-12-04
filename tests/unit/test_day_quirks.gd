@@ -1,0 +1,65 @@
+extends "res://tests/framework/test_case.gd"
+## D-037: days out of the ordinary.
+
+const DayQuirks := preload("res://scripts/npc/day_quirks.gd")
+
+var q: RefCounted
+
+
+func before_each() -> void:
+	q = DayQuirks.new()
+	q.load_default()
+
+
+func _p(id: String, job: String = "baker", age: int = 40, extra: Dictionary = {}) -> Dictionary:
+	var p := {"id": id, "job": job, "age": age, "home": "house_0", "traits": {"impulsiveness": 50, "prudence": 50}}
+	p.merge(extra, true)
+	return p
+
+
+func _count(p: Dictionary, days: int) -> Dictionary:
+	var out := {}
+	for d in days:
+		var k: String = q.quirk(p, d, 7)
+		out[k] = int(out.get(k, 0)) + 1
+	return out
+
+
+func test_data_loads() -> void:
+	assert_true(q.errors.is_empty(), ", ".join(q.errors))
+
+
+func test_most_days_are_ordinary() -> void:
+	var c := _count(_p("npc_001"), 2000)
+	assert_true(int(c[""]) > 1700, "giornate normali %d/2000" % int(c[""]))
+	assert_true(int(c.get("sick", 0)) > 15, "malattie %d" % int(c.get("sick", 0)))
+	assert_eq(q.quirk(_p("npc_001"), 5, 7), q.quirk(_p("npc_001"), 5, 7))
+
+
+func test_wildcard_has_more_odd_days() -> void:
+	var calm := 0
+	var wild := 0
+	for i in 40:
+		calm += 100 - int(_count(_p("npc_%03d" % i), 100).get("", 0))
+		wild += 100 - int(_count(_p("npc_%03d" % i, "baker", 40, {"exceptional": "wildcard"}), 100).get("", 0))
+	assert_true(wild > calm * 2, "imprevedibili %d contro %d" % [wild, calm])
+
+
+func test_no_skip_work_without_a_job() -> void:
+	assert_eq(int(_count(_p("npc_002", ""), 3000).get("skip_work", 0)), 0)
+
+
+func test_where_follows_the_quirk() -> void:
+	var p := _p("npc_003")
+	assert_eq(q.where(p, "bld_forno", 11 * 60, "skip_work", "bld_forno"), "bld_bar_campanile")
+	assert_eq(q.where(p, "house_0", 14 * 60, "skip_work", "bld_forno"), "house_0", "fuori orario resta la routine")
+	assert_eq(q.where(p, "bld_forno", 9 * 60 + 30, "sick", "bld_forno"), "bld_poliambulatorio")
+	assert_eq(q.where(p, "bld_forno", 11 * 60, "sick", "bld_forno"), "house_0")
+	assert_eq(q.where(p, "", 23 * 60, "sick", "bld_forno"), "", "la notte non cambia")
+	assert_eq(q.where(p, "bld_forno", 11 * 60, "", "bld_forno"), "bld_forno")
+
+
+func test_mood_shifts_tone() -> void:
+	assert_eq(DayQuirks.shifted_tone("plain", "bad_day"), "cold")
+	assert_eq(DayQuirks.shifted_tone("warm", "good_day"), "warm")
+	assert_eq(DayQuirks.shifted_tone("plain", ""), "plain")

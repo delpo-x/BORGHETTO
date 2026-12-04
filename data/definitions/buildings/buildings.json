@@ -1,0 +1,300 @@
+{
+	"schema_version": 1,
+	"note": "Invented businesses and owners (D-002). owner = actor id or null; access: public | private | locked. hours (D-047) = opening times for visitors, [[from, to], ...] in minutes of the day; no hours = always open. Workers and owners come and go anyway. holiday_hours (D-050) = hours on holidays; a building with hours but no holiday_hours is closed on holidays.",
+	"buildings": [
+		{
+			"id": "bld_bar_campanile",
+			"name": "Bar Al Campanile",
+			"category": "bar",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_bar_campanile",
+			"hours": [
+				[
+					420,
+					1320
+				]
+			],
+			"holiday_hours": [
+				[
+					420,
+					1320
+				]
+			]
+		},
+		{
+			"id": "bld_alimentari",
+			"name": "Alimentari La Dispensa",
+			"category": "alimentari",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_alimentari",
+			"hours": [
+				[
+					480,
+					780
+				],
+				[
+					960,
+					1170
+				]
+			]
+		},
+		{
+			"id": "bld_casa_giocatore",
+			"name": "Casa tua",
+			"category": "abitazione",
+			"owner": "player",
+			"access": "private",
+			"interior_zone": "int_casa_giocatore"
+		},
+		{
+			"id": "bld_chiesa",
+			"name": "Chiesa parrocchiale",
+			"category": "chiesa",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_chiesa",
+			"hours": [
+				[
+					450,
+					720
+				],
+				[
+					930,
+					1170
+				]
+			],
+			"holiday_hours": [
+				[
+					450,
+					720
+				],
+				[
+					930,
+					1170
+				]
+			]
+		},
+		{
+			"id": "bld_municipio",
+			"name": "Municipio",
+			"category": "municipio",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_municipio",
+			"hours": [
+				[
+					480,
+					780
+				],
+				[
+					840,
+					1020
+				]
+			]
+		},
+		{
+			"id": "bld_scuola",
+			"name": "Scuola",
+			"category": "scuola",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_scuola",
+			"hours": [
+				[
+					465,
+					990
+				]
+			]
+		},
+		{
+			"id": "bld_poliambulatorio",
+			"name": "Poliambulatorio",
+			"category": "poliambulatorio",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_poliambulatorio",
+			"hours": [
+				[
+					480,
+					1140
+				]
+			],
+			"holiday_hours": [
+				[
+					540,
+					720
+				]
+			]
+		},
+		{
+			"id": "bld_palazzo_uffici",
+			"name": "Palazzo degli uffici",
+			"category": "palazzo_uffici",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_palazzo_uffici",
+			"hours": [
+				[
+					510,
+					750
+				],
+				[
+					870,
+					1050
+				]
+			]
+		},
+		{
+			"id": "bld_casa_media",
+			"name": "Casa dei media",
+			"category": "casa_media",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_casa_media",
+			"hours": [
+				[
+					540,
+					1140
+				]
+			]
+		},
+		{
+			"id": "bld_portici_nord",
+			"name": "Portici nord",
+			"category": "portici_nord",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_portici_nord",
+			"hours": [
+				[
+					420,
+					780
+				],
+				[
+					960,
+					1170
+				]
+			]
+		},
+		{
+			"id": "bld_portici_sud",
+			"name": "Portici sud",
+			"category": "portici_sud",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_portici_sud",
+			"hours": [
+				[
+					540,
+					870
+				],
+				[
+					930,
+					1380
+				]
+			],
+			"holiday_hours": [
+				[
+					720,
+					900
+				],
+				[
+					1140,
+					1380
+				]
+			]
+		},
+		{
+			"id": "bld_negozi_via_roma",
+			"name": "Negozi di Via Roma",
+			"category": "negozi_via_roma",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_negozi_via_roma",
+			"hours": [
+				[
+					540,
+					780
+				],
+				[
+					960,
+					1170
+				]
+			]
+		},
+		{
+			"id": "bld_falegnameria",
+			"name": "Falegnameria",
+			"category": "falegnameria",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_falegnameria",
+			"hours": [
+				[
+					480,
+					720
+				],
+				[
+					810,
+					1080
+				]
+			]
+		},
+		{
+			"id": "bld_officina",
+			"name": "Officina",
+			"category": "officina",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_officina",
+			"hours": [
+				[
+					480,
+					720
+				],
+				[
+					810,
+					1080
+				]
+			]
+		},
+		{
+			"id": "bld_autosalone",
+			"name": "Autosalone",
+			"category": "autosalone",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_autosalone",
+			"hours": [
+				[
+					540,
+					750
+				],
+				[
+					900,
+					1140
+				]
+			]
+		},
+		{
+			"id": "bld_rifugio",
+			"name": "Rifugio e veterinario",
+			"category": "rifugio",
+			"owner": null,
+			"access": "public",
+			"interior_zone": "int_rifugio",
+			"hours": [
+				[
+					540,
+					720
+				],
+				[
+					900,
+					1080
+				]
+			]
+		}
+	]
+}

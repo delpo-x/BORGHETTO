@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"_doc": "Funerals and inheritance, v1 (D-061). Who dies at a wake-up (D-052) has the funeral the same played day (a day stands for a week since D-050) in the church, from start to end (minutes of the day). Mourners: close family, housemates and coworkers (same workplace); during the funeral they are in church whatever routine, needs or quirks say, unless held in the cells. The family pays the funeral: cost to 'fuori' (the undertaker, Italian average 2026) and offering to the parish, as much as they have. Inheritance, simplified from the Italian civil code: if the household of the deceased still has living members, the shared money stays there; if nobody is left, the money goes in equal parts to the households of the children, or else of the parents, or else of the siblings; with no heirs it goes to the State ('fuori'). A player who is in church during a funeral pays respects once: the mourners see it (reputation.json, kind funerale). Values are defaults to tune.",
+	"place": "bld_chiesa",
+	"start": 600,
+	"end": 690,
+	"cost": 300000,
+	"offering": 20000
+}

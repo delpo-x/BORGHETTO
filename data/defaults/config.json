@@ -1,0 +1,84 @@
+{
+	"schema_version": 1,
+	"game": {
+		"debug_mode": true,
+		"start_scene": "res://scenes/world/world.tscn"
+	},
+	"ui": {
+		"touch_controls": "auto",
+		"camera_zoom": 3,
+		"text_scale": 1.0,
+		"reduce_motion": false
+	},
+	"time": {
+		"game_minutes_per_real_second": 0.5,
+		"sim_tick_interval_game_minutes": 5,
+		"days_per_played_day": 7
+	},
+	"simulation": {
+		"rng_seed": 20261202,
+		"npc_count": 5
+	},
+	"save": {
+		"path": "user://saves/world.json"
+	},
+	"network": {
+		"mode": "offline",
+		"port": 24680,
+		"max_players": 2
+	},
+	"ai": {
+		"provider": "none",
+		"timeout_seconds": 10,
+		"gemini_model": "gemini-4-hydrogen",
+		"gemini_thinking_level": "medium",
+		"claude_path": "",
+		"claude_model": "",
+		"claude_timeout_seconds": 120,
+		"ollama_url": "http://127.0.0.1:11434",
+		"ollama_model": "qwen2.5:7b",
+		"recipe_min_confidence": 0.75,
+		"low_priority_calls_per_window": 10,
+		"dialogue_voice": "none",
+		"dialogue_model": "",
+		"dialogue_timeout_seconds": 8,
+		"compat_services": [
+			{
+				"name": "groq",
+				"base_url": "https://api.groq.com/openai/v1",
+				"model": "",
+				"key_env": "GROQ_API_KEY",
+				"strict_schema": true,
+				"enabled": false
+			},
+			{
+				"name": "openrouter",
+				"base_url": "https://openrouter.ai/api/v1",
+				"model": "",
+				"key_env": "OPENROUTER_API_KEY",
+				"strict_schema": true,
+				"enabled": false
+			},
+			{
+				"name": "mistral",
+				"base_url": "https://api.mistral.ai/v1",
+				"model": "",
+				"key_env": "MISTRAL_API_KEY",
+				"strict_schema": true,
+				"enabled": false
+			},
+			{
+				"name": "nvidia",
+				"base_url": "https://integrate.api.nvidia.com/v1",
+				"model": "",
+				"key_env": "NVIDIA_API_KEY",
+				"strict_schema": false,
+				"enabled": false
+			}
+		]
+	},
+	"log": {
+		"level": "info",
+		"file_enabled": true
+	}
+}

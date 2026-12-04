@@ -1,0 +1,11 @@
+{
+	"schema_version": 1,
+	"_doc": "Life in town over the weeks (D-051). Since D-050 every played day is a week; at each wake-up the town lives that week. Everyone has a birthday week (1..52, fixed by id) and gets a year older then. Birthdays change status: school_age (child to pupil), school_leave (a student without a job starts looking for work), retire_age (workers and commuters retire and leave their job free). Births: a woman between the ages in fertility, living with a male partner, has a baby with the given percent per week for her age band, times children_factor by how many children the couple already has (last value for more). Same-sex couples and single people do not have children yet (no adoption). Values are defaults to tune, tuned so a town of about 150 sees roughly one birth a year (Italy: about 7 per 1000 people). Deaths (D-052): mortality is the yearly percent chance of dying by age (points interpolated, in line with Italian life tables), divided by 52 each week. Nobody under 18 dies in the simulation. mourning_weeks is how long close family (partner, parents, children, siblings) mourns: while mourning they only stay home or go to church (activities with in_mourning). The dead stay in the save for family history but leave the town.",
+	"school_age": 6,
+	"school_leave": 19,
+	"retire_age": 67,
+	"fertility": [[18, 24, 0.2], [25, 29, 0.4], [30, 34, 0.48], [35, 39, 0.28], [40, 44, 0.06]],
+	"children_factor": [1.0, 0.8, 0.3, 0.1],
+	"mortality": [[0, 0.0], [17, 0.0], [18, 0.05], [40, 0.1], [50, 0.25], [60, 0.6], [70, 1.5], [80, 4.5], [90, 14.0], [100, 35.0], [110, 60.0]],
+	"mourning_weeks": 4
+}

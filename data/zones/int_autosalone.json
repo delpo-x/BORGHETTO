@@ -1,0 +1,71 @@
+{
+	"schema_version": 1,
+	"id": "int_autosalone",
+	"name": "Autosalone",
+	"kind": "interior",
+	"building": "bld_autosalone",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"A": "car",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WpoooooooooopW",
+		"WOAAOOAAOOAAOW",
+		"WOOOOOOOOOOOOW",
+		"WOOOOOOOOtcOOW",
+		"WOOOOOOOOOOOOW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "autosalone_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "autosalone_scrivania",
+			"at": [
+				9,
+				4
+			],
+			"kind": "table",
+			"verb": "Guarda",
+			"title": "Scrivania",
+			"text": "Contratti di permuta e un portachiavi per ogni auto.",
+			"place": "bld_autosalone",
+			"jobs": [
+				"car_dealer"
+			]
+		},
+		{
+			"id": "autosalone_auto",
+			"at": [
+				2,
+				2
+			],
+			"kind": "car",
+			"verb": "Guarda",
+			"title": "Auto usata",
+			"text": "Cartellino sul parabrezza: «Unico proprietario»."
+		}
+	]
+}

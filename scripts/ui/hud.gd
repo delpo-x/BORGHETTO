@@ -1,0 +1,282 @@
+extends CanvasLayer
+## In-game HUD: place name, interaction button (large, touch-friendly),
+## message panel, virtual joystick, error overlay, fade for transitions.
+## Built in code; no hover or keyboard-only affordances (GDD §9.5).
+
+signal interact_pressed
+signal map_pressed
+signal settings_pressed
+signal pocket_pressed
+
+const JoystickScript := preload("res://scripts/ui/virtual_joystick.gd")
+const MapPanelScript := preload("res://scripts/ui/map_panel.gd")
+const A11y := preload("res://scripts/ui/a11y.gd")
+const SettingsPanelScript := preload("res://scripts/ui/settings_panel.gd")
+const NpcCardScript := preload("res://scripts/ui/npc_card.gd")
+const DialoguePanelScript := preload("res://scripts/ui/dialogue_panel.gd")
+const PlayerCreationScript := preload("res://scripts/ui/player_creation.gd")
+const ChoicePanelScript := preload("res://scripts/ui/choice_panel.gd")
+
+var last_message := ""
+
+var _place: Label
+var _clock: Label
+var _money: Label
+var _button: Button
+var _msg_panel: PanelContainer
+var _msg_title: Label
+var _msg_text: Label
+var _errors: Label
+var _errors_panel: PanelContainer
+var _fade: ColorRect
+var _joystick: Control
+var map_panel: Control
+var settings_panel: Control
+var npc_card: Control
+var dialogue_panel: Control
+var player_creation: Control
+var choice_panel: Control
+var _root: Control
+var _place_panel: PanelContainer
+var _corner: Control
+
+
+func _ready() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	_root = root
+
+	var place_panel := _panel()
+	place_panel.position = Vector2(16, 16)
+	var place_box := VBoxContainer.new()
+	_place = _label(28)
+	place_box.add_child(_place)
+	_clock = _label(20)
+	place_box.add_child(_clock)
+	# D-055: the player's money, always in sight with the time.
+	_money = _label(20)
+	_money.visible = false
+	place_box.add_child(_money)
+	place_panel.add_child(place_box)
+	root.add_child(place_panel)
+	_place_panel = place_panel
+
+	_msg_panel = _panel()
+	# Top centre: never covers the player, the joystick or the action button.
+	_msg_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_msg_panel.offset_left = -330
+	_msg_panel.offset_right = 330
+	_msg_panel.offset_top = 16
+	_msg_panel.offset_bottom = 36
+	_msg_panel.grow_vertical = Control.GROW_DIRECTION_END
+	var box := VBoxContainer.new()
+	_msg_title = _label(22)
+	_msg_title.add_theme_color_override("font_color", A11y.TEXT_ACCENT)
+	_msg_text = _label(22)
+	_msg_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_msg_title)
+	box.add_child(_msg_text)
+	_msg_panel.add_child(box)
+	_msg_panel.visible = false
+	# WCAG 2.2.1: no time limit. The message stays until the player taps it,
+	# interacts again or walks away (world.gd).
+	_msg_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_msg_panel.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			hide_message())
+	root.add_child(_msg_panel)
+
+	_button = Button.new()
+	_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_button.offset_left = -284
+	_button.offset_top = -124
+	_button.offset_right = -24
+	_button.offset_bottom = -24
+	_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(_button, 24)
+	_button.visible = false
+	_button.pressed.connect(func() -> void: interact_pressed.emit())
+	MapPanelScript.press_feedback(_button)
+	root.add_child(_button)
+
+	_joystick = JoystickScript.new()
+	_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_joystick.offset_left = 24
+	_joystick.offset_top = -244
+	_joystick.offset_right = 244
+	_joystick.offset_bottom = -24
+	_joystick.visible = false
+	root.add_child(_joystick)
+
+	# Errors sit in their own panel: on bare ground they could fall below AA.
+	_errors_panel = _panel()
+	_errors_panel.position = Vector2(16, 96)
+	_errors = _label(20)
+	_errors.add_theme_color_override("font_color", A11y.TEXT_ERROR)
+	_errors_panel.add_child(_errors)
+	_errors_panel.visible = false
+	root.add_child(_errors_panel)
+
+	# Top-right column: grows to the left and down with the text size, so
+	# large text never pushes the buttons off screen.
+	var corner := VBoxContainer.new()
+	corner.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner.offset_top = 16
+	corner.offset_right = -24
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.add_theme_constant_override("separation", 12)
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(corner)
+	_corner = corner
+
+	var map_button := Button.new()
+	map_button.text = "Mappa"
+	map_button.custom_minimum_size = Vector2(156, 60)
+	map_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(map_button, 24)
+	map_button.pressed.connect(func() -> void: map_pressed.emit())
+	MapPanelScript.press_feedback(map_button)
+	corner.add_child(map_button)
+
+	var settings_button := Button.new()
+	settings_button.text = "Impostazioni"
+	settings_button.custom_minimum_size = Vector2(156, 60)
+	settings_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(settings_button, 24)
+	settings_button.pressed.connect(func() -> void: settings_pressed.emit())
+	MapPanelScript.press_feedback(settings_button)
+	corner.add_child(settings_button)
+
+	var pocket_button := Button.new()
+	pocket_button.text = "Tasca"
+	pocket_button.custom_minimum_size = Vector2(156, 60)
+	pocket_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(pocket_button, 24)
+	pocket_button.pressed.connect(func() -> void: pocket_pressed.emit())
+	MapPanelScript.press_feedback(pocket_button)
+	corner.add_child(pocket_button)
+
+	map_panel = MapPanelScript.new()
+	root.add_child(map_panel)
+
+	settings_panel = SettingsPanelScript.new()
+	settings_panel.changed.connect(refresh_fonts)
+	root.add_child(settings_panel)
+
+	dialogue_panel = DialoguePanelScript.new()
+	root.add_child(dialogue_panel)
+
+	choice_panel = ChoicePanelScript.new()
+	root.add_child(choice_panel)
+
+	# The card opens on top of the dialogue.
+	npc_card = NpcCardScript.new()
+	root.add_child(npc_card)
+
+	# Character creation covers everything else until it is done.
+	player_creation = PlayerCreationScript.new()
+	root.add_child(player_creation)
+
+	_fade = ColorRect.new()
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_fade)
+
+
+## Re-applies the text size chosen in the settings to the whole HUD.
+func refresh_fonts() -> void:
+	A11y.refresh_fonts(_root)
+
+
+func set_place(text: String) -> void:
+	_place.text = text
+
+
+func set_money(text: String) -> void:
+	_money.text = text
+	_money.visible = text != ""
+
+
+func set_clock(text: String) -> void:
+	_clock.text = text
+
+
+func set_touch_enabled(enabled: bool) -> void:
+	_joystick.visible = enabled
+
+
+func joystick_vector() -> Vector2:
+	return _joystick.vector if _joystick.visible else Vector2.ZERO
+
+
+## `target` is an interactable dictionary, or empty to hide the button.
+func set_prompt(target: Dictionary) -> void:
+	if target.is_empty():
+		_button.visible = false
+		return
+	_button.text = "%s\n%s" % [target["verb"], target["title"]]
+	_button.visible = true
+
+
+func show_message(title: String, text: String) -> void:
+	_msg_title.text = title
+	_msg_text.text = text
+	_msg_panel.visible = true
+	last_message = text
+	_place_message()
+	_place_message.call_deferred()
+
+
+## The message sits top centre; when large text makes the place box or the
+## corner buttons reach into its column, it moves below them (WCAG 1.4.4).
+func _place_message() -> void:
+	var vw := _root.size.x if _root.size.x > 0.0 else 1280.0
+	var width := minf(660.0, vw - 48.0)
+	var left := (vw - width) / 2.0
+	var top := 16.0
+	for c: Control in [_place_panel, _corner]:
+		if c == null:
+			continue
+		var r := c.get_global_rect()
+		if r.position.x < left + width and r.end.x > left:
+			top = maxf(top, r.end.y + 8.0)
+	_msg_panel.offset_left = -width / 2.0
+	_msg_panel.offset_right = width / 2.0
+	_msg_panel.offset_top = top
+	_msg_panel.offset_bottom = top + 20.0
+
+
+func hide_message() -> void:
+	_msg_panel.visible = false
+
+
+func is_message_visible() -> bool:
+	return _msg_panel.visible
+
+
+func show_errors(lines: PackedStringArray) -> void:
+	_errors.text = "Dati di gioco non validi:\n" + "\n".join(lines)
+	_errors_panel.visible = true
+
+
+func fade(alpha: float, seconds: float) -> Signal:
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", alpha, 0.0 if A11y.reduce_motion() else seconds)
+	return tween.finished
+
+
+static func _label(font_size: int) -> Label:
+	var l := Label.new()
+	A11y.set_font(l, font_size)
+	l.add_theme_color_override("font_color", A11y.TEXT)
+	return l
+
+
+static func _panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", A11y.panel_style())
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p

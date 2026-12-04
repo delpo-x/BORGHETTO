@@ -1,0 +1,78 @@
+{
+	"schema_version": 1,
+	"id": "int_scuola",
+	"name": "Scuola",
+	"kind": "interior",
+	"building": "bld_scuola",
+	"legend": {
+		"W": "wall",
+		"o": "floor_wood",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"t": "table",
+		"c": "chair",
+		"p": "plant",
+		"a": "wardrobe",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWW",
+		"WsoookkkooosaW",
+		"WooooooooooooW",
+		"WtcotcoootcotW",
+		"WooooooooooooW",
+		"WtcotcoootcotW",
+		"WooooooooooooW",
+		"WpooooooooooOW",
+		"WWWWWWDWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			6,
+			7
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				6,
+				8
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "scuola_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "scuola_cattedra",
+			"at": [
+				5,
+				1
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Cattedra",
+			"text": "Il registro, un gessetto e una mela.",
+			"place": "bld_scuola",
+			"jobs": [
+				"principal",
+				"teacher",
+				"kindergarten_teacher",
+				"athlete"
+			]
+		},
+		{
+			"id": "scuola_scaffale",
+			"at": [
+				1,
+				1
+			],
+			"kind": "shelf",
+			"verb": "Guarda",
+			"title": "Scaffale",
+			"text": "Atlanti, vocabolari e i disegni della classe."
+		}
+	]
+}

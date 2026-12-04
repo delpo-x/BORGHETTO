@@ -1,0 +1,9 @@
+{
+	"schema_version": 1,
+	"_doc": "Villagers avoiding each other in the street (D-044). No collision, no new paths: a walker keeps its route on the grid and only shifts its body sideways. A walker looks look_px ahead in its lane (lane_px either side); for someone oncoming or standing there it steps side_px to its right, as people keep right in Italy. Someone going the same way closer than follow_px makes the one behind wait for a moment. side_speed is how fast the body shifts sideways, px/s. Values are defaults to tune.",
+	"look_px": 24.0,
+	"lane_px": 10.0,
+	"side_px": 6.0,
+	"follow_px": 12.0,
+	"side_speed": 30.0
+}

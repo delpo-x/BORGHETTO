@@ -1,0 +1,72 @@
+{
+	"schema_version": 1,
+	"_doc": "Visible appearance (D-032, D-033): skin, hair and eye colour, height, weight, muscle tone, beard, chest and hips size. Colours are inherited: with probability 'inherit' the child takes one parent's value (each parent equally likely), else a new draw by weight. Height: adult target = sex mean + parent_share x the parents' mean deviation + noise; children are a fraction of it by 'growth' (age, fraction), interpolated. Weight from a body mass index drawn per person; adults gain bmi_per_decade after 25. Grey hair starts at grey.start and is certain at grey.full. Muscle tone comes from current strength and endurance (0-100). Beard: men from min_age. Chest and hips: adults only (age >= adult_age), never shown or used for minors. Labels: [male, female].",
+	"adult_age": 18,
+	"skin": {
+		"inherit": 0.9,
+		"colors": {
+			"fair": {"weight": 22, "label": ["chiara", "chiara"], "draw": "#f1cfb0"},
+			"light": {"weight": 38, "label": ["rosea", "rosea"], "draw": "#e8bf98"},
+			"olive": {"weight": 30, "label": ["olivastra", "olivastra"], "draw": "#c99a6e"},
+			"tan": {"weight": 6, "label": ["ambrata", "ambrata"], "draw": "#a8774f"},
+			"dark": {"weight": 4, "label": ["scura", "scura"], "draw": "#6e4a32"}
+		}
+	},
+	"hair": {
+		"inherit": 0.85,
+		"colors": {
+			"black": {"weight": 30, "label": ["neri", "neri"], "draw": "#1e1b18"},
+			"dark_brown": {"weight": 34, "label": ["castano scuro", "castano scuro"], "draw": "#3b2a1e"},
+			"brown": {"weight": 20, "label": ["castani", "castani"], "draw": "#6b4a2b"},
+			"blond": {"weight": 11, "label": ["biondi", "biondi"], "draw": "#c9a45c"},
+			"red": {"weight": 5, "label": ["rossi", "rossi"], "draw": "#9c4a23"}
+		},
+		"grey": {"start": 45, "full": 72, "labels": {"salt_pepper": "brizzolati", "grey": "grigi", "white": "bianchi"},
+			"draw": {"salt_pepper": "#7d7670", "grey": "#a19c97", "white": "#e2ded8"}}
+	},
+	"eyes": {
+		"inherit": 0.8,
+		"colors": {
+			"brown": {"weight": 55, "label": ["marroni", "marroni"]},
+			"hazel": {"weight": 18, "label": ["nocciola", "nocciola"]},
+			"green": {"weight": 11, "label": ["verdi", "verdi"]},
+			"blue": {"weight": 12, "label": ["azzurri", "azzurri"]},
+			"grey": {"weight": 4, "label": ["grigi", "grigi"]}
+		}
+	},
+	"height": {
+		"M": {"mean": 176.0, "sd": 7.0},
+		"F": {"mean": 163.0, "sd": 6.0},
+		"parent_share": 0.6,
+		"noise_share": 0.8,
+		"min": 145.0,
+		"max": 205.0,
+		"growth": [[0, 0.3], [1, 0.43], [3, 0.55], [6, 0.66], [10, 0.79], [13, 0.88], [15, 0.95], [18, 1.0]],
+		"shrink_after": 70,
+		"shrink_per_year_cm": 0.15
+	},
+	"bmi": {
+		"adult": {"mean": 24.0, "sd": 3.4, "min": 17.5, "max": 38.0},
+		"child": {"mean": 16.8, "sd": 1.6, "min": 13.5, "max": 24.0},
+		"bmi_per_decade": 0.6,
+		"words": [[18.5, ["magro", "magra"]], [25.0, ["di corporatura media", "di corporatura media"]], [30.0, ["robusto", "robusta"]], [99.0, ["corpulento", "corpulenta"]]]
+	},
+	"muscle": {
+		"words": [[35, ""], [55, "poco muscoloso"], [70, "tonico"], [85, "muscoloso"], [101, "molto muscoloso"]],
+		"words_f": [[35, ""], [55, "poco muscolosa"], [70, "tonica"], [85, "muscolosa"], [101, "molto muscolosa"]]
+	},
+	"beard": {
+		"min_age": 17,
+		"weights": {"none": 46, "stubble": 24, "short": 18, "full": 12},
+		"labels": {"none": "", "stubble": "barba di qualche giorno", "short": "barba corta", "full": "barba folta"}
+	},
+	"chest": {
+		"F": {"weights": {"small": 30, "medium": 45, "large": 25}},
+		"labels": {"small": "seno piccolo", "medium": "seno medio", "large": "seno abbondante"}
+	},
+	"hips": {
+		"weights": {"small": 30, "medium": 45, "large": 25},
+		"labels": {"small": "glutei piccoli", "medium": "glutei nella media", "large": "glutei pronunciati"}
+	},
+	"height_words": [[-1.3, ["basso", "bassa"]], [-0.5, ["piuttosto basso", "piuttosto bassa"]], [0.5, ["di statura media", "di statura media"]], [1.3, ["alto", "alta"]], [99.0, ["molto alto", "molto alta"]]]
+}

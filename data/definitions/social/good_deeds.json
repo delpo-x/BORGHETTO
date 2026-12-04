@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"_doc": "Good deeds of the player towards villagers, v1 (D-060). Two kinds, asked from the dialogue like any topic. treat: offer a coffee at the bar (only inside the bar, with the barista there), paid to the bar at the coffee price (economy.json). help: offer a hand to someone who can use it, i.e. aged help_age or more, or doing one of help_doing (shopping, errands). Each kind at most once a day per villager. Never with minors: an adult stranger who buys drinks for children or follows them around is not a good deed. Whoever does not need help or does not like the player (warmth below refuse_below) says no, kindly or not. An accepted deed raises the villager's warmth by warmth, and whoever is around sees it: it becomes a story about the player (reputation.json, kinds offre and aiuta). Texts are Italian, by tone.",
+	"help_age": 70,
+	"help_doing": ["shopping", "shops"],
+	"refuse_below": -25,
+	"kinds": {
+		"treat": {"warmth": 5, "deed": "offre", "price": "coffee"},
+		"help": {"warmth": 7, "deed": "aiuta"}
+	},
+	"texts": {
+		"treat_yes": {"warm": "Ma grazie, che gentile! Allora un caffè lo prendo volentieri.", "plain": "Va bene, grazie. Un caffè ci sta.", "cold": "Mah… va bene, grazie."},
+		"help_yes": {"warm": "Oh, grazie! Queste borse pesano più di me.", "plain": "Grazie, una mano fa comodo.", "cold": "Se proprio insisti… grazie."},
+		"no_need": {"warm": "Grazie, sei gentile, ma ce la faccio da solo.", "plain": "No, grazie, non serve.", "cold": "Non serve."},
+		"not_you": {"warm": "No, grazie.", "plain": "No, grazie.", "cold": "Da te? No, grazie."},
+		"again": {"warm": "Ma l'hai già fatto oggi! Basta così, grazie.", "plain": "Oggi hai già fatto abbastanza, grazie.", "cold": "Già fatto, basta."},
+		"not_bar": {"warm": "Un caffè? Volentieri, ma qui non c'è il bar.", "plain": "Qui non c'è il bar.", "cold": "Qui non c'è il bar."},
+		"no_barista": {"warm": "Non c'è nessuno al banco, ora.", "plain": "Non c'è nessuno al banco.", "cold": "Non c'è nessuno al banco."},
+		"minor": {"warm": "Grazie, ma devo chiedere ai miei.", "plain": "Grazie, ma devo chiedere ai miei.", "cold": "No, grazie."},
+		"no_money": {"warm": "Lascia stare, non ti preoccupare.", "plain": "Lascia stare.", "cold": "Lascia stare."}
+	}
+}

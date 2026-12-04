@@ -1,0 +1,69 @@
+{
+	"schema_version": 1,
+	"_doc": "Reputation of the player, v1 (D-059). What the player does in front of villagers becomes a story about them (who: player) and travels through gossip like any other (D-049, D-053). Each villager keeps an opinion of the player, -100..100, apart from personal warmth: when they learn a story about the player it moves by the deed's points (full if they saw it, heard_factor of it if told). Stories are forgotten after a while, opinions fade slowly: each week they lose fade_per_week of their value. The opinion adds to warmth when a villager decides how to speak to the player. The town's reputation is the average opinion of those who have one; with fewer than min_known people it is 'nessuna'. With a town reputation below refuse_hire, employers will not hire. labels go from worst to best, each with the lowest score it covers. Deeds: drunk in public seen by the police, smoking indoors, asking a villager for drugs who reports it, dismissed from work, hired, praised by the employer (rating >= praise_rating at pay day), offering a coffee and helping someone (D-060). Texts use {when}, {who}, {where}. Values are defaults to tune.",
+	"heard_factor": 0.5,
+	"fade_per_week": 0.15,
+	"min_known": 3,
+	"refuse_hire": -30,
+	"praise_rating": 80,
+	"deeds": {
+		"ubriaco": {
+			"points": -12,
+			"text": "{when} {who} era ubriac{o} fradici{o}{where}. L'hanno multat{o}."
+		},
+		"fumo_dentro": {
+			"points": -5,
+			"text": "{when} {who} voleva accendersi una sigaretta{where}, al chiuso."
+		},
+		"droga": {
+			"points": -15,
+			"text": "{when} {who} cercava droga in giro. Qualcuno l'ha segnalat{o}."
+		},
+		"licenziato": {
+			"points": -8,
+			"text": "{when} {who} è stat{o} licenziat{o}{where}."
+		},
+		"assunto": {
+			"points": 3,
+			"text": "{when} {who} ha trovato lavoro{where}."
+		},
+		"lavora_bene": {
+			"points": 6,
+			"text": "{when} il titolare parlava bene di {who}: lavora come si deve{where}."
+		},
+		"offre": {
+			"points": 2,
+			"text": "{when} {who} ha offerto un caffè a qualcuno{where}. Persona gentile."
+		},
+		"aiuta": {
+			"points": 4,
+			"text": "{when} {who} ha dato una mano a chi ne aveva bisogno{where}."
+		},
+		"funerale": {
+			"points": 3,
+			"text": "{when} c'era anche {who} al funerale{where}. Un bel gesto."
+		}
+	},
+	"labels": [
+		{
+			"from": -100,
+			"label": "malvista"
+		},
+		{
+			"from": -40,
+			"label": "chiacchierata"
+		},
+		{
+			"from": -10,
+			"label": "nella norma"
+		},
+		{
+			"from": 15,
+			"label": "stimata"
+		},
+		{
+			"from": 40,
+			"label": "benvoluta da tutti"
+		}
+	]
+}

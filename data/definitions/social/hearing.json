@@ -1,0 +1,8 @@
+{
+	"schema_version": 1,
+	"_doc": "Who hears a spoken line (D-029, GDD §18.9). Players and villagers within normal_m metres of the speaker hear it, whisper_m when whispering. Distance is straight-line between tiles, same zone only. metres_per_tile is the map scale.",
+	"metres_per_tile": 1.0,
+	"normal_m": 5.0,
+	"whisper_m": 1.0,
+	"whisper_prefixes": ["sussurra:", "(sussurra)", "*sussurra*", "sussurro:", "sussurra"]
+}

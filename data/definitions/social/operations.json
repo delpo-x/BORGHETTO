@@ -1,0 +1,33 @@
+{
+	"schema_version": 1,
+	"_doc": "Social operations v1 composed from the menu (GDD §18.4, §18.5, §3.6 D-023). The player has no social abilities: strength = base + per_lever x verified levers, up to max. Chance = 50 + (strength - defense) / 2 + relation modifiers, clamped. One attempt per operation, villager and target per game day.",
+	"strength": {"base": 50, "per_lever": 10, "max": 90},
+	"chance": {"min": 5, "max": 95},
+	"relation": {"warmth_divisor": 2, "warmth_cap": 20, "familiarity_divisor": 10},
+	"good_word_warmth": 8,
+	"caught_lying_warmth": -15,
+	"caught_before_insight": 15,
+	"operations": [
+		{"id": "ask_about", "label": "Chiedi cosa sa di qualcuno", "defense": "none"},
+		{"id": "good_word", "label": "Chiedi una buona parola con qualcuno", "defense": "social_insight", "defense_trait": "prudence"}
+	],
+	"levers": [
+		{"id": "name", "label": "Lo chiami per nome", "needs": "name"},
+		{"id": "job", "label": "Parli del suo lavoro", "needs": "job"},
+		{"id": "family", "label": "Nomini la sua famiglia", "needs": "family"},
+		{"id": "home", "label": "Parli di dove abita", "needs": "home"},
+		{"id": "close", "label": "Fai leva sulla vostra confidenza", "needs_familiarity": 30}
+	],
+	"lie": {"id": "lie_sent", "label": "Menti: dici che ti manda proprio quella persona", "defense": "social_insight"},
+	"lines": {
+		"ask_about_ok": ["Di {target}? Ti dico quello che so. {facts}", "{target}... va bene, te lo dico. {facts}"],
+		"ask_about_no": ["Preferisco non parlare di {target}.", "Non sono cose che racconto, scusa."],
+		"ask_about_stranger": ["{target}? Non lo conosco, non saprei dirti."],
+		"good_word_ok": ["Va bene, parlerò bene di te a {target}.", "D'accordo, una parola con {target} la metto."],
+		"good_word_no": ["No, con {target} non mi ci metto.", "Non mi sembra il caso, mi dispiace."],
+		"good_word_stranger": ["Con {target} non ho confidenza, non servirei a niente."],
+		"caught": ["Non mi pare proprio che {target} ti abbia mandato. Non prendermi in giro."],
+		"already": ["Me l'hai già chiesto oggi. Lasciami stare."],
+		"self": ["Mi stai chiedendo di me stesso?"]
+	}
+}

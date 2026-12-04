@@ -1,0 +1,88 @@
+{
+	"schema_version": 1,
+	"id": "int_portici_nord",
+	"name": "Portici nord",
+	"kind": "interior",
+	"building": "bld_portici_nord",
+	"legend": {
+		"W": "wall",
+		"O": "floor_tile",
+		"k": "counter",
+		"s": "shelf",
+		"p": "plant",
+		"f": "fridge",
+		"D": "door"
+	},
+	"rows": [
+		"WWWWWWWWWWWWWWWW",
+		"WsssWsffWsssWssW",
+		"WOOOWOOOWOOOWOOW",
+		"WkkOWkkOWkkOWkOW",
+		"WOOOOOOOOOOOOOOW",
+		"WOOOOOOOOOOOOOpW",
+		"WWWWWWWDWWWWWWWW"
+	],
+	"spawns": {
+		"entrance": [
+			7,
+			5
+		]
+	},
+	"doors": [
+		{
+			"id": "exit",
+			"at": [
+				7,
+				6
+			],
+			"to_zone": "ext_borghetto",
+			"to_spawn": "portici_nord_out"
+		}
+	],
+	"interactables": [
+		{
+			"id": "nord_forno",
+			"at": [
+				1,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Panetteria e pasticceria",
+			"text": "Pane ancora tiepido, cornetti e una torta della nonna.",
+			"place": "bld_portici_nord",
+			"jobs": [
+				"baker",
+				"pastry_chef"
+			]
+		},
+		{
+			"id": "nord_macelleria",
+			"at": [
+				5,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Macelleria",
+			"text": "Il banco frigo e un ceppo consumato.",
+			"jobs": [
+				"butcher"
+			]
+		},
+		{
+			"id": "nord_edicola",
+			"at": [
+				13,
+				3
+			],
+			"kind": "counter",
+			"verb": "Guarda",
+			"title": "Edicola-tabaccheria",
+			"text": "Quotidiani, figurine e biglietti dell'autobus.",
+			"jobs": [
+				"newsagent"
+			]
+		}
+	]
+}

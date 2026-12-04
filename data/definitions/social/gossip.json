@@ -1,0 +1,12 @@
+{
+	"schema_version": 1,
+	"_doc": "Witnesses and gossip, v1 (D-049). Whoever is at the place of a crime when it happens sees it (not the culprits). Each witness adds caught_per_witness percent to the chance the police catch the culprit (D-048). News travels when two villagers chat, joke or help each other (spread_kinds): the one acting tells the other the freshest story they do not know yet, with spread_chance percent, times the teller's extraversion /50. Who learns about a crime thinks less of the culprit: warmth towards them drops by drop_seen (saw it) or drop_heard (heard it). Stories are forgotten after forget_days. forget_days counts played days: two weeks since D-050. Since D-053 stories are about everything that happens in town: crimes, quarrels and flirting seen in public (a flirt by someone with a partner is tradimento), births, deaths, retirements, school leavers. Life events start with close family and housemates. Only blame_kinds lower the opinion of who is involved. Values are defaults to tune.",
+	"caught_per_witness": 10,
+	"spread_kinds": ["chat", "joke", "help"],
+	"spread_chance": 60,
+	"drop_seen": 15,
+	"drop_heard": 6,
+	"forget_days": 2,
+	"blame_kinds": ["rissa", "furto", "tradimento"],
+	"seen_kinds": {"feud": "lite", "flirt": "corteggiamento"}
+}
