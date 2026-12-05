@@ -20,6 +20,8 @@ Corpo di riferimento per le corporature procedurali, generato con Gemini partend
 - `body_master_001.png`: la stessa riportata a pixel reali con `tools/sprites/gemini_to_native.py`, 36x74, fondo trasparente. Sagoma identica a `abitante_base.png`; senza barba, con naso e bocca.
 - `body_master_001_confronto_x6.png`: abitante attuale e body master affiancati.
 - Difetto noto: naso e bocca un po' spostati a sinistra, da ritoccare a mano. Solo vista frontale.
+- `body_002.png` (con `_gemini` e `_confronto_x6`): uomo adulto robusto, 50x74, ricavato dal master con Gemini. Testa identica al master fino al mento (righe 0-31), stessa altezza e stessi piedi; cambiano solo busto, pancia, braccia e gambe.
+- Regola per i corpi successivi: la testa resta quella del master, l'altezza e la riga dei piedi non cambiano.
 
 ## SpriteCook (cartella `spritecook/`)
 - `abitante_base.png` (fronte), `abitante_retro.png`, `abitante_destra.png`: abitante adulto di prova, 74-76 px, sfondo trasparente. 36 crediti in tutto (12 a immagine).
