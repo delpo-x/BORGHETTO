@@ -22,7 +22,8 @@ Corpo di riferimento per le corporature procedurali, generato con Gemini partend
 - Difetto noto: naso e bocca un po' spostati a sinistra, da ritoccare a mano. Solo vista frontale.
 - `body_002.png` (con `_gemini` e `_confronto_x6`): uomo adulto robusto, 50x74, ricavato dal master con Gemini. Testa identica al master fino al mento (righe 0-31), stessa altezza e stessi piedi; cambiano solo busto, pancia, braccia e gambe.
 - `body_003.png` (con `_gemini`): uomo adulto magro, 36x74. Testa identica al master, busto 26-30 px e gambe sottili; le braccia restano larghe come nel master.
-- `corpi_001-003_x6.png` e `corpi_001-003_24px.png`: i tre corpi affiancati, ingranditi e alla misura del gioco.
+- `body_004.png` (con `_gemini`): uomo adulto muscoloso, 40x74, spalle larghe e busto squadrato. Gemini aveva rimesso barba e tolto la bocca: il viso del master è stato ricopiato a mano sui pixel (righe 0-30 intere, sotto solo il viso).
+- `corpi_x6.png` e `corpi_24px.png`: robusto, master, magro e muscoloso affiancati, ingranditi e alla misura del gioco.
 - Regola per i corpi successivi: la testa resta quella del master, l'altezza e la riga dei piedi non cambiano.
 
 ## SpriteCook (cartella `spritecook/`)
