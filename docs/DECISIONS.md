@@ -666,6 +666,18 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Misure:** il corpo medio resta alto 24 px nel mondo; basso e alto vengono circa 22 e 26.
 - **Prova:** test 291 su 291 (3 nuovi sulla scelta del corpo), avvio di prova OK. Fotogramma controllato in strada (`docs/game_bodies.png`). L'autotest ora passa (51 su 51): parte da un mondo nuovo senza toccare il salvataggio, sgombra la piazza prima di provare la fontanella e per gli edifici privati o chiusi controlla che l'accesso sia negato.
 - **Cosa manca:**
-  - resta un corpo maschile per tutti: servono corpi femminili e da bambino;
+  - i corpi femminili sono arrivati con D-066; restano da fare quelli da bambino;
   - la barba si vede solo di fronte;
   - di lato la corporatura a spalle larghe è un ritocco leggero del corpo medio.
+
+## D-066 — Corpi femminili
+- **Data:** 2026-12-05 · **Stato:** in vigore (estende D-065)
+- **Contesto:** con D-065 donne e uomini avevano gli stessi 12 corpi maschili.
+- **Decisione:** 12 corpi femminili, con le stesse regole di D-065: quattro corporature (media, robusta, magra, atletica con spalle larghe) per tre altezze, ognuna con le quattro viste. Nascono in `art_ref/body_master/` (`body_f001`-`body_f004`, vedi il README): un corpo base femminile fatto con Gemini dal master maschile, con capelli alle spalle e viso senza barba, e tre corporature ricavate da lei, con la testa identica pixel per pixel.
+  - **Foglio:** le righe 12-23 di `villager_sheet.png` sono le donne, nello stesso ordine degli uomini. Nella maschera i capelli femminili contano fino alla riga 40, perché scendono sulle spalle; la barba non si applica.
+  - **Scelta del corpo:** `Appearance.body_sprite()` aggiunge 12 per chi ha sesso F. Corporatura e statura si calcolano come per gli uomini, la statura rispetto alla media femminile. Le bambine usano ancora il corpo medio maschile, come i bambini.
+- **Prova:** test 292 su 292 (1 nuovo sulle donne), autotest 51 su 51. Fotogramma controllato in strada (`docs/game_women.png`).
+- **Cosa manca:**
+  - corpi da bambino e da bambina;
+  - di lato la donna atletica è meno massiccia che di fronte e da dietro;
+  - tutte le donne hanno lo stesso caschetto: non ci sono altre acconciature.

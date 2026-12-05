@@ -119,8 +119,9 @@ func skin_color(a: Dictionary) -> Color:
 
 ## Pixel-art body of `p` (D-065): build * 3 + height, as villager_sprite.gd
 ## orders its sheet. Build 0 average, 1 heavy, 2 thin, 3 broad-shouldered;
-## height 0 average, 1 short, 2 tall. Minors and people without appearance
-## get 0.
+## height 0 average, 1 short, 2 tall. Women use the second half of the sheet
+## (12 + the same index, build 3 is athletic). Minors and people without
+## appearance get 0.
 func body_sprite(p: Dictionary) -> int:
 	var a: Dictionary = p.get("appearance", {})
 	var age := float(p.get("age", 30))
@@ -138,7 +139,7 @@ func body_sprite(p: Dictionary) -> int:
 	var hs: Dictionary = cat["height"][a["sex"]]
 	var z := (height_cm(a, age) - float(hs["mean"])) / float(hs["sd"])
 	var stature := 1 if z <= float(s["short_sd"]) else (2 if z >= float(s["tall_sd"]) else 0)
-	return build * 3 + stature
+	return (12 if str(a.get("sex", "M")) == "F" else 0) + build * 3 + stature
 
 
 ## Muscle tone 0-100 from current strength and endurance.

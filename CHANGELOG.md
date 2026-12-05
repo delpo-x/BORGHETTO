@@ -10,6 +10,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Corpi femminili (D-066): le abitanti e le giocatrici hanno ora un corpo da donna, con i capelli alle spalle, in quattro corporature (media, robusta, magra, atletica) e tre altezze, con tutte e quattro le viste. Test: 292 su 292.
 - Corporature e altezze (D-065): gli abitanti non hanno più tutti lo stesso corpo. Ci sono quattro corporature (media, robusta, magra, spalle larghe) e tre altezze, scelte da peso, muscoli e statura di ciascuno; anche il giocatore. Il viso nuovo ha naso e bocca. Test: 291 su 291.
 - Personaggi in pixel art (D-064): giocatore e abitanti non sono più cerchi colorati ma figure in pixel art viste dall'alto, rivolte nella direzione in cui camminano. Ognuno ha i suoi colori di maglia, pantaloni, pelle e capelli; i capelli ingrigiscono con l'età e la barba c'è solo a chi ce l'ha. Per ora il corpo è uno solo per tutti. Test: 288 su 288.
 - Custodia in ore reali (D-063): rissa 48 ore, furto 12, massimo 72. La durata segue quanto vale una giornata: con 2 mesi per giornata il fermo dura meno di un'ora d'orologio, con 1 giorno due giornate intere. Test: 288 su 288.

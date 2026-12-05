@@ -141,8 +141,8 @@ func test_liked_traits_raise_attraction() -> void:
 
 
 ## D-065: the body sprite follows BMI, muscle tone and height; minors get 0.
-func _body_case(bmi: float, height: float, strength: int) -> Dictionary:
-	var a: Dictionary = ap.generate({"gender": "M"}, [], _rng(3))
+func _body_case(bmi: float, height: float, strength: int, gender := "M") -> Dictionary:
+	var a: Dictionary = ap.generate({"gender": gender}, [], _rng(3))
 	a["bmi_adult"] = bmi
 	a["adult_height_cm"] = height
 	return {"age": 25, "appearance": a, "physical": {"strength": strength, "endurance": strength}}
@@ -160,6 +160,16 @@ func test_body_sprite_height() -> void:
 	assert_eq(ap.body_sprite(_body_case(24.0, 165.0, 50)), 1, "basso")
 	assert_eq(ap.body_sprite(_body_case(24.0, 188.0, 50)), 2, "alto")
 	assert_eq(ap.body_sprite(_body_case(18.0, 188.0, 50)), 8, "magro e alto")
+
+
+## Women use rows 12-23 of the sheet, height measured against women.
+func test_body_sprite_women() -> void:
+	assert_eq(ap.body_sprite(_body_case(24.0, 163.0, 50, "F")), 12, "donna media")
+	assert_eq(ap.body_sprite(_body_case(32.0, 163.0, 50, "F")), 15, "donna robusta")
+	assert_eq(ap.body_sprite(_body_case(18.0, 163.0, 50, "F")), 18, "donna magra")
+	assert_eq(ap.body_sprite(_body_case(24.0, 163.0, 90, "F")), 21, "donna atletica")
+	assert_eq(ap.body_sprite(_body_case(24.0, 155.0, 50, "F")), 13, "donna bassa")
+	assert_eq(ap.body_sprite(_body_case(24.0, 172.0, 50, "F")), 14, "donna alta")
 
 
 func test_body_sprite_minors_and_missing() -> void:

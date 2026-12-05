@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pixel-art bodies for villagers and the player (D-064, D-065). One sheet:
-## a row per body (four builds by three heights, see Appearance.body_sprite)
+## a row per body (four builds by three heights, men then women, see
+## Appearance.body_sprite)
 ## and a column per still view (front, back, right, left), built by
 ## tools/sprites/build_villager_sheet.py. A mask lets a shader give each
 ## person their own clothes, hair, skin and trousers. There is no walk
@@ -12,7 +13,7 @@ const MASK := preload("res://assets/sprites/villager/villager_mask.png")
 const SHADER := preload("res://scripts/npc/villager_sprite.gdshader")
 const FRAME_W := 80
 const FRAME_H := 88
-const BODIES := 12
+const BODIES := 24          # 12 men, then 12 women (D-065)
 ## Frame row of the feet (the figures stand 2 px above the frame bottom).
 const FEET_ROW := 86.0
 ## Source height of the average body and its height in the world, in px:

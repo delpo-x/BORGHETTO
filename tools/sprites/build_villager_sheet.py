@@ -16,17 +16,19 @@ import numpy as np
 from PIL import Image
 
 SRC = 'art_ref/body_master/altezze/'
-BUILDS = ['body_master_001', 'body_002', 'body_003', 'body_004']   # average, heavy, thin, broad
+BUILDS = ['body_master_001', 'body_002', 'body_003', 'body_004',   # men: average, heavy, thin, broad
+          'body_f001', 'body_f002', 'body_f003', 'body_f004']       # women: average, heavy, thin, athletic
 HEIGHTS = ['normale', 'basso', 'alto']
-BODIES = [(b, h) for b in BUILDS for h in HEIGHTS]   # index = build * 3 + height
+BODIES = [(b, h) for b in BUILDS for h in HEIGHTS]   # index = build * 3 + height; women from 12
 VIEWS = ['', '_retro', '_destra', '_sinistra']
 FW, FH, FEET_GAP = 80, 88, 2
 HEAD_ROWS = 32
+FEMALE_HAIR_ROWS = 40   # women's hair falls to the shoulders
 
 beard = np.asarray(Image.open('art_ref/spritecook/beard_front.png').convert('L')) > 0   # 36 x 74, front only
 
 
-def zone_of(r, g, b, y):
+def zone_of(r, g, b, y, hair_rows=HEAD_ROWS):
 	h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
 	if v < 0.13:
 		return 5                                   # outline, pupils
@@ -35,7 +37,7 @@ def zone_of(r, g, b, y):
 	warm = h <= 0.14 or h >= 0.95
 	if warm and v >= 0.5 and s <= 0.5:
 		return 3                                   # skin: face, ears, neck, hands
-	if y < HEAD_ROWS and warm and v > 0.15:
+	if y < hair_rows and warm and v > 0.15:
 		return 2                                   # hair
 	if 0.25 <= h <= 0.72 and v <= 0.36:
 		return 4                                   # dark trousers
@@ -70,11 +72,11 @@ for row, (build, height) in enumerate(BODIES):
 
 # light streaks inside the hair look like skin: back to hair. Then hair pixels
 # inside the face (shaded cheeks, jaw) become skin. Two passes each.
-for _ in range(2):
+for _ in range(3):
 	fixed = zones.copy()
 	for y, x in zip(*np.where(zones == 3)):
 		nb = zones[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
-		if (nb == 2).sum() >= 4 and (nb == 3).sum() <= 3:
+		if (nb == 2).sum() >= 3 and (nb == 3).sum() <= 4:
 			fixed[y, x] = 2
 	zones = fixed
 for _ in range(2):
