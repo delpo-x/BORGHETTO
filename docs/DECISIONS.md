@@ -664,7 +664,7 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Foglio:** `tools/sprites/build_villager_sheet.py` monta `villager_sheet.png` e `villager_mask.png`: una riga per corpo, una colonna per vista, riquadri 80x88 con i piedi a 2 px dal fondo. La maschera ha le stesse zone di D-064; la barba si prende dalla vecchia maschera frontale (`art_ref/spritecook/beard_front.png`), perché la testa non è cambiata.
   - **Scelta del corpo:** `Appearance.body_sprite()`, soglie in `appearance.json` (`body_sprite`). Indice di massa corporea da 29 in su: robusto; sotto 19,5: magro; altrimenti tono muscolare da 70: spalle larghe; altrimenti corporatura media. Statura: oltre una deviazione standard dalla media del proprio sesso è alto o basso. I minori hanno il corpo medio. Il giocatore usa lo stesso calcolo.
   - **Misure:** il corpo medio resta alto 24 px nel mondo; basso e alto vengono circa 22 e 26.
-- **Prova:** test 291 su 291 (3 nuovi sulla scelta del corpo), avvio di prova OK. Fotogramma controllato in strada (`docs/game_bodies.png`). L'autotest fallisce sull'interazione con la fontanella, uguale anche senza queste modifiche.
+- **Prova:** test 291 su 291 (3 nuovi sulla scelta del corpo), avvio di prova OK. Fotogramma controllato in strada (`docs/game_bodies.png`). L'autotest ora passa (51 su 51): parte da un mondo nuovo senza toccare il salvataggio, sgombra la piazza prima di provare la fontanella e per gli edifici privati o chiusi controlla che l'accesso sia negato.
 - **Cosa manca:**
   - resta un corpo maschile per tutti: servono corpi femminili e da bambino;
   - la barba si vede solo di fronte;

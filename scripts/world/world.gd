@@ -578,7 +578,8 @@ func _generate_population() -> void:
 	var seed := Config.get_int("simulation.rng_seed", 1)
 	_workplaces = Routine.workplaces_from(_gen.jobs_cat)
 	var saver := WorldSave.new()
-	var saved := saver.load_for(_save_path(), seed, PopulationGenerator.VERSION)
+	# The autotest needs a known world: fresh start, never the player's save.
+	var saved := {} if _autotest() else saver.load_for(_save_path(), seed, PopulationGenerator.VERSION)
 	if not saved.is_empty():
 		population = {"ok": true, "seed": seed, "attempt": int(saved.get("attempt", 0)),
 			"people": saved["people"], "households": saved["households"]}
@@ -625,13 +626,17 @@ func _generate_population() -> void:
 		people_by_id.size(), seed, int(population["attempt"])])
 
 
+func _autotest() -> bool:
+	return "--autotest" in OS.get_cmdline_user_args()
+
+
 func _save_path() -> String:
 	return Config.get_string("save.path", WorldSave.DEFAULT_PATH)
 
 
 ## Writes population and clock to user:// (every game hour and on quit).
 func save_world() -> void:
-	if people_by_id.is_empty():
+	if people_by_id.is_empty() or _autotest():
 		return
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),

@@ -5,6 +5,7 @@ extends Node
 ## Exits with 0 if every check passes, 1 otherwise.
 
 const ZoneData := preload("res://scripts/world/zone_data.gd")
+const BuildingRegistry := preload("res://scripts/world/building_registry.gd")
 const MAX_WALK_FRAMES := 180
 
 var _world: Node
@@ -39,7 +40,9 @@ func _run() -> void:
 	for door in ext.doors:
 		await _round_trip(ext, door)
 
-	# Contextual interaction: fountain in the piazza.
+	# Contextual interaction: fountain in the piazza. Villagers gather there
+	# (D-042) and one in front would win the focus: clear them first.
+	_clear_villagers()
 	_world.place_player(Vector2i(33, 23))
 	await _walk(Vector2.UP, 20)
 	_world.try_interact()
@@ -68,6 +71,12 @@ func _round_trip(ext: ZoneData, door: Dictionary) -> void:
 	var door_cell: Vector2i = door["cell"]
 	_world.place_player(outside)
 	await _frames(2)
+	# Private or closed buildings refuse the player: check that, not entry.
+	var building: Dictionary = _world.data.buildings.get_building(door["building"]) if not str(door["building"]).is_empty() else {}
+	if not building.is_empty() and not BuildingRegistry.can_enter(building, _world.PLAYER_ID, _world.clock.minute_of_day(), _world.holiday())["allowed"]:
+		await _walk(Vector2(door_cell - outside), 40)
+		_check(_world.current_zone.id == ext.id, "%s: accesso negato" % door["id"])
+		return
 	var entered := await _walk_until_zone(Vector2(door_cell - outside), interior.id)
 	_check(entered, "%s: entrata in %s" % [door["id"], interior.id])
 	if not entered:
@@ -98,6 +107,15 @@ func _walk_until_zone(direction: Vector2, zone_id: String) -> bool:
 			return true
 	player.scripted_input = Vector2.ZERO
 	return false
+
+
+func _clear_villagers() -> void:
+	var views: Dictionary = _world.get("_views")
+	for v: Variant in views.values():
+		if is_instance_valid(v):
+			v.queue_free()
+	views.clear()
+	await _frames(1)
 
 
 func _frames(n: int) -> void:

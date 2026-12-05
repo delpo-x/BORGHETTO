@@ -4,6 +4,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ## [Non rilasciato]
 
+### Corretto
+
+- Autotest di nuovo verde (51 su 51): non carica e non sovrascrive più il salvataggio, sgombra la piazza prima di provare la fontanella (un paesano davanti apriva il dialogo) e per gli edifici privati o chiusi controlla che l'accesso sia negato.
+
 ### Aggiunto
 
 - Corporature e altezze (D-065): gli abitanti non hanno più tutti lo stesso corpo. Ci sono quattro corporature (media, robusta, magra, spalle larghe) e tre altezze, scelte da peso, muscoli e statura di ciascuno; anche il giocatore. Il viso nuovo ha naso e bocca. Test: 291 su 291.
