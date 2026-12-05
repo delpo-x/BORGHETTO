@@ -26,6 +26,8 @@ Corpo di riferimento per le corporature procedurali, generato con Gemini partend
 - `corpi_x6.png` e `corpi_24px.png`: robusto, master, magro e muscoloso affiancati, ingranditi e alla misura del gioco.
 - `altezze/`: i 4 corpi in tre altezze, `_basso` (68 px), `_normale` (74) e `_alto` (80), fatti con `tools/sprites/body_height.py`: 6 righe dritte aggiunte o tolte, metà nel busto e metà nelle gambe; testa e piedi invariati. Per l'alto il riquadro del gioco (80 px, piedi a 2 px dal fondo) va alzato, per esempio a 88.
 - `griglia_12_x4.png` e `griglia_12_24px.png`: le 12 varianti (righe basso, normale, alto; colonne robusto, master, magro, muscoloso).
+- Altre viste del master (con `_gemini`): `body_master_001_retro.png` (36x74, sagoma uguale al 98% al retro attuale), `body_master_001_destra.png` (33x74, profilo puro invece dei tre quarti di SpriteCook: maschera di lato da rifare), `body_master_001_sinistra.png` (la destra specchiata). Anteprima: `body_master_001_4viste_x6.png`.
+- `riferimenti/`: retro e destra attuali ingranditi su fondo verde alla scala di Gemini, da caricare insieme al master.
 - Regola per i corpi successivi: la testa resta quella del master, l'altezza e la riga dei piedi non cambiano.
 
 ## SpriteCook (cartella `spritecook/`)
