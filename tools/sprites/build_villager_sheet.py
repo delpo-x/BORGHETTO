@@ -20,10 +20,12 @@ BUILDS = ['body_master_001', 'body_002', 'body_003', 'body_004',   # men: averag
           'body_f001', 'body_f002', 'body_f003', 'body_f004']       # women: average, heavy, thin, athletic
 HEIGHTS = ['normale', 'basso', 'alto']
 BODIES = [(b, h) for b in BUILDS for h in HEIGHTS]   # index = build * 3 + height; women from 12
+BODIES += [('body_c001', 'normale'), ('body_c002', 'normale')]   # 24 boy, 25 girl: one height only
 VIEWS = ['', '_retro', '_destra', '_sinistra']
 FW, FH, FEET_GAP = 80, 88, 2
 HEAD_ROWS = 32
 FEMALE_HAIR_ROWS = 40   # women's hair falls to the shoulders
+CHILD_HAIR_ROWS = 44    # the girl's hair reaches lower: the head is bigger
 
 beard = np.asarray(Image.open('art_ref/spritecook/beard_front.png').convert('L')) > 0   # 36 x 74, front only
 
@@ -62,8 +64,10 @@ for row, (build, height) in enumerate(BODIES):
 				r, g, b, al = (int(c) for c in a[y, x])
 				if al < 128:
 					continue
-				z = zone_of(r, g, b, y)
-				if z == 3 and view == '' and y < HEAD_ROWS + 8:
+				child = build.startswith('body_c')
+				female = child or build.startswith('body_f')   # long hair, no beard
+				z = zone_of(r, g, b, y, CHILD_HAIR_ROWS if child else FEMALE_HAIR_ROWS if female else HEAD_ROWS)
+				if z == 3 and view == '' and not female and y < HEAD_ROWS + 8:
 					bx = x - head_x
 					if 0 <= bx < beard.shape[1] and beard[y, bx]:
 						z = 6

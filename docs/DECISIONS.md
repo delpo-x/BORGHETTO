@@ -678,6 +678,16 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Scelta del corpo:** `Appearance.body_sprite()` aggiunge 12 per chi ha sesso F. Corporatura e statura si calcolano come per gli uomini, la statura rispetto alla media femminile. Le bambine usano ancora il corpo medio maschile, come i bambini.
 - **Prova:** test 292 su 292 (1 nuovo sulle donne), autotest 51 su 51. Fotogramma controllato in strada (`docs/game_women.png`).
 - **Cosa manca:**
-  - corpi da bambino e da bambina;
+  - corpi da bambino e da bambina: arrivati con D-067;
   - di lato la donna atletica è meno massiccia che di fronte e da dietro;
   - tutte le donne hanno lo stesso caschetto: non ci sono altre acconciature.
+
+## D-067 — Corpi da bambino
+- **Data:** 2026-12-05 · **Stato:** in vigore (estende D-065 e D-066)
+- **Contesto:** i bambini usavano il corpo medio maschile rimpicciolito al 70%.
+- **Decisione:** un corpo da bambino e uno da bambina, con le quattro viste, fatti con Gemini (`body_c001`, `body_c002` in `art_ref/body_master/`). Gemini li disegna alti quanto un adulto, con testa e viso da bambino: in gioco restano rimpiccioliti al 70% come prima. Niente corporature né altezze.
+  - **Foglio:** righe 24 (bambino) e 25 (bambina) di `villager_sheet.png`. Nella maschera i capelli dei bambini contano fino alla riga 44; la barba non si applica.
+  - **Scelta del corpo:** `Appearance.body_sprite()`: sotto `child_age` (12, in `appearance.json`) il corpo da bambino del proprio sesso; dai 12 ai 17 anni il corpo medio adulto del proprio sesso.
+  - **Correzione:** la regola dei capelli lunghi per le donne (D-066) non era entrata nello script del foglio; ora c'è, e le punte dei capelli femminili si ricolorano.
+- **Prova:** test 292 su 292 (casi nuovi per bambino, bambina, ragazzo e ragazza), autotest 51 su 51. Anteprima della ricolorazione controllata; nel fotogramma di prova in strada non c'erano bambini.
+- **Cosa manca:** i bambini sono un solo corpo per sesso; la testa da dietro e di lato del bambino viene dal master adulto rimpicciolito.

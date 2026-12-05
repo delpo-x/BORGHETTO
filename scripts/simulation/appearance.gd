@@ -120,13 +120,19 @@ func skin_color(a: Dictionary) -> Color:
 ## Pixel-art body of `p` (D-065): build * 3 + height, as villager_sprite.gd
 ## orders its sheet. Build 0 average, 1 heavy, 2 thin, 3 broad-shouldered;
 ## height 0 average, 1 short, 2 tall. Women use the second half of the sheet
-## (12 + the same index, build 3 is athletic). Minors and people without
-## appearance get 0.
+## (12 + the same index, build 3 is athletic). Children under child_age get
+## the child bodies (24 boy, 25 girl), teenagers the average adult body of
+## their sex, people without appearance 0.
 func body_sprite(p: Dictionary) -> int:
 	var a: Dictionary = p.get("appearance", {})
 	var age := float(p.get("age", 30))
-	if a.is_empty() or age < float(cat["adult_age"]):
+	if a.is_empty():
 		return 0
+	var girl := str(a.get("sex", "M")) == "F"
+	if age < float(cat["body_sprite"]["child_age"]):
+		return 25 if girl else 24
+	if age < float(cat["adult_age"]):
+		return 12 if girl else 0
 	var s: Dictionary = cat["body_sprite"]
 	var b := bmi(a, age)
 	var build := 0

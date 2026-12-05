@@ -175,5 +175,12 @@ func test_body_sprite_women() -> void:
 func test_body_sprite_minors_and_missing() -> void:
 	var kid := _body_case(32.0, 188.0, 90)
 	kid["age"] = 10
-	assert_eq(ap.body_sprite(kid), 0)
+	assert_eq(ap.body_sprite(kid), 24, "bambino")
+	var girl := _body_case(18.0, 150.0, 20, "F")
+	girl["age"] = 8
+	assert_eq(ap.body_sprite(girl), 25, "bambina")
+	kid["age"] = 15
+	assert_eq(ap.body_sprite(kid), 0, "ragazzo: corpo medio da uomo")
+	girl["age"] = 15
+	assert_eq(ap.body_sprite(girl), 12, "ragazza: corpo medio da donna")
 	assert_eq(ap.body_sprite({"age": 40}), 0)

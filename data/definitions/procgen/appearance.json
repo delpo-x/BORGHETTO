@@ -74,7 +74,8 @@
 		"thin_bmi": 19.5,
 		"broad_muscle": 70,
 		"short_sd": -1.0,
-		"tall_sd": 1.0
+		"tall_sd": 1.0,
+		"child_age": 12
 	},
 	"height_words": [[-1.3, ["basso", "bassa"]], [-0.5, ["piuttosto basso", "piuttosto bassa"]], [0.5, ["di statura media", "di statura media"]], [1.3, ["alto", "alta"]], [99.0, ["molto alto", "molto alta"]]]
 }
