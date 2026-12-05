@@ -24,8 +24,14 @@ def spread(rows, n):
 		return []
 	if n > len(rows):
 		raise SystemExit('not enough straight rows: %d wanted, %d found' % (n, len(rows)))
-	idx = np.linspace(0, len(rows) - 1, n + 2)[1:-1].round().astype(int)
-	return [rows[i] for i in idx]
+	idx = list(dict.fromkeys(np.linspace(0, len(rows) - 1, n + 2)[1:-1].round().astype(int)))
+	# rounding can pick the same row twice: fill up with unused rows
+	for i in range(len(rows)):
+		if len(idx) >= n:
+			break
+		if i not in idx:
+			idx.append(i)
+	return [rows[i] for i in sorted(idx)]
 
 
 def main():
