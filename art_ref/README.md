@@ -14,6 +14,13 @@ Le viste di Google Maps e Street View usate per ottenerle restano un riferimento
 - `zona_c_campo.webp`: pezzo C, campo da calcio a est della strada nord-sud. Strada con marciapiede, campo con linee, porta, rete metallica, muretto in pietra, cancelletto sul marciapiede, fila di cipressi, sterrato sul bordo destro.
   Differenze: la fila di cipressi è schiacciata in una sola macchia. Le proporzioni del campo (circa 40 m di larghezza rispetto alle persone) sono plausibili per un campo di paese.
 
+## Body master (cartella `body_master/`)
+Corpo di riferimento per le corporature procedurali, generato con Gemini partendo da `spritecook/abitante_base_x6.png`.
+- `body_master_001_gemini.png`: uscita di Gemini, 1024x1024 su fondo verde, griglia di circa 13,5 px per pixel.
+- `body_master_001.png`: la stessa riportata a pixel reali con `tools/sprites/gemini_to_native.py`, 36x74, fondo trasparente. Sagoma identica a `abitante_base.png`; senza barba, con naso e bocca.
+- `body_master_001_confronto_x6.png`: abitante attuale e body master affiancati.
+- Difetto noto: naso e bocca un po' spostati a sinistra, da ritoccare a mano. Solo vista frontale.
+
 ## SpriteCook (cartella `spritecook/`)
 - `abitante_base.png` (fronte), `abitante_retro.png`, `abitante_destra.png`: abitante adulto di prova, 74-76 px, sfondo trasparente. 36 crediti in tutto (12 a immagine).
 - `abitante_sinistra.png`: la vista destra specchiata, senza costi.
