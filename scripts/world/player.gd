@@ -20,6 +20,7 @@ var sway := 0.0
 var slow := 1.0
 var _t := 0.0
 var _moving := false
+var _body := 0               # row of the body sheet (D-065)
 
 
 func _ready() -> void:
@@ -32,9 +33,11 @@ func _ready() -> void:
 	set_look(Color("#2b4c7e"), Color("#3a2a20"), Color("#f1c9a5"), false)
 
 
-## Colours of the body: clothes, hair, skin; beard on or off.
-func set_look(clothes: Color, hair: Color, skin: Color, beard: bool) -> void:
+## Colours of the body: clothes, hair, skin; beard on or off; which body
+## of the sheet (D-065).
+func set_look(clothes: Color, hair: Color, skin: Color, beard: bool, body: int = 0) -> void:
 	material = VillagerSprite.material(clothes, hair, skin, Color("#2b2f3a"), beard)
+	_body = body
 	queue_redraw()
 
 
@@ -65,4 +68,4 @@ func _physics_process(_delta: float) -> void:
 
 func _draw() -> void:
 	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_t, _moving)
-	VillagerSprite.draw(self, VillagerSprite.view_for(Vector2(facing), 0), Vector2.ZERO, 1.0, m.x, m.y)
+	VillagerSprite.draw(self, VillagerSprite.view_for(Vector2(facing), 0), Vector2.ZERO, 1.0, m.x, m.y, _body)

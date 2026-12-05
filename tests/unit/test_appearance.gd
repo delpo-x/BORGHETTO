@@ -138,3 +138,32 @@ func test_liked_traits_raise_attraction() -> void:
 	a["attraction"]["prefs"]["eyes"] = "blue"
 	assert_eq(at.attraction(a, b), 57, "occhi sbagliati tolgono")
 	assert_true(at.describe(a).contains("occhi azzurri"))
+
+
+## D-065: the body sprite follows BMI, muscle tone and height; minors get 0.
+func _body_case(bmi: float, height: float, strength: int) -> Dictionary:
+	var a: Dictionary = ap.generate({"gender": "M"}, [], _rng(3))
+	a["bmi_adult"] = bmi
+	a["adult_height_cm"] = height
+	return {"age": 25, "appearance": a, "physical": {"strength": strength, "endurance": strength}}
+
+
+func test_body_sprite_build() -> void:
+	assert_eq(ap.body_sprite(_body_case(24.0, 176.0, 50)), 0, "corporatura media")
+	assert_eq(ap.body_sprite(_body_case(32.0, 176.0, 50)), 3, "robusto")
+	assert_eq(ap.body_sprite(_body_case(18.0, 176.0, 50)), 6, "magro")
+	assert_eq(ap.body_sprite(_body_case(24.0, 176.0, 90)), 9, "spalle larghe")
+	assert_eq(ap.body_sprite(_body_case(32.0, 176.0, 90)), 3, "il peso conta prima dei muscoli")
+
+
+func test_body_sprite_height() -> void:
+	assert_eq(ap.body_sprite(_body_case(24.0, 165.0, 50)), 1, "basso")
+	assert_eq(ap.body_sprite(_body_case(24.0, 188.0, 50)), 2, "alto")
+	assert_eq(ap.body_sprite(_body_case(18.0, 188.0, 50)), 8, "magro e alto")
+
+
+func test_body_sprite_minors_and_missing() -> void:
+	var kid := _body_case(32.0, 188.0, 90)
+	kid["age"] = 10
+	assert_eq(ap.body_sprite(kid), 0)
+	assert_eq(ap.body_sprite({"age": 40}), 0)

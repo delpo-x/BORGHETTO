@@ -649,10 +649,23 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Ogni persona resta riconoscibile:** una maschera divide maglia, capelli, pelle, pantaloni e barba, e uno shader le ricolora. Maglia e pantaloni vengono dall'id, quindi sono sempre gli stessi per la stessa persona; pelle, capelli (anche grigi con l'età) e barba vengono dall'aspetto (D-033). Il giocatore prende pelle, capelli e barba dalla sua creazione (D-035) e ha la maglia blu.
   - **Misure:** un adulto è alto 24 px, circa una tessera e mezza; i bambini sotto i 12 anni sono al 70%. Sotto i piedi c'è un'ombra leggera.
   - **Movimento:** la vista segue la direzione di marcia. Non c'è un'animazione di camminata: mentre si cammina il corpo saltella e oscilla un poco, e con le animazioni ridotte resta fermo.
-  - La maschera si rigenera con `tools/sprites/build_villager_mask.py`.
+  - La maschera si rigenerava con `tools/sprites/build_villager_mask.py`, sostituito da `build_villager_sheet.py` con D-065.
 - **Prova:** test 288 su 288, avvio di prova OK. Fotogramma controllato a vicino, al 100% e al 200% del testo (`docs/game_sprites.png`).
 - **Cosa manca:**
   - c'è un solo corpo, maschile: donne e bambini hanno la stessa sagoma e lo stesso viso, cambiano solo i colori. Serve almeno un corpo femminile e uno da bambino;
   - le acconciature sono tutte uguali; i capelli lunghi non ci sono;
   - non c'è una vera animazione di camminata (il set di SpriteCook non entra nei crediti del piano gratuito);
   - il bordo tra pelle e capelli è ricavato in automatico e in qualche pixel sbaglia.
+
+## D-065 — Corporature e altezze negli sprite
+- **Data:** 2026-12-05 · **Stato:** in vigore (estende D-064)
+- **Contesto:** con D-064 tutti avevano lo stesso corpo: peso, muscoli e statura dell'aspetto (D-033) si leggevano solo nella scheda.
+- **Decisione:** 12 corpi in pixel art, quattro corporature per tre altezze, ognuno con le quattro viste. Le immagini nascono in `art_ref/body_master/` (vedi il README della cartella): un corpo base generato con Gemini dall'abitante di D-064, senza barba e con naso e bocca, e tre corporature ricavate da lui (robusto, magro, spalle larghe). La testa è la stessa pixel per pixel in tutti i corpi. Le altezze si fanno con `tools/sprites/body_height.py`: 6 righe dritte aggiunte o tolte tra busto e gambe, quindi 68, 74 e 80 px.
+  - **Foglio:** `tools/sprites/build_villager_sheet.py` monta `villager_sheet.png` e `villager_mask.png`: una riga per corpo, una colonna per vista, riquadri 80x88 con i piedi a 2 px dal fondo. La maschera ha le stesse zone di D-064; la barba si prende dalla vecchia maschera frontale (`art_ref/spritecook/beard_front.png`), perché la testa non è cambiata.
+  - **Scelta del corpo:** `Appearance.body_sprite()`, soglie in `appearance.json` (`body_sprite`). Indice di massa corporea da 29 in su: robusto; sotto 19,5: magro; altrimenti tono muscolare da 70: spalle larghe; altrimenti corporatura media. Statura: oltre una deviazione standard dalla media del proprio sesso è alto o basso. I minori hanno il corpo medio. Il giocatore usa lo stesso calcolo.
+  - **Misure:** il corpo medio resta alto 24 px nel mondo; basso e alto vengono circa 22 e 26.
+- **Prova:** test 291 su 291 (3 nuovi sulla scelta del corpo), avvio di prova OK. Fotogramma controllato in strada (`docs/game_bodies.png`). L'autotest fallisce sull'interazione con la fontanella, uguale anche senza queste modifiche.
+- **Cosa manca:**
+  - resta un corpo maschile per tutti: servono corpi femminili e da bambino;
+  - la barba si vede solo di fronte;
+  - di lato la corporatura a spalle larghe è un ritocco leggero del corpo medio.

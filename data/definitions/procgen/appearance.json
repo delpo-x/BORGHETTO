@@ -68,5 +68,13 @@
 		"weights": {"small": 30, "medium": 45, "large": 25},
 		"labels": {"small": "glutei piccoli", "medium": "glutei nella media", "large": "glutei pronunciati"}
 	},
+	"body_sprite": {
+		"_doc": "Which pixel-art body an adult is drawn with (D-065): build from BMI and muscle tone, height from the distance to the same-sex mean in standard deviations. Children use the average body.",
+		"heavy_bmi": 29.0,
+		"thin_bmi": 19.5,
+		"broad_muscle": 70,
+		"short_sd": -1.0,
+		"tall_sd": 1.0
+	},
 	"height_words": [[-1.3, ["basso", "bassa"]], [-0.5, ["piuttosto basso", "piuttosto bassa"]], [0.5, ["di statura media", "di statura media"]], [1.3, ["alto", "alta"]], [99.0, ["molto alto", "molto alta"]]]
 }

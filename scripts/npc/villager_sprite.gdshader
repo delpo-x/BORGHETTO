@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Recolours the shared villager sprite (D-064). The mask has the same layout
+// Recolours the villager bodies (D-064, D-065). The mask has the same layout
 // as the sheet: R = zone * 40 (1 shirt, 2 hair, 3 skin, 4 trousers, 5 keep,
 // 6 beard), G = light of the pixel relative to its zone * 128, so shading
 // survives the new colour.
@@ -27,7 +27,7 @@ void fragment() {
 	} else if (zone == 4) {
 		col = pants * light;
 	} else if (zone == 6) {
-		col = beard ? hair * light : skin * 0.9;
+		col = beard ? hair * light : skin * light;
 	}
 	COLOR = vec4(min(col, vec3(1.0)), COLOR.a);
 }

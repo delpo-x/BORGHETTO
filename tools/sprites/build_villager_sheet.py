@@ -1,0 +1,114 @@
+"""Builds assets/sprites/villager/villager_sheet.png and villager_mask.png from
+the body views in art_ref/body_master/altezze/ (D-065). Run from the project root.
+
+Sheet: one row per body (BODIES order, the index used by villager_sprite.gd),
+one column per view (front, back, right, left), frames FW x FH, feet 2 px
+above the frame bottom, figures centred.
+Mask, same layout: R = zone*40 (1 shirt, 2 hair, 3 skin, 4 trousers, 5 keep,
+6 beard), G = light of the pixel relative to the zone's median * 128, so the
+shader can recolour the zone and keep its shading.
+The beard zone comes from the old SpriteCook front mask (art_ref/spritecook/
+beard_front.png, made once from the D-064 mask): the head of every body is the
+master's, so the same pixels work for all of them, front view only.
+Also writes art_ref/body_master/recolor_preview.png."""
+import colorsys
+import numpy as np
+from PIL import Image
+
+SRC = 'art_ref/body_master/altezze/'
+BUILDS = ['body_master_001', 'body_002', 'body_003', 'body_004']   # average, heavy, thin, broad
+HEIGHTS = ['normale', 'basso', 'alto']
+BODIES = [(b, h) for b in BUILDS for h in HEIGHTS]   # index = build * 3 + height
+VIEWS = ['', '_retro', '_destra', '_sinistra']
+FW, FH, FEET_GAP = 80, 88, 2
+HEAD_ROWS = 32
+
+beard = np.asarray(Image.open('art_ref/spritecook/beard_front.png').convert('L')) > 0   # 36 x 74, front only
+
+
+def zone_of(r, g, b, y):
+	h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+	if v < 0.13:
+		return 5                                   # outline, pupils
+	if 0.52 <= h <= 0.72 and s > 0.15 and b > r + 15:
+		return 1                                   # blue sweater
+	warm = h <= 0.14 or h >= 0.95
+	if warm and v >= 0.5 and s <= 0.5:
+		return 3                                   # skin: face, ears, neck, hands
+	if y < HEAD_ROWS and warm and v > 0.15:
+		return 2                                   # hair
+	if 0.25 <= h <= 0.72 and v <= 0.36:
+		return 4                                   # dark trousers
+	return 5                                       # shoes, eye whites
+
+
+sheet = Image.new('RGBA', (FW * len(VIEWS), FH * len(BODIES)), (0, 0, 0, 0))
+zones = np.zeros((sheet.height, sheet.width), np.uint8)
+value = np.zeros((sheet.height, sheet.width), float)
+for row, (build, height) in enumerate(BODIES):
+	for col, view in enumerate(VIEWS):
+		im = Image.open('%s%s%s_%s.png' % (SRC, build, view, height)).convert('RGBA')
+		im = im.crop(im.getbbox())
+		ox = col * FW + (FW - im.width) // 2
+		oy = row * FH + FH - FEET_GAP - im.height
+		assert im.width <= FW and im.height <= FH - FEET_GAP, (build, view, height, im.size)
+		sheet.alpha_composite(im, (ox, oy))
+		a = np.asarray(im)
+		head_x = (im.width - beard.shape[1]) // 2
+		for y in range(im.height):
+			for x in range(im.width):
+				r, g, b, al = (int(c) for c in a[y, x])
+				if al < 128:
+					continue
+				z = zone_of(r, g, b, y)
+				if z == 3 and view == '' and y < HEAD_ROWS + 8:
+					bx = x - head_x
+					if 0 <= bx < beard.shape[1] and beard[y, bx]:
+						z = 6
+				zones[oy + y, ox + x] = z
+				value[oy + y, ox + x] = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[2]
+
+# light streaks inside the hair look like skin: back to hair. Then hair pixels
+# inside the face (shaded cheeks, jaw) become skin. Two passes each.
+for _ in range(2):
+	fixed = zones.copy()
+	for y, x in zip(*np.where(zones == 3)):
+		nb = zones[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
+		if (nb == 2).sum() >= 4 and (nb == 3).sum() <= 3:
+			fixed[y, x] = 2
+	zones = fixed
+for _ in range(2):
+	fixed = zones.copy()
+	for y, x in zip(*np.where(zones == 2)):
+		nb = zones[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
+		if (nb == 3).sum() + (nb == 6).sum() >= 4:
+			fixed[y, x] = 3
+	zones = fixed
+
+# light relative to each zone's median, so the uniform colour is the zone's middle tone
+mask = np.zeros((sheet.height, sheet.width, 4), np.uint8)
+mask[..., 3] = 255
+for z in range(1, 7):
+	sel = zones == z
+	if not sel.any():
+		continue
+	ref = 1.0 if z == 5 else float(np.median(value[sel if z != 6 else (zones == 3)]))
+	mask[sel, 0] = z * 40
+	mask[sel, 1] = np.clip(value[sel] / ref * 128, 0, 180).astype(np.uint8)
+	print('zone %d: %d px, ref %.2f' % (z, sel.sum(), ref))
+
+sheet.save('assets/sprites/villager/villager_sheet.png')
+Image.fromarray(mask, 'RGBA').save('assets/sprites/villager/villager_mask.png')
+
+# preview: original on top, recoloured below (red shirt, blond hair, tan skin, brown trousers, beard on)
+cols = {1: (140, 59, 59), 2: (201, 164, 92), 3: (168, 119, 79), 4: (70, 60, 50), 6: (201, 164, 92)}
+pv = np.asarray(sheet).copy()
+for z, c in cols.items():
+	sel = (zones == z) & (pv[..., 3] > 0)
+	f = mask[sel, 1:2] / 128.0
+	pv[sel, :3] = np.clip(np.array(c) * f, 0, 255).astype(np.uint8)
+out = Image.new('RGBA', (sheet.width * 2 + 8, sheet.height), (200, 195, 180, 255))
+out.alpha_composite(sheet, (0, 0))
+out.alpha_composite(Image.fromarray(pv, 'RGBA'), (sheet.width + 8, 0))
+out.resize((out.width * 3, out.height * 3), Image.NEAREST).save('art_ref/body_master/recolor_preview.png')
+print('sheet', sheet.size, 'bodies', len(BODIES))

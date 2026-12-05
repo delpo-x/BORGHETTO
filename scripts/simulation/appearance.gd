@@ -24,7 +24,7 @@ func load_text(text: String) -> bool:
 	if typeof(d) != TYPE_DICTIONARY or int(d.get("schema_version", -1)) != 1:
 		errors.append("aspetto: JSON non valido o schema_version non supportata")
 		return false
-	for k in ["adult_age", "skin", "hair", "eyes", "height", "bmi", "muscle", "beard", "chest", "hips", "height_words"]:
+	for k in ["adult_age", "skin", "hair", "eyes", "height", "bmi", "muscle", "beard", "chest", "hips", "height_words", "body_sprite"]:
 		if not d.has(k):
 			errors.append("aspetto: manca '%s'" % k)
 	if not errors.is_empty():
@@ -115,6 +115,30 @@ func hair_color(a: Dictionary, age: float) -> Color:
 
 func skin_color(a: Dictionary) -> Color:
 	return Color(str(cat["skin"]["colors"][a["skin"]]["draw"]))
+
+
+## Pixel-art body of `p` (D-065): build * 3 + height, as villager_sprite.gd
+## orders its sheet. Build 0 average, 1 heavy, 2 thin, 3 broad-shouldered;
+## height 0 average, 1 short, 2 tall. Minors and people without appearance
+## get 0.
+func body_sprite(p: Dictionary) -> int:
+	var a: Dictionary = p.get("appearance", {})
+	var age := float(p.get("age", 30))
+	if a.is_empty() or age < float(cat["adult_age"]):
+		return 0
+	var s: Dictionary = cat["body_sprite"]
+	var b := bmi(a, age)
+	var build := 0
+	if b >= float(s["heavy_bmi"]):
+		build = 1
+	elif b < float(s["thin_bmi"]):
+		build = 2
+	elif muscle_tone(p) >= int(s["broad_muscle"]):
+		build = 3
+	var hs: Dictionary = cat["height"][a["sex"]]
+	var z := (height_cm(a, age) - float(hs["mean"])) / float(hs["sd"])
+	var stature := 1 if z <= float(s["short_sd"]) else (2 if z >= float(s["tall_sd"]) else 0)
+	return build * 3 + stature
 
 
 ## Muscle tone 0-100 from current strength and endurance.
