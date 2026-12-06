@@ -1059,3 +1059,15 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Ogni coppia estrae le sue settimane di attesa: 8 × e^N(0; 0,9), tra 1 e 156. L'estrazione è fissa per mondo e coppia.
   - La mediana resta 8 settimane: metà delle coppie aspetta tra 4 e 15 settimane, una su dieci meno di 3, una su dieci più di 25.
 - **Prova:** test 360 su 360 (1 nuovo, su 400 coppie: mediana, coda corta, coda lunga, valore fisso per coppia).
+
+## D-095 — Figli voluti o capitati, anche senza vivere insieme
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** le nascite richiedevano che la coppia vivesse insieme. Il proprietario non vuole questo vincolo: un figlio si può scegliere, oppure può capitare.
+- **Decisione (`lifecycle.json`):**
+  - Basta una coppia, che viva insieme o no.
+  - Ogni anno di età della madre la coppia decide se vuole un figlio: sì con probabilità 70%, fissa per coppia ed età.
+  - Se lo vuole vale la probabilità per età di D-051. Se non lo vuole il figlio può arrivare per caso, con il 20% di quella probabilità.
+  - Il bambino vive con la madre.
+  - Restano senza figli, per ora, le coppie dello stesso sesso e chi è solo (niente adozioni).
+- **Prova:** test 361 su 361 (2 nuovi; quello sulle coppie non conviventi ora chiede il contrario).
+- **Cosa manca:** la scelta del giocatore di avere un figlio con il partner, quando le sue relazioni seguiranno le stesse regole; figli fuori dalla coppia (tradimenti).

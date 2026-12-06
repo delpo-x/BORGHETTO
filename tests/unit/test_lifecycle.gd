@@ -56,14 +56,14 @@ func test_status_changes() -> void:
 	assert_true(" ".join(out["news"]).contains("pensione"))
 
 
-func test_births_only_for_cohabiting_couples() -> void:
+func test_births_for_couples_living_apart_too() -> void:
 	var m := {"id": "m", "gender": "F", "age": 30, "partner": "f", "household": "h1"}
 	var f := {"id": "f", "gender": "M", "age": 32, "partner": "m", "household": "h1"}
 	var by := {"m": m, "f": f}
 	assert_true(lc.birth_chance(m, by) > 0.0)
 	assert_eq(lc.birth_chance(f, by), 0.0, "conta la madre")
 	f["household"] = "h2"
-	assert_eq(lc.birth_chance(m, by), 0.0, "non conviventi")
+	assert_true(lc.birth_chance(m, by) > 0.0, "anche senza vivere insieme (D-095)")
 	f["household"] = "h1"
 	m["age"] = 50
 	assert_eq(lc.birth_chance(m, by), 0.0, "fuori età")
@@ -141,3 +141,20 @@ func test_twenty_years_deaths_are_plausible() -> void:
 	for p: Dictionary in pop["people"]:
 		if p.get("deceased", false):
 			assert_true(int(p["age"]) >= 18)
+
+
+func test_wanted_or_by_chance() -> void:
+	var want := 0
+	var chances := {}
+	for age in range(25, 45):
+		var m := {"id": "m", "gender": "F", "age": age, "partner": "f", "household": "h1"}
+		var f := {"id": "f", "gender": "M", "age": 32, "partner": "m", "household": "h1"}
+		if lc.wants_child(m, f):
+			want += 1
+		chances[lc.birth_chance(m, {"m": m, "f": f})] = true
+	assert_true(want > 6 and want < 20, "a volte lo vogliono, a volte no")
+	var m2 := {"id": "x", "gender": "F", "age": 30, "partner": "y", "household": "h1"}
+	var f2 := {"id": "y", "gender": "M", "age": 30, "partner": "x", "household": "h1"}
+	var c: float = lc.birth_chance(m2, {"x": m2, "y": f2})
+	var full := 0.48
+	assert_true(is_equal_approx(c, full) or is_equal_approx(c, full * float(lc.data["accident_share"])), "voluto o per caso")

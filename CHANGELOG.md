@@ -26,6 +26,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 - Alcuni turisti della settimana camminano in paese come persone vere: si può parlarci, fare amicizia e chiedere il numero. Chi diventa vicino al giocatore resta nel salvataggio quando riparte, si può chiamare e a volte torna, soprattutto d'estate (D-091).
 - Gli abitanti adulti si mettono in coppia quando si piacciono e si stimano a vicenda, vanno a vivere insieme e si lasciano quando la simpatia crolla; il paese ne parla (D-092).
 - Chi è malato può chiamare il medico a casa: gli anziani sempre, gli altri a volte. Il medico gira per le case nella pausa pranzo e il malato resta a casa (D-093).
+- Le coppie possono avere figli anche senza vivere insieme: decidono se volerne uno, oppure capita (D-095).
 
 - I PNG ambiziosi con risparmi aprono attività dove il paese ne ha meno; il titolare ci lavora e porta a casa parte dell'utile (D-081).
 

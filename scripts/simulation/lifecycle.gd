@@ -83,7 +83,7 @@ func birth_chance(mother: Dictionary, by_id: Dictionary) -> float:
 	if mother.get("gender", "") != "F" or str(mother.get("partner", "")) == "" or mother.get("deceased", false):
 		return 0.0
 	var father: Dictionary = by_id.get(mother["partner"], {})
-	if father.is_empty() or father.get("gender", "") != "M" or father.get("household", "") != mother.get("household", "-"):
+	if father.is_empty() or father.get("gender", "") != "M" or father.get("deceased", false):
 		return 0.0
 	var age := int(mother["age"])
 	var pct := 0.0
@@ -95,7 +95,13 @@ func birth_chance(mother: Dictionary, by_id: Dictionary) -> float:
 		if (p.get("parents", []) as Array).has(mother["id"]) and (p.get("parents", []) as Array).has(father["id"]):
 			kids += 1
 	var f: Array = data["children_factor"]
-	return pct * float(f[mini(kids, f.size() - 1)])
+	var chosen := 1.0 if wants_child(mother, father) else float(data.get("accident_share", 1.0))
+	return pct * float(f[mini(kids, f.size() - 1)]) * chosen
+
+
+## D-095: does the couple want a child this year of the mother's age?
+func wants_child(mother: Dictionary, father: Dictionary) -> bool:
+	return absi(hash([mother["id"], father["id"], int(mother["age"]), "figlio"])) % 100 < int(data.get("want_pct", 100))
 
 
 ## One week. `gen` is the population generator (newborns, bodies).
