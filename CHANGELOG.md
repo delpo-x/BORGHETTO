@@ -10,6 +10,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Zoom regolabile con rotellina, tasti + e -, pizzico (D-069).
+
 - Acconciature femminili come strato sopra il corpo (D-068): codice, scelta per persona e strumenti pronti; si attivano quando ci sono le teste rasate.
 
 - Corpi da bambino (D-067): sotto i 12 anni bambini e bambine hanno un corpo loro, con testa e viso da bambino, nelle quattro viste; dai 12 ai 17 anni il corpo medio adulto. Corrette anche le punte dei capelli lunghi delle donne, che non cambiavano colore. Test: 292 su 292.

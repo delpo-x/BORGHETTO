@@ -55,6 +55,20 @@ func _run() -> void:
 	_world.try_interact()
 	_check(_world.get_hud().last_message.is_empty(), "nessuna interazione lontano dagli oggetti")
 
+	# Adjustable zoom (D-069): the wheel zooms in, limits hold.
+	var z0: float = _world.get("_camera").zoom.x
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	Input.parse_input_event(wheel)
+	await _frames(2)
+	_check(_world.get("_camera").zoom.x > z0, "la rotellina avvicina la telecamera")
+	_world.set_zoom(100.0)
+	_check(is_equal_approx(_world.get("_camera").zoom.x, Config.get_float("ui.camera_zoom_max", 8.0)), "zoom massimo rispettato")
+	_world.set_zoom(0.1)
+	_check(is_equal_approx(_world.get("_camera").zoom.x, Config.get_float("ui.camera_zoom_min", 2.0)), "zoom minimo rispettato")
+	_world.set_zoom(z0)
+
 	var ok := _failures.is_empty()
 	Log.info("Autotest", "%d controlli, %d falliti" % [_checks, _failures.size()])
 	for f in _failures:

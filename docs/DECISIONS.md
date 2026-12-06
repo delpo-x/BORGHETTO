@@ -702,3 +702,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Scelta:** Appearance.hairstyle(): donne e ragazze dai 12 anni, a pesi da ppearance.json; dai 60 anni pesi diversi (più chignon). Fissa per persona, calcolata dall'aspetto salvato: nessun cambio ai salvataggi. Uomini e bambini tengono i capelli del corpo.
 - **Prova:** test 293 su 293. Catena provata con una finta testa rasata: lo strato si allinea su corpi medi, bassi e alti nelle 4 viste; poi tolta, il foglio in gioco resta quello di D-067.
 - **Cosa manca:** le 3 teste rasate; chignon di spalle e di lato. Poi: stessa idea per uomini e per occhi, naso, bocca e mento.
+
+## D-069 — Zoom regolabile
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** con lo zoom fisso (3) le facce sono piccole; avvicinare sempre la telecamera farebbe vedere troppo poco paese.
+- **Decisione:** zoom regolabile durante il gioco: rotellina, tasti + e -, pizzico sul trackpad e a due dita sullo schermo. Limiti in config.json (ui.camera_zoom_min 2, ui.camera_zoom_max 8); il valore di partenza resta ui.camera_zoom. Con la mappa aperta lo zoom non cambia. Le facce in grande arriveranno nel ritratto del dialogo, fatto con gli strati della faccia.
+- **Prova:** test 293 su 293, autotest 54 su 54 (rotellina, limite massimo e minimo).
+- **Cosa manca:** lo zoom non viene salvato tra una partita e l'altra; il pizzico a due dita non è provato su un telefono vero.

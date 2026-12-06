@@ -7,6 +7,8 @@
 	"ui": {
 		"touch_controls": "auto",
 		"camera_zoom": 3,
+		"camera_zoom_min": 2,
+		"camera_zoom_max": 8,
 		"text_scale": 1.0,
 		"reduce_motion": false
 	},

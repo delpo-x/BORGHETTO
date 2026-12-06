@@ -468,6 +468,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.map_panel.hide_map()
 		get_viewport().set_input_as_handled()
 		return
+	if not _hud.map_panel.visible and _zoom_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("map"):
 		toggle_map()
 		get_viewport().set_input_as_handled()
@@ -549,6 +552,53 @@ func _transition(zone_id: String, spawn_name: String) -> void:
 	await _hud.fade(0.0, FADE_SECONDS)
 	_player.input_enabled = true
 	_transitioning = false
+
+
+## Adjustable zoom (D-069): mouse wheel, + and - keys, trackpad pinch and
+## two-finger pinch on touch screens, within ui.camera_zoom_min/max.
+const ZOOM_STEP := 1.15
+var _touches := {}
+var _pinch := 0.0
+
+
+static func clamp_zoom(z: float, lo: float, hi: float) -> float:
+	return clampf(snappedf(z, 0.01), lo, hi)
+
+
+func set_zoom(z: float) -> void:
+	z = clamp_zoom(z, Config.get_float("ui.camera_zoom_min", 2.0), Config.get_float("ui.camera_zoom_max", 8.0))
+	_camera.zoom = Vector2.ONE * z
+	_update_camera(true)
+
+
+func _zoom_input(event: InputEvent) -> bool:
+	var z := _camera.zoom.x
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		set_zoom(z * (ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP))
+		return true
+	if event is InputEventMagnifyGesture:
+		set_zoom(z * event.factor)
+		return true
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_PLUS, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]:
+		set_zoom(z * (1.0 / ZOOM_STEP if event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT] else ZOOM_STEP))
+		return true
+	# two fingers: the change in their distance scales the zoom
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		_pinch = 0.0
+	elif event is InputEventScreenDrag and _touches.has(event.index):
+		_touches[event.index] = event.position
+		if _touches.size() == 2:
+			var p: Array = _touches.values()
+			var d := (p[0] as Vector2).distance_to(p[1])
+			if _pinch > 0.0 and d > 0.0:
+				set_zoom(z * d / _pinch)
+			_pinch = d
+			return true
+	return false
 
 
 ## Camera follows the player but never shows outside the zone; zones
