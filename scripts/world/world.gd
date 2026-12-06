@@ -35,6 +35,7 @@ const Phone := preload("res://scripts/social/phone.gd")
 const Shop := preload("res://scripts/economy/shop.gd")
 const Market := preload("res://scripts/economy/market.gd")
 const Labour := preload("res://scripts/economy/labour.gd")
+const Hiring := preload("res://scripts/economy/hiring.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -105,6 +106,8 @@ var _shop := Shop.new()
 var _market := Market.new()
 var market: Dictionary = {}  # prices by supply and demand (D-075)
 var _labour := Labour.new()
+var _hiring := Hiring.new()
+var vacancies: Dictionary = {}  # open job slots after the last week (D-077)
 var wages: Dictionary = {}  # weekly wages by segment, from the labour market (D-076)
 var shop_stock: Dictionary = {}  # {shop: {item: qty}} (D-074)
 var goods: Dictionary = {}  # the player's goods {item: qty} (D-074)
@@ -221,6 +224,9 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _hiring.load_default():
+		for e in _hiring.errors:
+			Log.error("World", e)
 	if not _labour.load_default():
 		for e in _labour.errors:
 			Log.error("World", e)
@@ -1059,6 +1065,30 @@ func _labour_week() -> void:
 	Log.info("World", "lavoro: impiegati %s, operai %s" % [Purse.money(int(wages.get("office", 0))), Purse.money(int(wages.get("heavy", 0)))])
 
 
+## Employers fill vacancies with the unemployed and let people go when they
+## cannot pay (D-077).
+func _hiring_week() -> void:
+	if _hiring.data.is_empty() or _vmoney.data.is_empty():
+		return
+	var jobs := {}
+	for j: Dictionary in _gen.jobs_cat["jobs"]:
+		jobs[j["id"]] = j
+	var r := _hiring.week(living(), jobs, economy, _vmoney, int(_gen.pop_cat["adult_age"]), int(population.get("seed", 0)), clock.day())
+	for pair: Array in r["hired"]:
+		var p: Dictionary = people_by_id[pair[0]]
+		p["job"] = pair[1]
+		p["status"] = "worker"
+		p["hired_day"] = clock.day()
+	for id: String in r["let_go"]:
+		var p: Dictionary = people_by_id[id]
+		p["job"] = ""
+		p["status"] = "unemployed"
+		p.erase("hired_day")
+	vacancies = r["vacant"]
+	Log.info("World", "lavoro: %d assunti, %d lasciati a casa, %d posti vacanti" % [(r["hired"] as Array).size(), (r["let_go"] as Array).size(),
+		vacancies.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
+
+
 ## What the player's offer pays a week now (D-076).
 func _offer_pay(o: Dictionary) -> int:
 	if _vmoney.data.is_empty():
@@ -1509,6 +1539,7 @@ func live_week() -> Dictionary:
 	if not economy.is_empty() and not _vmoney.data.is_empty():
 		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
 		_labour_week()
+		_hiring_week()
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
 			_market.food_index(market) if not _market.data.is_empty() else 1.0)
 		economy = m["state"]

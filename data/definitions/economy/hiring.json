@@ -1,0 +1,8 @@
+{
+	"schema_version": 1,
+	"_doc": "Vacancies, hiring and layoffs (D-077), the employers' side of the labour market (D-076). Each game week, after wages move and before the town is paid: a vacancy is a job slot (jobs.json) with fewer living holders. An open job (a physical class, not a closed profession of wage_by_job) is filled by an unemployed adult of the right age and gender, if the payer can afford it: its balance must cover reserve_weeks of its whole payroll with the new wage (that is the demand curve: dearer labour, fewer hires). At most max_hires a week in town. Closed professions stay vacant until someone from outside comes (not yet). A payer that cannot cover cut_weeks of its payroll lets go its most recent hire (or, with none, its last worker), at most one per payer a week; 'fuori' and 'parrocchia' never do. Choice among candidates: younger working age and a fixed draw per world, person and week.",
+	"reserve_weeks": 8,
+	"cut_weeks": 1,
+	"max_hires": 3,
+	"never_cut": ["fuori", "parrocchia"]
+}

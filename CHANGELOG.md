@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- I datori di lavoro assumono disoccupati sui posti rimasti liberi se possono permetterselo, e lasciano a casa qualcuno quando non riescono a pagare (D-077).
+
 - Stipendi del paese e del giocatore dal mercato del lavoro: salgono se mancano lavoratori o la vita rincara, scendono con la disoccupazione (D-076).
 
 - Prezzi di mercato da domanda e offerta (forbice di Marshall) per alimentari, bar e droghe; la spesa delle famiglie segue i prezzi (D-075).

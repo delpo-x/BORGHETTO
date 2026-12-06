@@ -783,3 +783,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Le paghe del giocatore seguono la classe del lavoro (nuovo campo `class` nelle offerte): la bacheca mostra la paga del momento.
 - **Prova:** test 324 su 324 (4 nuovi); con il paese del seed 42, dopo 8 settimane gli stipendi aperti scendono del 4-8% (ci sono disoccupati), le professioni restano vicine al riferimento. Autotest 54 su 54.
 - **Cosa manca:** posti vacanti e assunzioni (oggi i posti sono quelli del catalogo); affitti; pensioni e bollette ancora fisse.
+
+## D-077 — Posti vacanti, assunzioni e licenziamenti
+- **Data:** 2026-12-06 · **Stato:** in vigore. È il lato dei datori di lavoro del mercato del lavoro (D-076).
+- **Decisione** (`scripts/economy/hiring.gd`, `data/definitions/economy/hiring.json`): ogni settimana, dopo il movimento degli stipendi e prima delle paghe:
+  - **Posti vacanti:** posti del catalogo dei mestieri con meno titolari vivi (morti, pensioni, licenziamenti).
+  - **Assunzioni:** un posto aperto a tutti si riempie con un disoccupato adulto dell'età e del genere giusti, solo se chi paga ha in cassa 8 settimane di tutte le paghe compreso il nuovo stipendio. È la curva di domanda: più il lavoro costa, meno si assume. Al massimo 3 assunzioni a settimana in paese; si preferiscono i più giovani, con un'estrazione fissa per mondo, persona e settimana. Le professioni chiuse restano vacanti finché non arriva qualcuno da fuori (non ancora).
+  - **Licenziamenti:** chi non ha in cassa le paghe della settimana lascia a casa l'ultimo assunto, uno per datore a settimana, e quella settimana non assume. Stato e diocesi ("fuori", "parrocchia") non licenziano.
+  - La persona assunta prende lavoro e orari del posto; chi è lasciato a casa torna disoccupato e conta nell'offerta di lavoro.
+- **Prova:** test 327 su 327 (3 nuovi); 20 settimane sul paese del seed 42: nessun licenziamento a valanga (i posti iniziali sono tutti coperti). Autotest 54 su 54.
+- **Cosa manca:** il giocatore che si candida ai posti vacanti; nuovi arrivi da fuori per le professioni; aperture e chiusure di attività.
