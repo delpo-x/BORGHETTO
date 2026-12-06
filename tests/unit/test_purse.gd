@@ -19,7 +19,7 @@ func test_start_and_pay() -> void:
 	var st: Dictionary = m.start(1)
 	assert_eq(Purse.balance(st, "player"), 30000)
 	assert_eq(st["ledger"][0]["reason"], "dotazione")
-	var r: Dictionary = m.pay(st, "player", "bld_bar_campanile", m.price("beer"), "birra", 1, 600)
+	var r: Dictionary = m.pay(st, "player", "bld_bar_campanile", 500, "birra", 1, 600)
 	assert_true(r["ok"])
 	assert_eq(Purse.balance(r["state"], "player"), 29500)
 	assert_eq(Purse.balance(r["state"], "bld_bar_campanile"), 500)
@@ -53,5 +53,7 @@ func test_every_bar_item_has_a_price() -> void:
 	var Substances := load("res://scripts/social/substances.gd")
 	var s: RefCounted = Substances.new()
 	s.load_default()
+	var mk: RefCounted = load("res://scripts/economy/market.gd").new()
+	mk.load_default()
 	for it: Dictionary in s.data["items"]:
-		assert_true(m.price(it["id"]) > 0, "manca il prezzo di " + it["id"])
+		assert_true(mk.price(mk.start(), it["id"]) > 0, "manca il prezzo di mercato di " + it["id"])

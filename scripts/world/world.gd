@@ -33,6 +33,7 @@ const Crimes := preload("res://scripts/social/crimes.gd")
 const Gossip := preload("res://scripts/social/gossip.gd")
 const Phone := preload("res://scripts/social/phone.gd")
 const Shop := preload("res://scripts/economy/shop.gd")
+const Market := preload("res://scripts/economy/market.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -100,6 +101,8 @@ var crimes: Array = []  # town crime log (D-048)
 var _gossip := Gossip.new()
 var _phone := Phone.new()
 var _shop := Shop.new()
+var _market := Market.new()
+var market: Dictionary = {}  # prices by supply and demand (D-075)
 var shop_stock: Dictionary = {}  # {shop: {item: qty}} (D-074)
 var goods: Dictionary = {}  # the player's goods {item: qty} (D-074)
 var _gifted: Dictionary = {}  # "npc|day" -> true: one gift per villager and day
@@ -215,6 +218,9 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _market.load_default():
+		for e in _market.errors:
+			Log.error("World", e)
 	if not _shop.load_default():
 		for e in _shop.errors:
 			Log.error("World", e)
@@ -687,6 +693,7 @@ func _generate_population() -> void:
 		gossip = Gossip.from_saved(saved.get("gossip", {}))
 		phone_log = Phone.from_saved(saved.get("phone_log", []))
 		shop_stock = Shop.from_saved(saved.get("shop_stock", {}))
+		market = Market.from_saved(saved.get("market", {}))
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
@@ -705,6 +712,7 @@ func _generate_population() -> void:
 		Calendar.span = Calendar.clean_span(Config.get_int("time.days_per_played_day", 7))
 	if economy.is_empty() and not _purse.data.is_empty():
 		economy = _purse.start(clock.day())
+	_quote()
 	if not economy.is_empty() and not _work.data.is_empty():
 		for o: Dictionary in _work.data["offers"]:
 			economy = Purse.endow(economy, o["workplace"], int(_work.data["employer_capital"]), clock.day())
@@ -735,7 +743,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods},
 		"households": population["households"]})
 	if not ok:
@@ -1020,6 +1028,25 @@ func _number_asked(npc_id: String, p: Dictionary) -> void:
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _phone.text(key, seed + clock.day(), npc_id), false)
 
 
+## Market prices, every good present (D-075).
+func _prices() -> Dictionary:
+	if _market.data.is_empty():
+		return market
+	if market.size() < (_market.data["goods"] as Dictionary).size():
+		market = _market.complete(market)
+	return market
+
+
+## The prices the purse quotes (bar, drugs, coffee) follow the market.
+func _quote() -> void:
+	if _market.data.is_empty():
+		return
+	var q := {}
+	for g: String in _market.data["goods"]:
+		q[g] = _market.price(_prices(), g)
+	_purse.quotes = q
+
+
 ## The shop counter (D-074): someone must be serving.
 func open_shop(shop: String) -> void:
 	_message_cell = player_cell()
@@ -1028,7 +1055,7 @@ func open_shop(shop: String) -> void:
 		return
 	shop_stock = _shop.setup(shop_stock)
 	_shop_open = shop
-	_ask("shop", _shop.text("shop_title"), _shop.text("shop_text"), _shop.menu(shop_stock, shop, int(player.get("age", 18)) >= 18))
+	_ask("shop", _shop.text("shop_title"), _shop.text("shop_text"), _shop.menu(shop_stock, shop, int(player.get("age", 18)) >= 18, _market, _prices()))
 
 
 func _goods_menu() -> Array:
@@ -1044,9 +1071,12 @@ func _goods_menu() -> Array:
 
 func _buy(id: String) -> void:
 	var it := _shop.item(id)
-	var r := _shop.buy(_purse, shop_stock, goods, economy, _shop_open, id, clock.day(), clock.minute_of_day())
+	var r := _shop.buy(_purse, shop_stock, goods, economy, _shop_open, id, clock.day(), clock.minute_of_day(), _market, _prices())
+	market = r["prices"]
 	if r["why"] == "money":
-		_charge(_shop_open, int(it["price"]), "")  # shows the wallet message
+		_message_cell = player_cell()
+		_hud.show_message("Portafoglio", "Non hai abbastanza soldi: servono %s, hai %s." % [Purse.money(_market.price(market, id, int(shop_stock[_shop_open][id]))),
+			Purse.money(Purse.balance(economy, Purse.PLAYER))])
 		return
 	if not r["ok"]:
 		_hud.show_message(_shop.text("shop_title"), _shop.text("sold_out").format({"item": it.get("label", id)}))
@@ -1055,7 +1085,7 @@ func _buy(id: String) -> void:
 	goods = r["goods"]
 	economy = r["economy"]
 	Log.info("World", "spesa: %s" % id)
-	_hud.show_message(_shop.text("shop_title"), _shop.text("bought").format({"item": it["label"]}))
+	_hud.show_message(_shop.text("shop_title"), _shop.text("bought").format({"item": "%s, %s" % [it["label"], Purse.money(int(r["cents"]))]}))
 
 
 ## The player gives `id` to the villager in the dialogue (D-074).
@@ -1109,6 +1139,7 @@ func _on_choice(id: String) -> void:
 	if mode == "bar":
 		if not _charge("bld_bar_campanile", _purse.price(id), "bar: " + id):
 			return
+		market = Market.note(_prices(), id)
 		if it["kind"] == "alcohol":
 			_consume(id)
 		else:
@@ -1248,6 +1279,8 @@ func _good_deed(kind: String, p: Dictionary, rel: Dictionary) -> String:
 		return _deeds.text(v, tone)
 	if kind == "treat" and cost > 0 and not _charge("bld_bar_campanile", cost * 2, "due caffè"):
 		return _deeds.text("no_money", tone)
+	if kind == "treat":
+		market = Market.note(Market.note(_prices(), "coffee"), "coffee")
 	relations[p["id"]] = _deeds.accepted(rel, kind, clock.day())
 	_player_deed(str(_deeds.data["kinds"][kind]["deed"]))
 	return _deeds.text(kind + "_yes", tone)
@@ -1398,6 +1431,7 @@ func _offer_answer(p: Dictionary, rel: Dictionary) -> String:
 		if not economy.is_empty() and Purse.balance(economy, Purse.PLAYER) < cost:
 			return "Costa %s, e tu non li hai." % Purse.money(cost)
 		_charge(p["id"], cost, "da " + p["id"])
+		market = Market.note(_prices(), h["drug"])
 		use_state = _subst.buy(use_state, h["drug"])
 		return "%s (%s)" % [_texts()["offer_yes"], _subst.items[h["drug"]]["label"]]
 	return _texts()["offer_no"]
@@ -1435,14 +1469,21 @@ func live_week() -> Dictionary:
 		reputation = _rep.fade(reputation, _span_passed / 7.0)
 	if not economy.is_empty() and not _vmoney.data.is_empty():
 		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
-		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0)
+		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
+			_market.food_index(market) if not _market.data.is_empty() else 1.0)
 		economy = m["state"]
 		if not _shop.data.is_empty():
-			var rs := _shop.restock(_purse, shop_stock, economy, clock.day())
+			var rs := _shop.restock(_purse, shop_stock, economy, clock.day(), _market, _prices())
 			shop_stock = rs["stock"]
 			economy = rs["economy"]
+			market = rs["prices"]
 			Log.info("World", "consegna ai negozi: %d articoli" % int(rs["bought"]))
 		var rep: Dictionary = m["report"]
+		if not _market.data.is_empty():
+			var adults := living().filter(func(x: Dictionary) -> bool: return int(x.get("age", 0)) >= 18).size()
+			market = _market.week(_prices(), adults, int(population.get("seed", 0)), clock.day())
+			_quote()
+			Log.info("World", "mercato: pane %s, indice spesa %.2f" % [Purse.money(_market.price(market, "bread")), _market.food_index(market)])
 		Log.info("World", "soldi del paese: %d stipendi, %d non pagati, %d pensioni, %d famiglie in difficoltà" % [
 			rep["wages"], rep["unpaid_wages"], rep["pensions"], (rep["short"] as Array).size()])
 	return out

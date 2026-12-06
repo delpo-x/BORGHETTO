@@ -23,7 +23,7 @@ func load_text(text: String) -> bool:
 	if typeof(d) != TYPE_DICTIONARY or int(d.get("schema_version", -1)) != 1:
 		errors.append("economia: JSON non valido o schema_version non supportata")
 		return false
-	for k in ["player_start", "prices", "fines", "ledger_keep"]:
+	for k in ["player_start", "fines", "ledger_keep"]:
 		if not d.has(k):
 			errors.append("economia: manca '%s'" % k)
 	if not errors.is_empty():
@@ -70,8 +70,13 @@ func pay(state: Dictionary, from: String, to: String, cents: int, reason: String
 	return {"ok": true, "state": out, "reason": ""}
 
 
+## Current price of `item`: the caller keeps it up to date from the market
+## (D-075, quotes: {item: cents}); 0 when unknown.
+var quotes: Dictionary = {}
+
+
 func price(item: String) -> int:
-	return int(data["prices"].get(item, 0))
+	return int(quotes.get(item, 0))
 
 
 func fine(kind: String) -> int:

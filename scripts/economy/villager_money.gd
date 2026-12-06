@@ -66,7 +66,7 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 ## The weekly settlement. Returns {state, report}; report counts wages paid
 ## and unpaid, households that could not cover food or bills, total moved.
 ## `factor`: the span in weeks (D-062); every amount is scaled by it.
-func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0) -> Dictionary:
+func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0, food_index: float = 1.0) -> Dictionary:
 	var k := factor
 	var st := state.duplicate(true)
 	var acc: Dictionary = st["accounts"]
@@ -129,6 +129,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 		var food := 0
 		for p: Dictionary in by_hh[hh]:
 			food += int(data["food_adult"]) if int(p.get("age", 0)) >= 18 else int(data["food_minor"])
+		food = int(food * food_index)  # market prices of the basket (D-075)
 		var short := false
 		for bill: Array in [[data["food_to"], int(food * k)], [OUT, int(float(data["bills"]) * k)], ["comune", int(float(data["local_tax"]) * k)],
 				["parrocchia", int(float(data["church_offering"]) * k)]]:

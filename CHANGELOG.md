@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Prezzi di mercato da domanda e offerta (forbice di Marshall) per alimentari, bar e droghe; la spesa delle famiglie segue i prezzi (D-075).
+
 - Alimentari: si compra alla cassa, le scorte finiscono e tornano con la consegna settimanale; le cose comprate stanno in tasca, si mangiano o si regalano ai PNG (D-074).
 
 - Telefono: si chiede il numero ai PNG, si chiamano dalla rubrica e il dialogo si apre a distanza; registro delle chiamate (D-073).

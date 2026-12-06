@@ -761,3 +761,15 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Inventario:** le cose comprate stanno in Tasca; scegliendole si mangiano. Nel dialogo l'argomento "Regala qualcosa" le dà al PNG: simpatia in più (doppia per cioccolato e fiori a chi è molto empatico, per il vino a chi è molto estroverso), un ricordo, un regalo al giorno per persona; niente vino ai minori.
 - **Prova:** test 314 su 314 (5 nuovi: vendita atomica, rifiuti senza effetti, consegna pagata e limitata dai soldi, regali), autotest 54 su 54.
 - **Cosa manca:** altri negozi; i PNG che comprano dalle scorte (oggi la loro spesa è un forfait); fame del giocatore; prova dal vivo.
+
+## D-075 — Prezzi dalla forbice di Marshall
+- **Data:** 2026-12-06 · **Stato:** in vigore, su indicazione del committente ("tutto deve essere basato sul sistema della forbice di Marshall, non prezzi fissi"). Supera i prezzi fissi di D-055 e D-074.
+- **Decisione** (`scripts/economy/market.gd`, `data/definitions/economy/market.json`): ogni bene ha una curva di domanda Qd = D·(P/A)^−ed e una di offerta Qs = S·(P/A)^es; il prezzo d'equilibrio è dove si tagliano, P* = A·(D/S)^(1/(ed+es)). A è solo il punto d'incontro quando domanda e offerta valgono 1, non un prezzo.
+  - **Domanda:** adulti vivi del paese rispetto a 90, più quello che il giocatore ha comprato o ha cercato trovando finito, in proporzione alla scorta normale.
+  - **Offerta:** quanto è pieno lo scaffale dopo la consegna (un negozio che non riesce a pagare il grossista ne ha meno) per uno shock stagionale fisso per mondo, bene e settimana (la frutta e i fiori oscillano di più, le sigarette quasi niente).
+  - **Ogni settimana** il prezzo fa metà strada verso P*, tra 0,4 e 3 volte A. **Durante la settimana** sale man mano che lo scaffale si svuota.
+  - Le elasticità sono per bene: pane e sigarette rigidi, fiori e cioccolato elastici, droghe con offerta scarsa e instabile.
+  - Valgono per alimentari, bar, caffè offerto e droghe. Il grossista è pagato metà del prezzo corrente. Pane, formaggio e frutta fanno l'indice della spesa: la spesa settimanale delle famiglie (D-057) si moltiplica per quell'indice.
+  - Restano fisse solo le multe, che sono di legge.
+- **Prova:** test 320 su 320 (6 nuovi sul mercato), autotest 54 su 54.
+- **Cosa manca:** stipendi e affitti dal mercato del lavoro e delle case; i PNG che comprano dalle scorte (oggi la loro domanda viene dal numero di adulti); taratura delle elasticità sul campo.
