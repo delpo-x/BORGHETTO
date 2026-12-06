@@ -165,3 +165,27 @@ static func from_saved(d: Variant) -> Dictionary:
 		elif typeof(d[k]) in [TYPE_INT, TYPE_FLOAT]:
 			out[k] = int(d[k])
 	return out
+
+
+## D-085: villagers take their week's share from the shelves. alive: living
+## people. Returns {stock, prices, sold, unmet}; no money moves (households
+## already pay through their weekly food and shopping).
+func town_buy(stock: Dictionary, alive: int, market: RefCounted, prices: Dictionary, seed: int, week: int) -> Dictionary:
+	var s := setup(stock)
+	var pr := prices
+	var sold := 0
+	var unmet := 0
+	for shop: String in data["shops"]:
+		var items: Dictionary = data["shops"][shop]["items"]
+		for i: String in items:
+			var rate := float(items[i].get("town_per_100", 0))
+			if rate <= 0.0:
+				continue
+			var want := int(round(float(alive) * rate / 100.0 * (1.0 + market.shock(seed, "town_" + i, week, float(data.get("town_shock", 0.0))))))
+			var take := mini(want, int(s[shop].get(i, 0)))
+			s[shop][i] = int(s[shop].get(i, 0)) - take
+			sold += take
+			for n in want - take:
+				pr = market.note(pr, i, true)
+				unmet += 1
+	return {"stock": s, "prices": pr, "sold": sold, "unmet": unmet}

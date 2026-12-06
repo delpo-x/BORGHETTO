@@ -75,3 +75,15 @@ func test_goods_and_gifts() -> void:
 	var warm := {"traits": {"empathy": 90}}
 	var cold := {"traits": {"empathy": 20}}
 	assert_eq(shop.gift_warmth("flowers", warm), 2 * shop.gift_warmth("flowers", cold))
+
+
+func test_town_buys_from_shelves() -> void:
+	var stock: Dictionary = shop.setup({})
+	var r: Dictionary = shop.town_buy(stock, 100, mk, pr, 1, 7)
+	var left: Dictionary = r["stock"]["bld_alimentari"]
+	assert_true(int(left["bread"]) < 12 and int(left["bread"]) >= 0, "il paese prende il pane")
+	assert_eq(int(stock["bld_alimentari"]["bread"]), 12, "lo stato di partenza non cambia")
+	assert_eq(int(r["unmet"]), 0)
+	var big: Dictionary = shop.town_buy(stock, 1000, mk, pr, 1, 7)
+	assert_eq(int(big["stock"]["bld_alimentari"]["bread"]), 0, "mai sotto zero")
+	assert_true(int(big["unmet"]) > 0, "chi non trova conta come domanda")

@@ -895,3 +895,16 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 343 su 343, autotest OK.
   - Simulazione di un anno con la crisi di D-083: la cassa della banca scende da 60.000 a circa 44.000 € con 5 prestiti aperti. Il tasso sale all'8,4% e un appartamento vale circa 46.000 €. La famiglia sfrattata, senza stipendi, resta in parrocchia.
 - **Cosa manca:** case comprate dai PNG; personale della banca pagato dalla banca; un appartamento comprato resta vuoto finché nessuno torna in affitto.
+
+## D-085 — Gli abitanti comprano dagli scaffali
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** le famiglie pagavano la spesa all'alimentari, ma gli scaffali li svuotava solo il giocatore.
+- **Decisione:**
+  - Subito dopo la consegna settimanale, il paese prende da ogni articolo `town_per_100` pezzi ogni 100 abitanti vivi. La quantità varia del ±25% per mondo, articolo e settimana, ma il paese non prende mai più di quello che c'è sullo scaffale.
+  - Quello che non trovano conta come domanda insoddisfatta per il mercato, e il prezzo sale.
+  - Qui non si muovono soldi: le famiglie pagano già con la spesa settimanale.
+  - Il giocatore trova quello che resta, con il rincaro per scarsità di D-075.
+- **Prova:**
+  - Test 344 su 344, autotest OK.
+  - Con le prime quote (pane 6 ogni 100 abitanti) gli scaffali restavano quasi vuoti per tutto l'anno. Le quote di ora lasciano circa metà scaffale.
+- **Problema trovato, non risolto qui:** nella simulazione la cassa dell'alimentari cresce di circa 5.000 € a settimana (da 14.700 a 271.000 € in un anno). La spesa delle famiglie entra e non esce abbastanza. Va riequilibrata, per esempio facendo pagare all'ingrosso i pezzi venduti al paese, oppure con il titolare che preleva gli utili.

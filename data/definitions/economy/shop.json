@@ -1,17 +1,51 @@
 {
 	"schema_version": 1,
-	"_doc": "Shops and the player's goods, v1 (D-074, Phase 4). Each shop has a shelf of `stock` units per item; prices come from the market (D-075); selling needs someone of `clerk` job at the counter, stock and the player's money; the money goes to the shop's account, the item to the player's goods. Never negative stock, never items from nothing. Once a game week, at waking, each shop restocks up to `stock`, paying `fuori` the market's wholesale price per unit from its own account; what it cannot pay stays empty. Goods: eaten from the pocket, or given to a villager in the dialogue (gift_warmth, once per villager and day; a 'likes' trait over likes_from doubles it).",
+	"_doc": "Shops and the player's goods, v1 (D-074, Phase 4). Each shop has a shelf of `stock` units per item; prices come from the market (D-075); selling needs someone of `clerk` job at the counter, stock and the player's money; the money goes to the shop's account, the item to the player's goods. Never negative stock, never items from nothing. Once a game week, at waking, each shop restocks up to `stock`, paying `fuori` the market's wholesale price per unit from its own account; what it cannot pay stays empty. Goods: eaten from the pocket, or given to a villager in the dialogue (gift_warmth, once per villager and day; a 'likes' trait over likes_from doubles it). Villagers buy from the shelf too (D-085): right after the delivery, each item loses town_per_100 units per 100 living people (times 1 +/- town_shock, fixed per world, item and week), never more than is there; what they could not find counts as unmet demand for the market. They pay with the weekly food and shopping money of their households (villager_money), so no money moves here: the shelf the player finds is what the town left, and its price rises as it empties.",
 	"likes_from": 65,
 	"shops": {
 		"bld_alimentari": {
 			"clerk": "supermarket_manager",
 			"items": {
-				"bread": {"label": "Pane", "stock": 12, "gift_warmth": 3},
-				"cheese": {"label": "Formaggio", "stock": 6, "gift_warmth": 5},
-				"fruit": {"label": "Frutta", "stock": 10, "gift_warmth": 4},
-				"chocolate": {"label": "Cioccolato", "stock": 8, "gift_warmth": 6, "likes": "empathy"},
-				"wine_bottle": {"label": "Bottiglia di vino", "stock": 4, "gift_warmth": 8, "likes": "extraversion", "adults_only": true},
-				"flowers": {"label": "Fiori", "stock": 3, "gift_warmth": 7, "likes": "empathy"}
+				"bread": {
+					"label": "Pane",
+					"stock": 12,
+					"gift_warmth": 3,
+					"town_per_100": 4
+				},
+				"cheese": {
+					"label": "Formaggio",
+					"stock": 6,
+					"gift_warmth": 5,
+					"town_per_100": 2
+				},
+				"fruit": {
+					"label": "Frutta",
+					"stock": 10,
+					"gift_warmth": 4,
+					"town_per_100": 3
+				},
+				"chocolate": {
+					"label": "Cioccolato",
+					"stock": 8,
+					"gift_warmth": 6,
+					"likes": "empathy",
+					"town_per_100": 2
+				},
+				"wine_bottle": {
+					"label": "Bottiglia di vino",
+					"stock": 4,
+					"gift_warmth": 8,
+					"likes": "extraversion",
+					"adults_only": true,
+					"town_per_100": 1
+				},
+				"flowers": {
+					"label": "Fiori",
+					"stock": 3,
+					"gift_warmth": 7,
+					"likes": "empathy",
+					"town_per_100": 1
+				}
 			}
 		}
 	},
@@ -25,8 +59,16 @@
 		"gift_topic": "Regala qualcosa",
 		"gift_title": "Cosa regali?",
 		"gift_none": "Non hai niente da regalare.",
-		"gift_ok": ["Per me? Grazie, che pensiero gentile.", "Oh, grazie! Non dovevi."],
-		"gift_again": ["Me ne hai già fatto uno oggi, grazie."],
-		"gift_minor": ["Questo non posso prenderlo, sono troppo giovane."]
-	}
+		"gift_ok": [
+			"Per me? Grazie, che pensiero gentile.",
+			"Oh, grazie! Non dovevi."
+		],
+		"gift_again": [
+			"Me ne hai già fatto uno oggi, grazie."
+		],
+		"gift_minor": [
+			"Questo non posso prenderlo, sono troppo giovane."
+		]
+	},
+	"town_shock": 0.25
 }
