@@ -1025,3 +1025,18 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - turisti che comprano dagli scaffali;
   - nessuno dorme in paese (non c'è un albergo);
   - corse del taxi.
+
+## D-092 — Coppie tra abitanti (Fase 5)
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** le coppie esistevano solo dalla generazione del paese: chi restava solo restava solo per sempre, e le nascite si fermavano.
+- **Decisione (`couples.json`, `scripts/social/couples.gd`):**
+  - **Chi può formare una coppia:** solo adulti (mai sotto i 18 anni, anche se il dato cambiasse), che vivono in paese, non turisti, senza un partner vivo e mai tra parenti stretti.
+  - **Quando nasce la coppia:** ogni settimana, per ogni legame tra due persone così, se la confidenza è almeno 45, la simpatia di ciascuno verso l'altro è almeno 35 e l'attrazione di ciascuno verso l'altro (aspetto e orientamento, D-032) è almeno 45, si mettono insieme con probabilità 25%.
+  - **Convivenza:** dopo 8 settimane chi vive con meno persone va a casa dell'altro, con i suoi figli minorenni. Se la sua vecchia famiglia resta vuota, i soldi passano alla nuova.
+  - **Separazione:** se la simpatia di uno dei due scende sotto -10 si lasciano. Chi si era trasferito prende un appartamento libero in affitto con un terzo dei soldi di famiglia; se non ci sono case libere resta dov'è.
+  - **Notizie:** fidanzamento, convivenza e separazione diventano voci di paese tra parenti e conviventi (D-049).
+  - Il contenuto resta solo sentimentale: niente contenuti sessuali.
+- **Prova:**
+  - Test 358 su 358 (3 nuovi: coppia che si forma, mai con minorenni, turisti o parenti, separazione e trasloco), autotest OK.
+  - La simulazione a settimane intere non fa avvenire gli incontri tra abitanti, quindi non vi nascono legami nuovi né coppie. Il funzionamento nel gioco vero non è stato osservato.
+- **Cosa manca:** matrimoni, gelosia e tradimenti con conseguenze, coppie con il giocatore che seguono le stesse regole.

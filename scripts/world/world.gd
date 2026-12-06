@@ -43,6 +43,7 @@ const Credit := preload("res://scripts/economy/credit.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Migration := preload("res://scripts/simulation/migration.gd")
+const Couples := preload("res://scripts/social/couples.gd")
 const Substances := preload("res://scripts/social/substances.gd")
 const Purse := preload("res://scripts/economy/purse.gd")
 const PlayerWork := preload("res://scripts/economy/player_work.gd")
@@ -140,6 +141,8 @@ var gossip: Dictionary = {}  # who knows what about crimes (D-049)
 var _calendar := Calendar.new()
 var _lifecycle := Lifecycle.new()
 var _migration := Migration.new()
+var _couples := Couples.new()
+var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
 var _subst := Substances.new()
 var _purse := Purse.new()
@@ -275,6 +278,9 @@ func _ready() -> void:
 		for e in _phone.errors:
 			Log.error("World", e)
 	_hud.choice_panel.chosen.connect(_on_choice)
+	if not _couples.load_default():
+		for e in _couples.errors:
+			Log.error("World", e)
 	if not _migration.load_default():
 		for e in _migration.errors:
 			Log.error("World", e)
@@ -762,6 +768,7 @@ func _generate_population() -> void:
 		bad_credit = saved.get("bad_credit", {}) if typeof(saved.get("bad_credit")) == TYPE_DICTIONARY else {}
 		owned_units = saved.get("owned_units", {}) if typeof(saved.get("owned_units")) == TYPE_DICTIONARY else {}
 		hard_weeks = saved.get("hard_weeks", {}) if typeof(saved.get("hard_weeks")) == TYPE_DICTIONARY else {}
+		couple_since = saved.get("couple_since", {}) if typeof(saved.get("couple_since")) == TYPE_DICTIONARY else {}
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -819,7 +826,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -1433,6 +1440,107 @@ func _mentioned(id: String) -> bool:
 		if JSON.stringify(part).contains("\"%s\"" % id):
 			return true
 	return false
+
+
+## D-092: couples form, move in together and break up.
+func _couples_week() -> void:
+	if _couples.data.is_empty() or _gen.attraction == null:
+		return
+	var events: Array = []
+	for pair: Array in _couples.broken(links, people_by_id):
+		var a: Dictionary = people_by_id[pair[0]]
+		var b: Dictionary = people_by_id[pair[1]]
+		a["partner"] = ""
+		b["partner"] = ""
+		couple_since.erase(NpcInteractions.key(a["id"], b["id"]))
+		events.append({"kind": "separazione", "who": [a["id"], b["id"]], "extra": []})
+		for p: Dictionary in [a, b]:
+			if p.get("moved_in", false):
+				p.erase("moved_in")
+				_leave_home(p)
+				break
+	for pair: Array in _couples.formed(links, people_by_id, _gen.attraction, int(population.get("seed", 0)), clock.day()):
+		var a: Dictionary = people_by_id[pair[0]]
+		var b: Dictionary = people_by_id[pair[1]]
+		a["partner"] = b["id"]
+		b["partner"] = a["id"]
+		couple_since[NpcInteractions.key(a["id"], b["id"])] = clock.day()
+		events.append({"kind": "fidanzamento", "who": [a["id"], b["id"]], "extra": []})
+	var sizes := {}
+	for p: Dictionary in living():
+		sizes[str(p.get("household", ""))] = int(sizes.get(str(p.get("household", "")), 0)) + 1
+	for k: String in couple_since.keys():
+		var ids := k.split("|")
+		if not people_by_id.has(ids[0]) or not people_by_id.has(ids[1]) or not Lifecycle.is_alive(people_by_id[ids[0]]) or not Lifecycle.is_alive(people_by_id[ids[1]]):
+			couple_since.erase(k)
+			continue
+		var mv := _couples.move_in(people_by_id[ids[0]], people_by_id[ids[1]], int(couple_since[k]), clock.day(), sizes)
+		if mv.is_empty():
+			continue
+		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
+		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
+	if not events.is_empty():
+		_family_news(events)
+		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
+
+
+func _household(id: String) -> Dictionary:
+	for h: Dictionary in population["households"]:
+		if h["id"] == id:
+			return h
+	return {}
+
+
+## `p` (with their children under 18 in the same home) moves into `host`'s
+## household; an emptied household hands its money over.
+func _join_home(p: Dictionary, host: Dictionary) -> void:
+	var old := _household(str(p.get("household", "")))
+	var new := _household(str(host.get("household", "")))
+	if new.is_empty():
+		return
+	var movers := [p]
+	if not old.is_empty():
+		for m: String in old["members"]:
+			var c: Dictionary = people_by_id.get(m, {})
+			if not c.is_empty() and Lifecycle.is_alive(c) and int(c.get("age", 0)) < 18 and (c.get("parents", []) as Array).has(p["id"]):
+				movers.append(c)
+	for m: Dictionary in movers:
+		if not old.is_empty():
+			(old["members"] as Array).erase(m["id"])
+		(new["members"] as Array).append(m["id"])
+		m["household"] = new["id"]
+		m["home"] = new["home"]
+		m["unit"] = new.get("unit", -1)
+	p["moved_in"] = true
+	if not old.is_empty() and not (old["members"] as Array).any(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m])):
+		var money := Purse.balance(economy, old["id"])
+		if money > 0 and not economy.is_empty():
+			economy = _purse.pay(economy, old["id"], new["id"], money, "si va a vivere insieme", clock.day(), 0)["state"]
+		old["moved_away"] = true
+
+
+## After a break-up `p` takes a free dwelling as a tenant with a third of the
+## household's money; with no free dwelling they stay.
+func _leave_home(p: Dictionary) -> void:
+	var live := _live_households()
+	var free := Housing.free_units(_gen.pop_cat["homes"], _housed(live))
+	var old := _household(str(p.get("household", "")))
+	if free.is_empty() or old.is_empty():
+		return
+	var hid := "hh_%03d" % ((population["households"] as Array).size() + 1)
+	while _hh_exists(hid):
+		hid += "b"
+	var h := {"id": hid, "kind": "single", "members": [p["id"]], "home": str(free[0]).get_slice("#", 0), "unit": int(str(free[0]).get_slice("#", 1)), "renter": true}
+	(old["members"] as Array).erase(p["id"])
+	(population["households"] as Array).append(h)
+	p["household"] = hid
+	p["home"] = h["home"]
+	p["unit"] = h["unit"]
+	if not economy.is_empty():
+		economy = Purse.endow(economy, hid, 0, clock.day())
+		var share := maxi(0, Purse.balance(economy, old["id"])) / 3
+		if share > 0:
+			economy = _purse.pay(economy, old["id"], hid, share, "separazione", clock.day(), 0)["state"]
 
 
 ## People leave and come (D-090).
@@ -2338,6 +2446,7 @@ func live_week() -> Dictionary:
 	if not (out["news"] as PackedStringArray).is_empty():
 		Log.info("World", "settimana: " + " ".join(out["news"]))
 	_family_news(out["events"])
+	_couples_week()
 	if not _funerals.data.is_empty():
 		funerals = funerals.filter(func(f: Dictionary) -> bool: return int(f["day"]) >= clock.day())
 		for id: String in out["deaths"]:
@@ -2714,6 +2823,12 @@ func story_text(s: Dictionary) -> String:
 			return "%s %s è andat%s in pensione." % [when, names[0], o]
 		"scuola":
 			return "%s %s ha finito la scuola e cerca lavoro." % [when, names[0]]
+		"fidanzamento":
+			return "%s %s e %s si sono messi insieme." % [when, names[0], names[1]]
+		"convivenza":
+			return "%s %s è andat%s a vivere con %s." % [when, names[0], o, names[1]]
+		"separazione":
+			return "%s %s e %s si sono lasciati." % [when, names[0], names[1]]
 	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else "%s ha rubato in negozio" % names[0]
 	var end := {"arrested": "Li hanno arrestati." if plural else "L'hanno arrestato.",
 		"reported": "Li hanno denunciati." if plural else "L'hanno denunciato.",

@@ -1,0 +1,11 @@
+{
+	"schema_version": 1,
+	"_doc": "Couples between villagers (D-092, Phase 5). Only adults (age >= min_age, never lower than 18) living in town, never tourists, never close family. Each week, for each link between two singles (no living partner): if familiarity >= min_familiarity, each one's warmth toward the other >= min_warmth and each one's attraction to the other (attraction.gd: looks and orientation) >= min_attraction, they become a couple with chance pct %. A couple that lives apart moves in together after move_in_weeks: the one from the smaller household joins the other's home and money (their children under 18 come too). A couple breaks up when either one's warmth toward the other falls below break_warmth: the one who moved in goes back to a free dwelling as a tenant if there is one, else stays. Gossip spreads it like any news.",
+	"min_age": 18,
+	"min_familiarity": 45,
+	"min_warmth": 35,
+	"min_attraction": 45,
+	"pct": 25,
+	"move_in_weeks": 8,
+	"break_warmth": -10
+}
