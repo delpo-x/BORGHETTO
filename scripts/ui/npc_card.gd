@@ -113,10 +113,15 @@ static func describe(p: Dictionary, people_by_id: Dictionary, gen: RefCounted, h
 	var family := PackedStringArray()
 	if p["partner"] != "":
 		family.append("Partner: " + _full(people_by_id.get(p["partner"], {})))
+	# D-103: a secret father (D-097) stays hidden unless it is the player.
+	var secret := str(p.get("secret_father", ""))
 	for pid: String in p["parents"]:
-		family.append("Genitore: " + _full(people_by_id.get(pid, {})))
+		if pid == "player":
+			family.append("Genitore: tu" + (" (in segreto)" if secret == "player" else ""))
+		elif pid != secret:
+			family.append("Genitore: " + _full(people_by_id.get(pid, {})))
 	for other: Dictionary in people_by_id.values():
-		if p["id"] in (other["parents"] as Array):
+		if p["id"] in (other["parents"] as Array) and str(other.get("secret_father", "")) != p["id"]:
 			family.append(("Figlia: " if other["gender"] == "F" else "Figlio: ") + _full(other))
 	if str(p.get("late_partner", "")) != "":
 		family.append("Vedov%s di %s" % ["a" if p["gender"] == "F" else "o", _full(people_by_id.get(p["late_partner"], {}))])

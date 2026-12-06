@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il telefono elenca i figli del giocatore (D-103).
+
 - La giocatrice può restare incinta: il figlio nasce dopo 38 settimane e vive con la famiglia del padre (D-102).
 
 - Chi paga un ricatto può denunciare il giocatore: restituzione, multa e vergogna pubblica (D-101).
@@ -22,6 +24,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 - Filtro degli intenti malevoli: 239 voci nuove di gergo, modi di dire e minacce indirette, parole ambigue che contano solo in coppia, varianti ortografiche come fr3g4re o ammaz zare (D-100).
 
 ### Corretto
+
+- La scheda di un villico svelava il padre segreto.
 
 - Il figlio del giocatore con una villica faceva crashare il gioco.
 

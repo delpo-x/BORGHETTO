@@ -1079,6 +1079,16 @@ func open_phone() -> void:
 			NpcCard.title_of(who, true) if not who.is_empty() else "?", "" if e["answered"] else " (non ha risposto)"])
 	var text := _phone.text("no_contacts") if contacts.is_empty() else ("
 ".join(lines) if not lines.is_empty() else _phone.text("log_empty"))
+	var kids := PackedStringArray()
+	for p: Dictionary in population["people"]:
+		if (p.get("parents", []) as Array).has(PLAYER_ID) and Lifecycle.is_alive(p):
+			kids.append("%s %s, %d anni, a %s%s" % [p["first_name"], p["surname"], int(p["age"]), home_title(p), " (non sa che sei suo padre)" if p.get("secret_father", "") == PLAYER_ID else ""])
+	if not kids.is_empty():
+		text += "
+
+I tuoi figli:
+" + "
+".join(kids)  # D-103
 	_ask("phone", _phone.text("title"), text, contacts)
 
 

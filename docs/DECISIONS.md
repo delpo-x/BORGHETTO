@@ -1129,3 +1129,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Corretto:** il figlio del giocatore con una villica (D-098) faceva crashare il gioco, perché ai dati del padre mancavano aspetto e genoma.
 - **Prova:** 384 test superati. Prova dal vivo: nascite con madre giocatrice e con padre giocatore.
 - **Cosa manca:** i figli del giocatore nell'eredità e sul telefono; un figlio che cresce con il giocatore.
+
+## D-103 — I figli del giocatore e il padre segreto nella scheda
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** il telefono elenca i figli vivi del giocatore, con età e casa; per quelli di cui il giocatore è il padre segreto aggiunge "non sa che sei suo padre". Nella scheda di un villico il padre segreto (D-097) non compare né tra i genitori né tra i figli, così la scheda non svela il segreto. Il giocatore come genitore compare come "tu", con "(in segreto)" se è il padre segreto.
+- **Corretto:** la scheda mostrava il vero padre di un figlio nato da una relazione segreta.
+- **Prova:** 384 test superati.
+- **Cosa manca:** i figli del giocatore nell'eredità.
