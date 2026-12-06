@@ -1071,3 +1071,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Restano senza figli, per ora, le coppie dello stesso sesso e chi è solo (niente adozioni).
 - **Prova:** test 361 su 361 (2 nuovi; quello sulle coppie non conviventi ora chiede il contrario).
 - **Cosa manca:** la scelta del giocatore di avere un figlio con il partner, quando le sue relazioni seguiranno le stesse regole; figli fuori dalla coppia (tradimenti).
+
+## D-096 — I turisti dormono in affitto breve e pagano i proprietari
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** ogni settimana i turisti occupano le abitazioni libere del paese in affitto breve, come su Airbnb: servono ceil(turisti / 2) case. Il prezzo di una casa per la settimana segue le forbici di Marshall: l'ancora è l'affitto lungo × 1,8, la domanda è il numero di case richieste, l'offerta il numero di case libere, con il prezzo tenuto tra 0,6 e 3 volte l'ancora. Ogni casa prenotata paga il suo proprietario con soldi che arrivano da fuori: il giocatore, se la casa è sua (D-084), altrimenti una famiglia proprietaria del paese, scelta in modo stabile per ogni casa. I turisti visibili dormono nell'edificio di una casa prenotata. Il giocatore riceve un messaggio con l'incasso.
+- **Config:** `trade.json` "lodging"; logica in `trade.gd` (`lodging`, `owner_of`); `world.gd` `_short_lets`.
+- **Prova:** 363 test superati (2 nuovi).
+- **Cosa manca:** case tenute apposta per i turisti invece che per gli abitanti; recensioni e reputazione del proprietario.

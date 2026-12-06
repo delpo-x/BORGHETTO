@@ -63,3 +63,20 @@ func test_ids_stay_unique_after_removals() -> void:
 	var people := [{"id": "npc_001"}, {"id": "npc_007"}, {"id": "tur_002"}]
 	assert_eq(PopulationGenerator.next_id(people), "npc_008")
 	assert_eq(PopulationGenerator.next_id(people, "tur_"), "tur_003")
+
+
+func test_short_lets_book_free_homes_and_price_follows_scarcity() -> void:
+	var free := ["a#0", "a#1", "b#0", "c#0"]
+	var few: Dictionary = tr.lodging(2, free, 10000.0)
+	assert_eq((few["booked"] as Array).size(), 1, "2 turisti, una casa")
+	var many: Dictionary = tr.lodging(20, free, 10000.0)
+	assert_eq((many["booked"] as Array).size(), 4, "non più delle case libere")
+	assert_true(int(many["price"]) > int(few["price"]), "case scarse, prezzo più alto")
+	assert_eq((tr.lodging(5, [], 10000.0)["booked"] as Array).size(), 0)
+
+
+func test_owner_of_free_home_is_stable() -> void:
+	var owners := ["fam_1", "fam_2", "fam_3"]
+	assert_eq(Trade.owner_of("a#0", owners, 7), Trade.owner_of("a#0", owners, 7))
+	assert_true(Trade.owner_of("a#0", owners, 7) in owners)
+	assert_eq(Trade.owner_of("a#0", [], 7), "fuori")

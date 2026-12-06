@@ -55,5 +55,14 @@
 			"portici_sud_out",
 			"bld_alimentari"
 		]
+	},
+	"lodging": {
+		"_doc": "D-096: tourists sleep in free dwellings let short-term, Airbnb style. Each free dwelling belongs to someone: the player if they bought it (D-084), else a household of the town that owns its home (fixed per world and dwelling). Each week the tourists need ceil(tourists / group) dwellings; the price of a dwelling for the week follows Marshall's scissors: anchor = long rent x premium, demand = dwellings wanted, supply = free dwellings, within floor..ceiling x anchor. Each booked dwelling pays its owner from 'fuori' (on top of what tourists spend in town). Visible tourists sleep in one of the booked dwellings. Dwellings stay free for people who move in (D-084, D-090).",
+		"group": 2,
+		"premium": 1.8,
+		"ed": 0.5,
+		"es": 0.8,
+		"floor": 0.6,
+		"ceiling": 3.0
 	}
 }

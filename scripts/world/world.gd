@@ -1426,7 +1426,7 @@ func _tourists_week() -> void:
 		p["tourist"] = true
 		p["status"] = "tourist"
 		p["role"] = "visitor"
-		p["home"] = "piazza"
+		p["home"] = str(lodgings[i % lodgings.size()]).get_slice("#", 0) if not lodgings.is_empty() else "piazza"
 		p["arrived"] = clock.day()
 		(population["people"] as Array).append(p)
 		people_by_id[p["id"]] = p
@@ -1684,6 +1684,40 @@ func _trade_week() -> void:
 				economy = r["state"]
 				total += int(part[acc])
 	Log.info("World", "da fuori: %s (export e %d turisti)" % [Purse.money(total), tourists_week])
+	_short_lets()
+
+
+var lodgings: Array = []  # dwellings let to tourists this week (D-096)
+
+
+## D-096: tourists rent free dwellings; owners get paid.
+func _short_lets() -> void:
+	lodgings = []
+	if not _trade.data.has("lodging") or home_rent <= 0.0:
+		return
+	var live := _live_households()
+	var free: Array = Housing.free_units(_gen.pop_cat["homes"], _housed(live))
+	free.sort()
+	var res := _trade.lodging(tourists_week, free, home_rent)
+	var owners: Array = []
+	for h: Dictionary in _housed(live):
+		if not _pays_rent(h):
+			owners.append(str(h["id"]))
+	owners.sort()
+	var seed := int(population.get("seed", 0))
+	var to_player := 0
+	for k: String in res["booked"]:
+		var who := Purse.PLAYER if owned_units.has(k) else Trade.owner_of(k, owners, seed)
+		var r := _purse.pay(economy, Business.OUTSIDE, who, int(res["price"]), "affitto breve ai turisti", clock.day(), 0)
+		if r["ok"]:
+			economy = r["state"]
+			if who == Purse.PLAYER:
+				to_player += int(res["price"])
+	lodgings = res["booked"]
+	Log.info("World", "affitti brevi: %d case ai turisti a %s la settimana" % [lodgings.size(), Purse.money(int(res["price"]))])
+	if to_player > 0:
+		_message_cell = player_cell()
+		_hud.show_message("Affitti brevi", "I turisti hanno dormito nei tuoi appartamenti: incassi %s." % Purse.money(to_player))
 
 
 ## Tenants pay the week's rent, set by the housing market (D-082).

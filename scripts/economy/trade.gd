@@ -86,3 +86,22 @@ func tourist_where(p: Dictionary, minute: int, day: int) -> String:
 func comes_back(id: String, month: int, seed: int, week: int) -> bool:
 	var chance := float(data["visible"]["return_pct"]) * float(data["season"][month]) / 2.0
 	return absi(hash([seed, id, week, "ritorno"])) % 1000 < int(chance * 10.0)
+
+
+## D-096: the week's short lets. tourists: visitors this week; free: free
+## dwellings ("home#unit", sorted); rent: weekly long rent now.
+## Returns {booked: [dwelling], price: cents per dwelling for the week}.
+func lodging(tourists: int, free: Array, rent: float) -> Dictionary:
+	var l: Dictionary = data["lodging"]
+	var want := int(ceil(float(tourists) / float(l["group"])))
+	var booked := free.slice(0, mini(want, free.size()))
+	var a := rent * float(l["premium"])
+	var p := Market.equilibrium(a, float(maxi(want, 1)), float(maxi(free.size(), 1)), float(l["ed"]), float(l["es"]))
+	return {"booked": booked, "price": int(clampf(p, a * float(l["floor"]), a * float(l["ceiling"])))}
+
+
+## Who owns a free dwelling: an owner household among `owners` (sorted ids).
+static func owner_of(dwelling: String, owners: Array, seed: int) -> String:
+	if owners.is_empty():
+		return "fuori"
+	return str(owners[absi(hash([seed, dwelling, "proprietario"])) % owners.size()])
