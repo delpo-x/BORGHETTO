@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il giocatore può aprire un'attività in un locale sfitto: affitto e attrezzatura a prezzi di mercato, dipendenti assunti dal paese, clienti tra le famiglie; si preleva l'utile o si chiude (D-078).
+
 - I datori di lavoro assumono disoccupati sui posti rimasti liberi se possono permetterselo, e lasciano a casa qualcuno quando non riescono a pagare (D-077).
 
 - Stipendi del paese e del giocatore dal mercato del lavoro: salgono se mancano lavoratori o la vita rincara, scendono con la disoccupazione (D-076).

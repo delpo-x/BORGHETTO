@@ -1,0 +1,24 @@
+{
+	"schema_version": 1,
+	"_doc": "New businesses (D-078). The player opens one at the Municipio in a free shop unit (premises) of a building. Costs follow the market (D-075): rent = rent_anchor x ((occupied + 1) / premises)^(1/(ed+es)), equipment = anchor x (1 + opened in the last recent_weeks)^(1/(ed+es)), paid to 'fuori'. The player also puts in capital: capital_weeks of the staff's wages at today's labour market (D-076), at least min_capital; it goes to the business's own account (the premises id). Then the business is like any other: its staff jobs (class, slots) are vacancies that the town's hiring fills when the account can afford them (D-077); households spend part of their money there by weight (D-057); with staff it also sells outside and pays wholesalers. Each week it pays its rent to 'fuori'; after max_missed weeks without rent it closes. The owner can take out what is above one week of wages, put money in, or close: the account goes back to the owner, the staff become unemployed.",
+	"ed": 0.5,
+	"es": 1.0,
+	"rent_anchor": 15000,
+	"recent_weeks": 4,
+	"capital_weeks": 4,
+	"min_capital": 50000,
+	"max_missed": 2,
+	"deposit": 50000,
+	"premises": [
+		{"id": "loc_portici_nord", "building": "bld_portici_nord", "label": "Locale sfitto ai Portici nord"},
+		{"id": "loc_portici_sud", "building": "bld_portici_sud", "label": "Locale sfitto ai Portici sud"},
+		{"id": "loc_via_roma_1", "building": "bld_negozi_via_roma", "label": "Vetrina sfitta in Via Roma"},
+		{"id": "loc_via_roma_2", "building": "bld_negozi_via_roma", "label": "Bottega sfitta in Via Roma"}
+	],
+	"types": [
+		{"id": "cafe", "label": "Caffetteria", "equipment": 300000, "class": "active", "slots": 2, "weight": 3, "staff": "Addetto alla caffetteria"},
+		{"id": "boutique", "label": "Negozio di abbigliamento", "equipment": 200000, "class": "active", "slots": 1, "weight": 2, "staff": "Commesso"},
+		{"id": "workshop", "label": "Laboratorio artigiano", "equipment": 400000, "class": "bench", "slots": 2, "weight": 1, "staff": "Artigiano"},
+		{"id": "agency", "label": "Agenzia di servizi", "equipment": 150000, "class": "office", "slots": 1, "weight": 1, "staff": "Impiegato d'agenzia"}
+	]
+}

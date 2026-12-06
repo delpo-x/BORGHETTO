@@ -793,3 +793,31 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - La persona assunta prende lavoro e orari del posto; chi è lasciato a casa torna disoccupato e conta nell'offerta di lavoro.
 - **Prova:** test 327 su 327 (3 nuovi); 20 settimane sul paese del seed 42: nessun licenziamento a valanga (i posti iniziali sono tutti coperti). Autotest 54 su 54.
 - **Cosa manca:** il giocatore che si candida ai posti vacanti; nuovi arrivi da fuori per le professioni; aperture e chiusure di attività.
+
+## D-078 — Aprire nuove attività
+- **Data:** 2026-12-06 · **Stato:** in vigore, su richiesta del committente ("deve esserci la possibilità di aprire nuove attività").
+- **Decisione** (`scripts/economy/business.gd`, `data/definitions/economy/business.json`):
+  - **Dove:** alla bacheca del Municipio, "Attività in proprio". Quattro locali sfitti: Portici nord, Portici sud, due in Via Roma.
+  - **Cosa:** caffetteria (2 dipendenti), negozio di abbigliamento (1), laboratorio artigiano (2), agenzia di servizi (1).
+  - **Quanto costa, a prezzi di mercato:**
+    - affitto settimanale = 150 € × ((locali occupati + 1) / locali)^(1/(ed+es)), quindi più caro quando i locali liberi sono pochi;
+    - attrezzatura = riferimento del tipo × (1 + aperture delle ultime 4 settimane)^(1/(ed+es));
+    - capitale = 4 settimane di stipendi dei dipendenti al mercato del lavoro di oggi, almeno 500 €.
+    - Attrezzatura e primo affitto vanno a "fuori"; il capitale va sul conto dell'attività.
+  - **Come funziona poi:**
+    - i posti dei dipendenti sono posti vacanti come gli altri: li riempiono le assunzioni della settimana (D-077) quando la cassa basta;
+    - le famiglie spendono lì una parte dei soldi in base al peso del tipo (D-057), togliendola agli altri negozi;
+    - con dipendenti vende anche fuori e paga i grossisti;
+    - paga l'affitto ogni settimana, e dopo 2 settimane senza affitto chiude.
+  - **Gestione:** il giocatore può prelevare l'utile (tutto quello che supera una settimana di paghe e affitto), versare 500 € o chiudere. Se chiude, la cassa torna a lui e i dipendenti restano disoccupati.
+  - **Reputazione:** chi apre un'attività guadagna il fatto "apre_attivita" (+5).
+  - **Tecnica:** il lavoro di una nuova attività ha il suo pagatore (`payer`): `VillagerMoney.payer_for`.
+- **Prova:**
+  - test 331 su 331 (4 nuovi), autotest 54 su 54;
+  - 10 settimane con una caffetteria ai Portici nord (seed 42): il primo dipendente è assunto subito, il secondo all'ottava settimana, quando la cassa copre la riserva; la cassa cresce di circa 500 € a settimana.
+- **Cosa manca:**
+  - i PNG che aprono attività;
+  - un interno proprio per l'attività;
+  - prestiti per aprire;
+  - concorrenza più fine fra negozi dello stesso tipo;
+  - taratura dei margini, forse generosi.

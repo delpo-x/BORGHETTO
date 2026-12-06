@@ -23,6 +23,10 @@
 			"points": -8,
 			"text": "{when} {who} è stat{o} licenziat{o}{where}."
 		},
+		"apre_attivita": {
+			"points": 5,
+			"text": "{when} {who} ha aperto un'attività in paese. Coraggio, di questi tempi."
+		},
 		"assunto": {
 			"points": 3,
 			"text": "{when} {who} ha trovato lavoro{where}."

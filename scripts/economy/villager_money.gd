@@ -38,6 +38,11 @@ func payer_of(workplace: String) -> String:
 	return str(data["payers"].get(workplace, workplace))
 
 
+## Who pays a job: its own payer (a new business, D-078) or its workplace's.
+func payer_for(job: Dictionary) -> String:
+	return str(job["payer"]) if job.has("payer") else payer_of(str(job.get("workplace", "")))
+
+
 ## Market wages (D-076, Labour state {segment: cents}); empty = anchors.
 var wages: Dictionary = {}
 
@@ -62,7 +67,7 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 		st = Purse.endow(st, h["id"], int(data["savings"].get(h.get("kind", ""), 500000)), day)
 	var biz := {}
 	for j: Dictionary in jobs_cat.get("jobs", []):
-		biz[payer_of(str(j.get("workplace", "")))] = true
+		biz[payer_for(j)] = true
 	for s: String in data["shops"]:
 		biz[s] = true
 	biz[data["food_to"]] = true
@@ -85,7 +90,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	var payroll := {}
 	for p: Dictionary in people:
 		if not p.get("deceased", false) and jobs.has(str(p.get("job", ""))):
-			var w := payer_of(str(jobs[p["job"]].get("workplace", "")))
+			var w := payer_for(jobs[p["job"]])
 			if w != OUT and w != "parrocchia":
 				payroll[w] = int(payroll.get(w, 0)) + wage(jobs[p["job"]])
 	var takings := {}
@@ -107,7 +112,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 		if str(p.get("job", "")) != "" and jobs.has(p["job"]):
 			var j: Dictionary = jobs[p["job"]]
 			amount = wage(j)
-			from = payer_of(str(j.get("workplace", "")))
+			from = payer_for(j)
 		elif p.get("status", "") == "retired":
 			amount = int(data["pension"])
 			from = OUT

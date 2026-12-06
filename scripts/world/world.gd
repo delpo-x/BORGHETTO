@@ -36,6 +36,7 @@ const Shop := preload("res://scripts/economy/shop.gd")
 const Market := preload("res://scripts/economy/market.gd")
 const Labour := preload("res://scripts/economy/labour.gd")
 const Hiring := preload("res://scripts/economy/hiring.gd")
+const Business := preload("res://scripts/economy/business.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -107,6 +108,10 @@ var _market := Market.new()
 var market: Dictionary = {}  # prices by supply and demand (D-075)
 var _labour := Labour.new()
 var _hiring := Hiring.new()
+var _biz := Business.new()
+var businesses: Array = []  # businesses opened in the game (D-078)
+var _biz_type := ""
+var _biz_sel := ""
 var vacancies: Dictionary = {}  # open job slots after the last week (D-077)
 var wages: Dictionary = {}  # weekly wages by segment, from the labour market (D-076)
 var shop_stock: Dictionary = {}  # {shop: {item: qty}} (D-074)
@@ -224,6 +229,9 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _biz.load_default():
+		for e in _biz.errors:
+			Log.error("World", e)
 	if not _hiring.load_default():
 		for e in _hiring.errors:
 			Log.error("World", e)
@@ -707,6 +715,7 @@ func _generate_population() -> void:
 		shop_stock = Shop.from_saved(saved.get("shop_stock", {}))
 		market = Market.from_saved(saved.get("market", {}))
 		wages = Labour.from_saved(saved.get("wages", {}))
+		businesses = Business.from_saved(saved.get("businesses", []))
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
@@ -725,6 +734,7 @@ func _generate_population() -> void:
 		Calendar.span = Calendar.clean_span(Config.get_int("time.days_per_played_day", 7))
 	if economy.is_empty() and not _purse.data.is_empty():
 		economy = _purse.start(clock.day())
+	_apply_businesses()
 	_quote()
 	_vmoney.wages = wages
 	if not economy.is_empty() and not _work.data.is_empty():
@@ -757,7 +767,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods},
 		"households": population["households"]})
 	if not ok:
@@ -1065,6 +1075,154 @@ func _labour_week() -> void:
 	Log.info("World", "lavoro: impiegati %s, operai %s" % [Purse.money(int(wages.get("office", 0))), Purse.money(int(wages.get("heavy", 0)))])
 
 
+## New businesses become part of the town (D-078): their staff jobs join the
+## catalog, households shop there by weight.
+func _apply_businesses() -> void:
+	if _biz.data.is_empty() or _vmoney.data.is_empty():
+		return
+	var jobs: Array = _gen.jobs_cat["jobs"]
+	for i in range(jobs.size() - 1, -1, -1):
+		if jobs[i].has("payer"):
+			jobs.remove_at(i)
+	for s: String in (_vmoney.data["shops"] as Dictionary).keys():
+		if s.begins_with("loc_"):
+			_vmoney.data["shops"].erase(s)
+	for r: Dictionary in businesses:
+		var t := _biz.type_of(r["type"])
+		if t.is_empty():
+			continue
+		jobs.append(Business.job_of(r, t))
+		_vmoney.data["shops"][r["id"]] = int(t["weight"])
+	_workplaces = Routine.workplaces_from(_gen.jobs_cat)
+
+
+func _type_wage(t: Dictionary) -> int:
+	return Labour.wage_of(wages, {"id": "", "physical_class": t["class"]}, _vmoney.data["wage_by_class"], _vmoney.data["wage_by_job"])
+
+
+func open_business_menu() -> void:
+	var options: Array = []
+	var lines := PackedStringArray()
+	for r: Dictionary in businesses:
+		var t := _biz.type_of(r["type"])
+		options.append({"id": "m:" + r["id"], "label": "Gestisci: %s (%s)" % [t.get("label", r["type"]), _biz.premises_of(r["id"]).get("label", "")]})
+		lines.append("%s: in cassa %s" % [t.get("label", ""), Purse.money(Purse.balance(economy, r["id"]))])
+	if not _biz.free_premises(businesses).is_empty():
+		options.append({"id": "new", "label": "Apri una nuova attività"})
+	var text := "Affitto di un locale oggi: %s a settimana." % Purse.money(_biz.rent(businesses))
+	if not lines.is_empty():
+		text = "\n".join(lines) + "\n" + text
+	_ask("biz", "Attività in proprio", text, options)
+
+
+func _business_choice(mode: String, id: String) -> void:
+	_message_cell = player_cell()
+	match mode:
+		"biz":
+			if id == "new":
+				var options: Array = []
+				for t: Dictionary in _biz.data["types"]:
+					var total := _biz.equipment(t, businesses, clock.day()) + _biz.capital(t, _type_wage(t)) + _biz.rent(businesses)
+					options.append({"id": t["id"], "label": "%s — servono %s\n(attrezzatura, primo affitto e capitale per %d dipendenti)" % [t["label"], Purse.money(total), int(t["slots"])]})
+				_ask("biz_type", "Che attività?", "Prezzi di oggi: attrezzatura e affitto seguono il mercato.", options)
+			elif id.begins_with("m:"):
+				_biz_sel = id.substr(2)
+				_ask("biz_manage", _biz.type_of(_business(_biz_sel)["type"]).get("label", ""), "In cassa: %s." % Purse.money(Purse.balance(economy, _biz_sel)),
+					[{"id": "take", "label": "Preleva l'utile"}, {"id": "put", "label": "Versa %s" % Purse.money(int(_biz.data["deposit"]))}, {"id": "close", "label": "Chiudi l'attività"}])
+		"biz_type":
+			_biz_type = id
+			var options: Array = []
+			for p: Dictionary in _biz.free_premises(businesses):
+				options.append({"id": p["id"], "label": p["label"]})
+			_ask("biz_place", "Dove?", "", options)
+		"biz_place":
+			_open_business(_biz_type, id)
+		"biz_manage":
+			_manage_business(_biz_sel, id)
+
+
+func _business(id: String) -> Dictionary:
+	for r: Dictionary in businesses:
+		if r["id"] == id:
+			return r
+	return {}
+
+
+func _open_business(type_id: String, premises: String) -> void:
+	var t := _biz.type_of(type_id)
+	if t.is_empty() or _biz.premises_of(premises).is_empty():
+		return
+	var equip := _biz.equipment(t, businesses, clock.day())
+	var rent := _biz.rent(businesses)
+	var cap := _biz.capital(t, _type_wage(t))
+	if not economy.is_empty() and Purse.balance(economy, Purse.PLAYER) < equip + rent + cap:
+		_hud.show_message("Attività", "Servono %s, hai %s." % [Purse.money(equip + rent + cap), Purse.money(Purse.balance(economy, Purse.PLAYER))])
+		return
+	if not economy.is_empty():
+		economy = _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, equip + rent, "apertura " + type_id, clock.day(), clock.minute_of_day())["state"]
+		economy = _purse.pay(economy, Purse.PLAYER, premises, cap, "capitale " + type_id, clock.day(), clock.minute_of_day())["state"]
+	businesses = _biz.open(businesses, premises, type_id, clock.day())
+	_apply_businesses()
+	_player_deed("apre_attivita")
+	Log.info("World", "attività aperta: %s in %s" % [type_id, premises])
+	_hud.show_message("Attività", "Hai aperto: %s, %s. I dipendenti arrivano con le assunzioni della settimana, se la cassa basta." % [t["label"], _biz.premises_of(premises)["label"]])
+
+
+func _manage_business(id: String, action: String) -> void:
+	var r := _business(id)
+	if r.is_empty():
+		return
+	var t := _biz.type_of(r["type"])
+	var have := Purse.balance(economy, id)
+	match action:
+		"take":
+			var keep := _type_wage(t) * int(t["slots"]) + _biz.rent(businesses)
+			var cents := have - keep
+			if cents <= 0:
+				_hud.show_message("Attività", "Non c'è utile da prelevare: in cassa %s, servono %s per paghe e affitto." % [Purse.money(have), Purse.money(keep)])
+				return
+			economy = _purse.pay(economy, id, Purse.PLAYER, cents, "prelievo", clock.day(), clock.minute_of_day())["state"]
+			_hud.show_message("Attività", "Hai prelevato %s." % Purse.money(cents))
+		"put":
+			if _charge(id, int(_biz.data["deposit"]), "versamento"):
+				_hud.show_message("Attività", "Hai versato %s." % Purse.money(int(_biz.data["deposit"])))
+		"close":
+			_close_business(id)
+			_hud.show_message("Attività", "Hai chiuso l'attività. Quello che restava in cassa è tornato a te.")
+
+
+func _close_business(id: String) -> void:
+	var job := "%s_staff" % id
+	for p: Dictionary in living():
+		if p.get("job", "") == job:
+			p["job"] = ""
+			p["status"] = "unemployed"
+	var left := Purse.balance(economy, id)
+	if left > 0:
+		economy = _purse.pay(economy, id, Purse.PLAYER, left, "chiusura", clock.day(), clock.minute_of_day())["state"]
+	businesses = Business.close(businesses, id)
+	_apply_businesses()
+	Log.info("World", "attività chiusa: %s" % id)
+
+
+## Weekly rent of the businesses; who misses it too often closes (D-078).
+func _business_rents() -> void:
+	if _biz.data.is_empty() or businesses.is_empty():
+		return
+	var rent := _biz.rent(businesses.slice(0, businesses.size() - 1))
+	var paid := {}
+	for r: Dictionary in businesses:
+		var res := _purse.pay(economy, r["id"], Business.OUTSIDE, rent, "affitto", clock.day(), 0)
+		paid[r["id"]] = res["ok"]
+		economy = res["state"]
+	var out := _biz.rent_result(businesses, paid)
+	businesses = out["records"]
+	for id: String in out["closing"]:
+		_close_business(id)
+		_message_cell = player_cell()
+		_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
+
+
 ## Employers fill vacancies with the unemployed and let people go when they
 ## cannot pay (D-077).
 func _hiring_week() -> void:
@@ -1223,6 +1381,9 @@ func _on_choice(id: String) -> void:
 	if mode == "shop":
 		_buy(id)
 		return
+	if mode.begins_with("biz"):
+		_business_choice(mode, id)
+		return
 	if mode == "gift":
 		_give(id)
 		return
@@ -1312,6 +1473,8 @@ func open_job_board() -> void:
 		text = "Ora lavori come %s, e %s. Puoi cambiare o lasciare." % [str(_work.offers[work_state["job"]]["label"]).to_lower(),
 			WorkTasks.rating_label(int(work_state.get("rating", 60)))]
 		options.append({"id": "quit", "label": "Lascia il lavoro"})
+	if not _biz.data.is_empty():
+		options.append({"id": "biz", "label": "Attività in proprio"})
 	_ask("jobs", "Annunci di lavoro", text, options)
 
 
@@ -1412,6 +1575,9 @@ func _task_done(kind: String) -> void:
 
 func _choose_job(id: String) -> void:
 	_message_cell = player_cell()
+	if id == "biz":
+		open_business_menu()
+		return
 	if id == "quit":
 		work_state = PlayerWork.empty()
 		_hud.show_message("Lavoro", "Hai lasciato il lavoro.")
@@ -1550,6 +1716,7 @@ func live_week() -> Dictionary:
 			market = rs["prices"]
 			Log.info("World", "consegna ai negozi: %d articoli" % int(rs["bought"]))
 		var rep: Dictionary = m["report"]
+		_business_rents()
 		if not _market.data.is_empty():
 			var adults := living().filter(func(x: Dictionary) -> bool: return int(x.get("age", 0)) >= 18).size()
 			market = _market.week(_prices(), adults, int(population.get("seed", 0)), clock.day())

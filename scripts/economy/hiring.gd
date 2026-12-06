@@ -46,7 +46,7 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 	for p: Dictionary in people:
 		if p.get("deceased", false) or not jobs.has(str(p.get("job", ""))):
 			continue
-		var payer: String = vm.payer_of(str(jobs[p["job"]].get("workplace", "")))
+		var payer: String = vm.payer_for(jobs[p["job"]])
 		payroll[payer] = int(payroll.get(payer, 0)) + vm.wage(jobs[p["job"]])
 		(staff.get_or_add(payer, []) as Array).append(p)
 	# Layoffs first: who cannot pay does not hire.
@@ -74,7 +74,7 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 		res["vacant"][j] = open
 		if vm.data["wage_by_job"].has(j):
 			continue  # closed profession: nobody in town can do it
-		var payer: String = vm.payer_of(str(job.get("workplace", "")))
+		var payer: String = vm.payer_for(job)
 		while open > 0 and (res["hired"] as Array).size() < int(data["max_hires"]) and not cutting.has(payer):
 			var w: int = vm.wage(job)
 			if not economy.is_empty() and payer not in data["never_cut"] \
