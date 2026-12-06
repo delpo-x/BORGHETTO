@@ -163,12 +163,38 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 		if b == OUT or b == "comune" or b == "parrocchia":
 			continue
 		_move(acc, b, OUT, int(float(takings[b]) * float(data["supply_share"])), rep)
+	if data.has("profit"):
+		rep["profit"] = _draw_profits(acc, people, jobs, payroll, rep)
 	var ledger: Array = st["ledger"]
 	ledger.append({"day": day, "minute": 0, "from": "", "to": "", "cents": int(rep["moved"]),
 		"reason": "settimana del paese: %d stipendi, %d pensioni" % [rep["wages"], rep["pensions"]]})
 	while ledger.size() > keep:
 		ledger.pop_front()
 	return {"state": st, "report": rep}
+
+
+## D-086: what a town business holds above its keep goes to its owner.
+## Returns the total drawn.
+func _draw_profits(acc: Dictionary, people: Array, jobs: Dictionary, payroll: Dictionary, rep: Dictionary) -> int:
+	var owner := {}
+	var best := {}
+	for p: Dictionary in people:
+		if p.get("deceased", false) or not jobs.has(str(p.get("job", ""))):
+			continue
+		var b := payer_for(jobs[p["job"]])
+		var w := wage(jobs[p["job"]])
+		if acc.has(str(p.get("household", ""))) and w > int(best.get(b, -1)):
+			best[b] = w
+			owner[b] = str(p["household"])
+	var total := 0
+	for b: String in acc.keys():
+		if not b.begins_with("bld_"):
+			continue
+		var keep := int(float(data["business_capital"]) * float(data["profit"]["keep_capital"])) + int(payroll.get(b, 0)) * int(data["profit"]["keep_weeks"])
+		var extra := int(acc[b]) - keep
+		if extra > 0 and _move(acc, b, str(owner.get(b, OUT)), extra, rep):
+			total += extra
+	return total
 
 
 static func _move(acc: Dictionary, from: String, to: String, cents: int, rep: Dictionary) -> bool:

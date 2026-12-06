@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Corretto
 
+- Le casse delle botteghe del paese crescevano senza fine: ora oltre una riserva l'utile va alla famiglia del titolare (D-086).
+
 - Con la voce dei dialoghi attiva il gioco si chiudeva in crash se una riscrittura era in corso o non era stata attesa.
 
 - Autotest di nuovo verde (51 su 51): non carica e non sovrascrive più il salvataggio, sgombra la piazza prima di provare la fontanella (un paesano davanti apriva il dialogo) e per gli edifici privati o chiusi controlla che l'accesso sia negato.

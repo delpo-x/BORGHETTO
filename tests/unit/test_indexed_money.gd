@@ -23,3 +23,18 @@ func test_pension_follows_cpi_and_bills_follow_energy() -> void:
 	assert_true(dear_life["delta"] > base["delta"], "la pensione rivalutata copre di più")
 	assert_true(dear_energy["delta"] < base["delta"], "bollette più care")
 	assert_true(base["total"] and dear_life["total"] and dear_energy["total"], "nessun soldo creato")
+
+
+func test_profit_goes_to_the_manager_household() -> void:
+	var vm: RefCounted = VillagerMoney.new()
+	vm.load_default()
+	var jobs := {"jobs": [{"id": "supermarket_manager", "workplace": "bld_alimentari", "physical_class": "light"}]}
+	var people := [{"id": "m", "age": 40, "status": "worker", "household": "hh_1", "job": "supermarket_manager"}]
+	var hh := [{"id": "hh_1", "kind": "family"}]
+	var st: Dictionary = vm.setup({"accounts": {}, "ledger": []}, hh, jobs, 1)
+	st["accounts"]["bld_alimentari"] = 5000000
+	var after: Dictionary = vm.week(st, people, hh, jobs, 2, 200)["state"]
+	var keep: int = int(vm.data["business_capital"]) + vm.wage(jobs["jobs"][0]) * int(vm.data["profit"]["keep_weeks"])
+	assert_eq(Purse.balance(after, "bld_alimentari"), keep, "la cassa resta alla riserva")
+	assert_true(Purse.balance(after, "hh_1") > Purse.balance(st, "hh_1") + 2000000, "l'utile va al titolare")
+	assert_eq(Purse.total(after), Purse.total(st), "nessun soldo creato")

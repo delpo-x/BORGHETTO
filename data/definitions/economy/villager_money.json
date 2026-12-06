@@ -62,5 +62,10 @@
 	"outside_sales": 2.0,
 	"child_benefit": 4600,
 	"income_support": 11500,
-	"state_transfer": 0.85
+	"state_transfer": 0.85,
+	"profit": {
+		"_doc": "D-086: a town business (account bld_...) keeps at most keep_capital x business_capital plus keep_weeks x its weekly wage bill; each week the rest goes as profit to its owner: the household of its best-paid living worker (the manager), or 'fuori' when nobody in town works there. Businesses opened in the game (D-078, D-081) keep their own rules.",
+		"keep_capital": 1.0,
+		"keep_weeks": 8
+	}
 }

@@ -908,3 +908,16 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 344 su 344, autotest OK.
   - Con le prime quote (pane 6 ogni 100 abitanti) gli scaffali restavano quasi vuoti per tutto l'anno. Le quote di ora lasciano circa metà scaffale.
 - **Problema trovato, non risolto qui:** nella simulazione la cassa dell'alimentari cresce di circa 5.000 € a settimana (da 14.700 a 271.000 € in un anno). La spesa delle famiglie entra e non esce abbastanza. Va riequilibrata, per esempio facendo pagare all'ingrosso i pezzi venduti al paese, oppure con il titolare che preleva gli utili.
+
+## D-086 — Gli utili delle botteghe vanno al titolare
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** in D-085 la simulazione ha mostrato la cassa dell'alimentari passare da 14.700 a 271.000 € in un anno. La spesa delle famiglie entrava, ne usciva solo la metà verso i grossisti e il resto non andava a nessuno. Lo stesso valeva, più piano, per le altre botteghe del paese.
+- **Decisione:**
+  - Ogni settimana una bottega del paese (conti `bld_...`) tiene in cassa al massimo il suo capitale iniziale più 8 settimane di stipendi.
+  - Il resto va come utile alla famiglia del lavoratore pagato meglio (il titolare). Se in paese non ci lavora nessuno, va "fuori".
+  - Le attività aperte nel gioco (D-078, D-081) mantengono le loro regole.
+  - Dati in `villager_money.json` → `profit`.
+- **Prova:**
+  - Test 345 su 345 (1 nuovo: la cassa scende alla riserva, l'utile va al titolare, nessun soldo creato), autotest OK.
+  - Simulazione di un anno: alimentari stabile intorno a 12.950 €, bar 13.000 €, negozi di via Roma 18.800 €. Gli scaffali restano a metà circa.
+- **Problema ancora aperto:** i risparmi di tutte le famiglie insieme passano da 520.000 a 1.330.000 € in un anno. Le entrate (soprattutto le vendite fuori paese, `outside_sales`) superano le spese. Va tarato a parte.
