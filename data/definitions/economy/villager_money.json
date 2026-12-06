@@ -67,5 +67,9 @@
 		"_doc": "D-086: a town business (account bld_...) keeps at most keep_capital x business_capital plus keep_weeks x its weekly wage bill; each week the rest goes as profit to its owner: the household of its best-paid living worker (the manager), or 'fuori' when nobody in town works there. Businesses opened in the game (D-078, D-081) keep their own rules.",
 		"keep_capital": 1.0,
 		"keep_weeks": 8
+	},
+	"wealth": {
+		"_doc": "D-087: households spend from savings too. Each week, after bills and other_share of income, a household spends wealth_share of what it holds above its buffer (its starting savings by kind, times the cpi) across the shops by weight. Money that comes into town (outside sales, pensions, benefits) so goes round the shops and out to wholesalers instead of piling up in households.",
+		"wealth_share": 0.1
 	}
 }

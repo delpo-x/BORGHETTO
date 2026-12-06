@@ -128,6 +128,9 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 				rep["wages"] += 1
 		else:
 			rep["unpaid_wages"] += 1
+	var kinds := {}
+	for h: Dictionary in households:
+		kinds[h["id"]] = str(h.get("kind", ""))
 	var weights := 0
 	for s: String in data["shops"]:
 		weights += int(data["shops"][s])
@@ -155,6 +158,10 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			(rep["short"] as Array).append(hh)
 			continue
 		var spend := int(float(income.get(hh, 0)) * float(data["other_share"]))
+		if data.has("wealth"):
+			var extra := int(acc[hh]) - spend - int(float(data["savings"].get(kinds.get(hh, ""), 500000)) * cpi)
+			if extra > 0:
+				spend += int(float(extra) * float(data["wealth"]["wealth_share"]) * minf(k, 1.0))
 		for s: String in data["shops"]:
 			var part := spend * int(data["shops"][s]) / maxi(weights, 1)
 			if part > 0 and _move(acc, hh, s, part, rep):

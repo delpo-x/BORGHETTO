@@ -38,3 +38,18 @@ func test_profit_goes_to_the_manager_household() -> void:
 	assert_eq(Purse.balance(after, "bld_alimentari"), keep, "la cassa resta alla riserva")
 	assert_true(Purse.balance(after, "hh_1") > Purse.balance(st, "hh_1") + 2000000, "l'utile va al titolare")
 	assert_eq(Purse.total(after), Purse.total(st), "nessun soldo creato")
+
+
+func test_rich_households_spend_from_savings() -> void:
+	var vm: RefCounted = VillagerMoney.new()
+	vm.load_default()
+	var people := [{"id": "a", "age": 40, "status": "unemployed", "household": "hh_1", "job": ""},
+		{"id": "b", "age": 40, "status": "unemployed", "household": "hh_2", "job": ""}]
+	var hh := [{"id": "hh_1", "kind": "family"}, {"id": "hh_2", "kind": "family"}]
+	var st: Dictionary = vm.setup({"accounts": {}, "ledger": []}, hh, {"jobs": []}, 1)
+	st["accounts"]["hh_2"] = int(st["accounts"]["hh_2"]) + 2000000
+	var after: Dictionary = vm.week(st, people, hh, {"jobs": []}, 2, 200)["state"]
+	var spent1: int = Purse.balance(st, "hh_1") - Purse.balance(after, "hh_1")
+	var spent2: int = Purse.balance(st, "hh_2") - Purse.balance(after, "hh_2")
+	assert_true(spent2 > spent1 + 150000, "chi ha più risparmi spende di più")
+	assert_eq(Purse.total(after), Purse.total(st), "nessun soldo creato")

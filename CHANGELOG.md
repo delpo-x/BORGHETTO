@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Corretto
 
+- I risparmi delle famiglie crescevano senza fine (da 520.000 a 2,3 milioni di € in due anni): ora chi ha più del suo cuscinetto spende una parte dei risparmi (D-087).
+
 - Le casse delle botteghe del paese crescevano senza fine: ora oltre una riserva l'utile va alla famiglia del titolare (D-086).
 
 - Con la voce dei dialoghi attiva il gioco si chiudeva in crash se una riscrittura era in corso o non era stata attesa.

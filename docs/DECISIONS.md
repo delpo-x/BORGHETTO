@@ -921,3 +921,15 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 345 su 345 (1 nuovo: la cassa scende alla riserva, l'utile va al titolare, nessun soldo creato), autotest OK.
   - Simulazione di un anno: alimentari stabile intorno a 12.950 €, bar 13.000 €, negozi di via Roma 18.800 €. Gli scaffali restano a metà circa.
 - **Problema ancora aperto:** i risparmi di tutte le famiglie insieme passano da 520.000 a 1.330.000 € in un anno. Le entrate (soprattutto le vendite fuori paese, `outside_sales`) superano le spese. Va tarato a parte.
+
+## D-087 — Le famiglie spendono anche dai risparmi
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** dopo D-086 i risparmi di tutte le famiglie insieme crescevano di circa 15.000 € a settimana, fino a 2,3 milioni di € in due anni. Su una settimana, "fuori" perdeva 17.400 € e le famiglie ne guadagnavano 13.200. I soldi che arrivano da fuori (vendite fuori paese, pensioni, assegni) entravano e non uscivano, perché la spesa dipendeva solo dalle entrate della settimana.
+- **Decisione:**
+  - Ogni settimana una famiglia spende anche il 10% di quello che ha oltre il suo cuscinetto (`wealth_share`). Il cuscinetto sono i risparmi iniziali per tipo di famiglia, rivalutati con l'indice dei prezzi.
+  - La spesa va alle botteghe con i pesi di sempre. Da lì metà esce ai grossisti, il resto torna come stipendi e utili.
+  - Dati in `villager_money.json` → `wealth`.
+- **Prova:**
+  - Test 346 su 346 (1 nuovo: la famiglia con 20.000 € in più spende almeno 1.500 € in più, nessun soldo creato), autotest OK.
+  - Simulazione di 104 settimane: i risparmi totali salgono da 520.000 a circa 800.000 € nel primo anno e poi si fermano (846.000 € alla settimana 104). Da 0 a 3 famiglie stanno sotto i 1.000 €, con 1-2 prestiti aperti. L'indice dei prezzi resta a 0,98.
+- **Cosa resta da guardare:** il pane resta a 2,49 € per due anni, e l'indice dei prezzi non si muove. La domanda del mercato dipende solo dal numero di adulti, non da quanto spendono le famiglie.
