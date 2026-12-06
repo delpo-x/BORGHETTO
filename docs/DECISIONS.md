@@ -1136,3 +1136,8 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Corretto:** la scheda mostrava il vero padre di un figlio nato da una relazione segreta.
 - **Prova:** 384 test superati.
 - **Cosa manca:** i figli del giocatore nell'eredità.
+
+## D-104 — I turisti prendono merce dagli scaffali
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** nella spesa settimanale dagli scaffali (D-085) ogni turista conta come mezzo abitante (`trade.json` shelf_share 0,5), perché resta solo qualche giorno. I loro soldi arrivano già ai negozi con la spesa dei turisti (D-089): qui escono solo le merci, e se mancano i prezzi salgono.
+- **Prova:** 384 test superati. Simulazione di 16 settimane: da 18 a 26 articoli presi a settimana, i valori più alti nelle settimane con più turisti; nessun articolo mancato.

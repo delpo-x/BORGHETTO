@@ -2633,7 +2633,7 @@ func live_week() -> Dictionary:
 			economy = rs["economy"]
 			market = rs["prices"]
 			Log.info("World", "consegna ai negozi: %d articoli" % int(rs["bought"]))
-			var tb := _shop.town_buy(shop_stock, living().size(), _market, market, int(population.get("seed", 0)), clock.day())
+			var tb := _shop.town_buy(shop_stock, living().size() + int(float(tourists_week) * float(_trade.data.get("shelf_share", 0.0))), _market, market, int(population.get("seed", 0)), clock.day())
 			shop_stock = tb["stock"]
 			market = tb["prices"]
 			Log.info("World", "spesa del paese: %d articoli presi, %d non trovati" % [int(tb["sold"]), int(tb["unmet"])])

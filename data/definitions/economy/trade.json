@@ -64,5 +64,7 @@
 		"es": 0.8,
 		"floor": 0.6,
 		"ceiling": 3.0
-	}
+	},
+	"shelf_share": 0.5,
+	"_doc_shelf_share": "D-104: tourists take goods off the shelves like villagers do (D-085): each counts as shelf_share of a villager in the week (they stay a few days). Their money already reaches the shops through tourist_spend (D-089); here only the goods leave, and the shortage pushes prices up."
 }
