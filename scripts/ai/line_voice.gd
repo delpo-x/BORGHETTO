@@ -13,6 +13,7 @@ extends RefCounted
 const OpenAICompatProvider := preload("res://scripts/ai/openai_compat_provider.gd")
 const OllamaProvider := preload("res://scripts/ai/ollama_provider.gd")
 const ContentGuard := preload("res://scripts/ai/content_guard.gd")
+const SensitiveWords := preload("res://scripts/ai/sensitive_words.gd")
 const PROMPT_PATH := "res://data/definitions/ai/dialogue_voice_prompt.txt"
 const MAX_CHARS := 280
 ## Local models answer in plain text (see OllamaProvider.call_text).
@@ -23,12 +24,16 @@ const NUMBER_WORDS := ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", 
 	"undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti"]
 
 var provider: RefCounted = null
+## Local model for malevolent lines (D-098) when `provider` is a remote
+## service: such lines never leave the computer.
+var local_provider: RefCounted = null
 var system_prompt := ""
 
 
 ## Builds the voice from config values; returns "" when ready, else why not.
 ## "ollama" is the local model (D-070): `model` from ai.dialogue_model or,
-## when empty, ai.shadow_model; `ollama_url` from ai.ollama_url.
+## when empty, ai.careful_model (D-098: no heretic model for villagers);
+## `ollama_url` from ai.ollama_url.
 func setup(service: String, model: String, timeout_s: float, services: Array, ollama_url := "", shadow_model := "") -> String:
 	provider = null
 	if service.is_empty() or service == "none":
@@ -65,8 +70,38 @@ func setup(service: String, model: String, timeout_s: float, services: Array, ol
 	return "servizio non presente in ai.compat_services: %s" % service
 
 
+## D-098: the local model that rewrites malevolent lines while a remote
+## service rewrites the rest. Returns "" when ready, else why not.
+func setup_local(ollama_url: String, model: String, timeout_s: float) -> String:
+	local_provider = null
+	if model.is_empty():
+		return "nessun modello locale"
+	var o := OllamaProvider.new(ollama_url, model, maxf(timeout_s, 20.0))
+	o.temperature = TEMPERATURE
+	o.num_ctx = 4096
+	var why := o.availability()
+	if not why.is_empty():
+		return why
+	local_provider = o
+	return ""
+
+
 func ready() -> bool:
 	return provider != null
+
+
+## True when the line must stay on the computer: malevolent words in it, or
+## the simulation marked the action as sensitive (sheet "sensitive").
+static func is_sensitive(sheet: Dictionary, line: String) -> bool:
+	return bool(sheet.get("sensitive", false)) or SensitiveWords.is_sensitive(line)
+
+
+## The provider for this line: the remote service for normal lines; for a
+## malevolent line the local model, or null (template) when there is none.
+func provider_for(sheet: Dictionary, line: String) -> RefCounted:
+	if provider == null or provider.has_method("call_text"):
+		return provider  # off, or already local
+	return local_provider if is_sensitive(sheet, line) else provider
 
 
 static func schema() -> Dictionary:
@@ -134,11 +169,14 @@ static func validate(template: String, rewrite: String) -> String:
 func rephrase(sheet: Dictionary, line: String) -> Dictionary:
 	if provider == null:
 		return {"text": line, "ai": false, "why": "voce non pronta"}
+	var p := provider_for(sheet, line)
+	if p == null:
+		return {"text": line, "ai": false, "why": "battuta sensibile senza modello locale"}
 	var res: Dictionary
-	if provider.has_method("call_text"):
-		res = provider.call_text(system_prompt + PLAIN_TEXT, user_prompt(sheet, line))
+	if p.has_method("call_text"):
+		res = p.call_text(system_prompt + PLAIN_TEXT, user_prompt(sheet, line))
 	else:
-		res = provider.call_json(system_prompt, user_prompt(sheet, line), schema())
+		res = p.call_json(system_prompt, user_prompt(sheet, line), schema())
 	if not res.get("ok", false):
 		return {"text": line, "ai": false, "why": "%s: %s" % [res.get("error_kind", ""), str(res.get("error", "")).left(120)]}
 	var text := str((res["value"] as Dictionary).get("line", "")).strip_edges().trim_prefix("\"").trim_suffix("\"")

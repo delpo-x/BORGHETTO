@@ -1079,7 +1079,7 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Prova:** 363 test superati (2 nuovi).
 - **Cosa manca:** case tenute apposta per i turisti invece che per gli abitanti; recensioni e reputazione del proprietario.
 
-## D-097 — Intenti malevoli in locale, il resto ai servizi esterni; specialisti con schema stretto
+## D-098 — Intenti malevoli in locale, il resto ai servizi esterni; specialisti con schema stretto
 - **Data:** 2026-12-06 · **Stato:** accettata dal committente il 2026-12-06 ("se non ci sono intenti malevoli... usano le api key; se vogliono fare qualcosa di malevolo usano il modello locale"; "spuntare la casella quando vanno fatti degli intrighi articolati"). Completa D-070 per l'interprete.
 - **Contesto:** con lo schema del piano libero i modelli locali sbagliavano quasi tutto (qwen2.5:7b 1 piano corretto su 10, Gemma 4 E4B 2 su 10): id inventati, tipi sbagliati, campi in più. Il testo malevolo non deve arrivare ai servizi esterni.
 - **Decisione:**
@@ -1089,3 +1089,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - `ai.ollama_model` passa a Gemma 4 E4B (`gemma4:e4b-it-q4_K_M`).
 - **Prova:** suite di valutazione (30 intenzioni + 30 parafrasi, `run_eval.gd --provider=specialisti --variants`): Gemma 4 E4B originale 55 su 60 corretti, 60 su 60 validi, mediana 16 s, massimo 30 s su GTX 1050 Ti. Qwen3 4B heretic 17 su 20, abbinamento Qwen3 + Gemma 17 su 20 e più lento (cambio di modello sulla scheda). Test 373 su 373 (10 nuovi in `test_ai_routing.gd`).
 - **Cosa manca:** collegare la catena al gioco (Fase 6) con la casella; usare `plan_is_sensitive` quando la simulazione chiede all'IA di raccontare o scrivere le azioni dei PNG; restano 5 errori di scelta dell'operazione (persuadere letto come sedurre, "lo faccio fuori" rifiutato invece di chiedere, un'attività senza l'assunzione); le parole chiave sono un filtro grezzo: le parafrasi senza parole dell'elenco vanno ai servizi esterni.
+
+## D-097 — Relazioni segrete, tradimenti e figli di un altro
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** gli adulti consenzienti (18 anni o più, mai parenti stretti, mai violenza: servono simpatia e attrazione da tutte e due le parti) possono avere una relazione segreta se almeno uno dei due ha già un partner. Ogni settimana una relazione inizia con il 3 % × (100 − onestà del traditore) / 50 se i due si conoscono (confidenza 30), si vogliono bene (simpatia 30) e si attraggono (55). Valgono anche i turisti: le avventure estive. Una relazione finisce da sola con il 6 % a settimana. Il partner tradito la scopre con il 5 % a settimana, più curiosità / 10: la sua simpatia scende di 60 verso chi tradisce e di 40 verso l'amante, il che di solito chiude la coppia (D-092), e il paese lo racconta. Una donna fino a 45 anni con un amante ha l'8 per mille a settimana di avere un figlio: il bambino prende il cognome del partner di lei e il vero padre resta un segreto (`secret_father`) finché la relazione non viene scoperta. La scena è raccontata, mai descritta.
+- **Config:** `couples.json` "affairs"; logica in `couples.gd`; `world.gd` `_affairs_week`, `lovers` nel salvataggio.
+- **Prova:** 375 test superati.
+- **Cosa manca:** il giocatore che inizia o scopre una relazione; il segreto del padre usato in dialoghi e ricatti; la gelosia prima della scoperta.

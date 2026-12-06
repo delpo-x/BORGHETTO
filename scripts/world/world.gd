@@ -143,6 +143,7 @@ var _lifecycle := Lifecycle.new()
 var _migration := Migration.new()
 var _couples := Couples.new()
 var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
+var lovers: Dictionary = {}  # "a|b" -> day a secret affair began (D-097)
 var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
 var _subst := Substances.new()
 var _purse := Purse.new()
@@ -318,8 +319,13 @@ func _ready() -> void:
 	var why := _voice.setup(voice_service, Config.get_string("ai.dialogue_model", ""),
 		Config.get_float("ai.shadow_timeout_seconds" if voice_service == "ollama" else "ai.dialogue_timeout_seconds", 8.0),
 		Config.get_value("ai.compat_services", []),
-		Config.get_string("ai.ollama_url", ""), Config.get_string("ai.shadow_model", ""))
+		Config.get_string("ai.ollama_url", ""), Config.get_string("ai.careful_model", ""))
 	Log.info("World", "voce dei dialoghi: %s" % ("attiva" if why.is_empty() else why))
+	if why.is_empty() and voice_service != "ollama":
+		# D-098: malevolent lines are rewritten on this computer, never remotely
+		var why_local := _voice.setup_local(Config.get_string("ai.ollama_url", ""),
+			Config.get_string("ai.careful_model", ""), Config.get_float("ai.careful_timeout_seconds", 90.0))
+		Log.info("World", "voce locale per le battute sensibili: %s" % ("attiva" if why_local.is_empty() else why_local))
 	if why.is_empty() and _voice.provider.has_method("warm_up"):
 		# local model (D-070): load it now, without a thread, so the first line is quick
 		var warm := HTTPRequest.new()
@@ -769,6 +775,7 @@ func _generate_population() -> void:
 		owned_units = saved.get("owned_units", {}) if typeof(saved.get("owned_units")) == TYPE_DICTIONARY else {}
 		hard_weeks = saved.get("hard_weeks", {}) if typeof(saved.get("hard_weeks")) == TYPE_DICTIONARY else {}
 		couple_since = saved.get("couple_since", {}) if typeof(saved.get("couple_since")) == TYPE_DICTIONARY else {}
+		lovers = saved.get("lovers", {}) if typeof(saved.get("lovers")) == TYPE_DICTIONARY else {}
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -826,7 +833,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -1479,9 +1486,58 @@ func _couples_week() -> void:
 			continue
 		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
 		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
+	_affairs_week(events)
 	if not events.is_empty():
 		_family_news(events)
 		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
+
+
+## D-097: secret affairs between consenting adults: they start, end, get
+## found out (the betrayed partner's warmth falls, usually ending the couple)
+## and sometimes bring a baby whose father stays a secret.
+func _affairs_week(events: Array) -> void:
+	var seed := int(population.get("seed", 0))
+	var week := clock.day()
+	for k: String in lovers.keys():
+		var ids := k.split("|")
+		if not people_by_id.has(ids[0]) or not people_by_id.has(ids[1]) or not Lifecycle.is_alive(people_by_id[ids[0]]) or not Lifecycle.is_alive(people_by_id[ids[1]]):
+			lovers.erase(k)
+	for pair: Array in _couples.affairs_started(links, people_by_id, _gen.attraction, seed, week, lovers):
+		lovers[NpcInteractions.key(pair[0], pair[1])] = week
+	var f: Dictionary = _couples.data.get("affairs", {})
+	for d: Dictionary in _couples.discovered(lovers, people_by_id, seed, week):
+		for pair: Array in [[d["partner"], d["cheater"], int(f["betrayal_warmth"])], [d["partner"], d["lover"], int(f["lover_warmth"])]]:
+			var lk := NpcInteractions.key(pair[0], pair[1])
+			var l: Dictionary = links.get(lk, {"familiarity": 10, "warmth": {}})
+			var wm: Dictionary = l.get("warmth", {})
+			wm[pair[0]] = clampi(int(wm.get(pair[0], 0)) + int(pair[2]), -100, 100)
+			l["warmth"] = wm
+			links[lk] = l
+		for p: Dictionary in population["people"]:
+			if p.get("secret_father", "") == d["lover"] and (p.get("parents", []) as Array).has(d["cheater"]):
+				p.erase("secret_father")
+		lovers.erase(d["key"])
+		events.append({"kind": "tradimento scoperto", "who": [d["partner"], d["cheater"]], "extra": [d["lover"]]})
+	for k: String in _couples.affairs_ended(lovers, seed, week):
+		lovers.erase(k)
+	for k: String in lovers.keys():
+		var mid := _couples.affair_mother(k, people_by_id, seed, week)
+		if mid.is_empty():
+			continue
+		var m: Dictionary = people_by_id[mid]
+		var ids := k.split("|")
+		var dad: Dictionary = people_by_id[ids[1] if ids[0] == mid else ids[0]]
+		var baby: Dictionary = _gen.newborn(population["people"], m, dad, seed)
+		var mate: Dictionary = people_by_id.get(str(m.get("partner", "")), {})
+		if not mate.is_empty() and mate["id"] != dad["id"]:
+			baby["surname"] = mate["surname"]
+			baby["secret_father"] = dad["id"]
+		population["people"].append(baby)
+		people_by_id[baby["id"]] = baby
+		var h := _household(str(baby["household"]))
+		if not h.is_empty():
+			(h["members"] as Array).append(baby["id"])
+		events.append({"kind": "nascita", "who": [mid, mate["id"] if not mate.is_empty() else dad["id"]], "extra": [baby["id"]]})
 
 
 func _household(id: String) -> Dictionary:
@@ -2863,6 +2919,9 @@ func story_text(s: Dictionary) -> String:
 			return "%s %s è andat%s a vivere con %s." % [when, names[0], o, names[1]]
 		"separazione":
 			return "%s %s e %s si sono lasciati." % [when, names[0], names[1]]
+		"tradimento scoperto":
+			var lover: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
+			return "%s %s ha scoperto che %s se la intendeva con %s. Una notte di urla." % [when, names[0], names[1], "%s %s" % [lover.get("first_name", "qualcuno"), lover.get("surname", "")]]
 	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else "%s ha rubato in negozio" % names[0]
 	var end := {"arrested": "Li hanno arrestati." if plural else "L'hanno arrestato.",
 		"reported": "Li hanno denunciati." if plural else "L'hanno denunciato.",

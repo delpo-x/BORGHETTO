@@ -25,11 +25,11 @@ var local: RefCounted = null
 ## Local model without refusals (D-070): the only route for shadow intents,
 ## and the next try after the remote services when none gave a valid plan.
 var shadow: RefCounted = null
-## Local model with its usual filters (D-097): interprets the texts that the
+## Local model with its usual filters (D-098): interprets the texts that the
 ## keyword screen marks as malevolent, so they never leave the computer, and
 ## is the next try after the remote services.
 var careful: RefCounted = null
-## Two-step interpreter with the narrow schema (D-097), used for the local
+## Two-step interpreter with the narrow schema (D-098), used for the local
 ## models when set; otherwise they get the single-call interpreter.
 var specialist: SpecialistInterpreter = null
 ## Max requests one provider serves at the same time.
@@ -63,7 +63,7 @@ func interpret(world: WorldSnapshot, text: String, channel: String = "intenzione
 			return _blocked("nessun modello locale", attempts)
 		var s := _local_try(shadow, "shadow", world, text, channel, attempts)
 		return s if not s.is_empty() else _menu(attempts)
-	# malevolent text (D-097): only the local models, nothing leaves the computer
+	# malevolent text (D-098): only the local models, nothing leaves the computer
 	if SensitiveWords.is_sensitive(text):
 		for slot in [[careful, "locale"], [shadow, "shadow"]]:
 			if slot[0] != null:

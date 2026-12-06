@@ -166,7 +166,7 @@ func _make_runner(name: String, opts: Dictionary, interp: Interpreter) -> Dictio
 					chain.extra.append(OpenAICompatProvider.new(cfg))
 			chain.claude = ClaudeCodeProvider.new()
 			chain.local = OllamaProvider.new("", model)
-			# D-097: malevolent text and remote failures go to the local
+			# D-098: malevolent text and remote failures go to the local
 			# models through the specialists
 			chain.careful = OllamaProvider.new("", str(opts.get("careful", "gemma4:e4b-it-q4_K_M")), 600.0)
 			var spec := SpecialistInterpreter.new()

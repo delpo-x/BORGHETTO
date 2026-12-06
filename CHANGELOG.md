@@ -6,7 +6,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
-- Interprete delle intenzioni: il testo con intenti malevoli resta sul computer e lo interpreta il modello locale; il resto va ai servizi esterni. I modelli locali lavorano in due passi con uno schema stretto: da 2 a 55 piani corretti su 60 (D-097).
+- Relazioni segrete tra adulti, tradimenti scoperti e figli con il padre segreto (D-097).
+
+- Interprete delle intenzioni: il testo con intenti malevoli resta sul computer e lo interpreta il modello locale; il resto va ai servizi esterni. I modelli locali lavorano in due passi con uno schema stretto: da 2 a 55 piani corretti su 60 (D-098).
 
 ### Corretto
 

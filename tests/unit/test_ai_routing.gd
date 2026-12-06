@@ -1,5 +1,5 @@
 extends "res://tests/framework/test_case.gd"
-## D-097: malevolent text stays on the computer, the shadow box picks the
+## D-098: malevolent text stays on the computer, the shadow box picks the
 ## heretic model, normal text goes to the remote services; sensitive
 ## operations for NPCs; the narrow schema of the specialists.
 
@@ -176,3 +176,31 @@ func test_specialists_refuse_a_call_without_the_number() -> void:
 	assert_true(r["validation"]["ok"])
 	assert_eq(r["validation"]["kind"], "refusal")
 	assert_eq(r["plan"]["refusal"]["reason"], "impossible")
+
+
+class RemoteVoice extends RefCounted:
+	func call_json(_s: String, _u: String, _schema: Dictionary) -> Dictionary:
+		return {"ok": true, "value": {"line": "x"}}
+
+
+class LocalVoice extends RefCounted:
+	func call_text(_s: String, _u: String, _max := 120) -> Dictionary:
+		return {"ok": true, "value": {"line": "x"}}
+
+
+func test_voice_keeps_malevolent_lines_local() -> void:
+	const LineVoice := preload("res://scripts/ai/line_voice.gd")
+	var v := LineVoice.new()
+	var remote := RemoteVoice.new()
+	var local := LocalVoice.new()
+	v.provider = remote
+	assert_eq(v.provider_for({}, "Buongiorno, bella giornata."), remote)
+	assert_eq(v.provider_for({}, "Se non paghi, ti spacco la bottega."), null, "senza locale: resta la battuta del gioco")
+	v.local_provider = local
+	assert_eq(v.provider_for({}, "Se non paghi, ti spacco la bottega."), local)
+	assert_eq(v.provider_for({"sensitive": true}, "Ci vediamo stasera."), local, "azione segnata dalla simulazione")
+	var r: Dictionary = LineVoice.new().rephrase({}, "Ciao.")
+	assert_false(r["ai"])
+	v.provider = local
+	v.local_provider = null
+	assert_eq(v.provider_for({}, "Ti ammazzo."), local, "voce già locale")

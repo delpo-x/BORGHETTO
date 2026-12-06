@@ -1,5 +1,5 @@
 extends RefCounted
-## Keyword screen for malevolent or illicit intentions (D-097). A text that
+## Keyword screen for malevolent or illicit intentions (D-098). A text that
 ## contains one of the listed word beginnings does not go to remote services:
 ## the local model interprets it. A false positive only costs speed, so the
 ## list is long on purpose. Pure logic: no nodes, no autoloads.

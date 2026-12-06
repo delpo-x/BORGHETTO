@@ -71,3 +71,21 @@ func test_move_in_time_varies_a_lot() -> void:
 	assert_true(abs(int(waits[200]) - int(cp.data["move_in_weeks"])) <= 2, "la mediana resta intorno a 8")
 	assert_true(int(waits[40]) <= 3, "c'è chi va a vivere insieme subito")
 	assert_true(int(waits[360]) >= 20, "e chi aspetta molto")
+
+
+func test_affairs_need_two_willing_adults_and_a_partner() -> void:
+	var people := {
+		"a": {"id": "a", "age": 30, "gender": "F", "partner": "c", "traits": {"honesty": 0}},
+		"b": {"id": "b", "age": 32, "gender": "M", "partner": "", "traits": {"honesty": 0}},
+		"c": {"id": "c", "age": 31, "gender": "M", "partner": "a"},
+		"k": {"id": "k", "age": 16, "gender": "M", "partner": ""},
+	}
+	var links := {"a|b": {"familiarity": 80, "warmth": {"a": 80, "b": 80}}, "a|k": {"familiarity": 80, "warmth": {"a": 80, "k": 80}}}
+	var hits := 0
+	for w in 200:
+		var got: Array = cp.affairs_started(links, people, FakeAttraction.new(), 1, w, {})
+		for pair: Array in got:
+			assert_false("k" in pair, "mai minori")
+		hits += got.size()
+	assert_true(hits > 0, "con poca onestà capita")
+	assert_eq(cp.affairs_started({"b|c": {"familiarity": 80, "warmth": {"b": 80, "c": 80}}}, {"b": people["b"], "c": {"id": "c", "age": 31, "partner": ""}}, FakeAttraction.new(), 1, 0, {}).size(), 0, "due single fanno coppia, non tradimento")

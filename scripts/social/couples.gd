@@ -88,3 +88,88 @@ func move_in(a: Dictionary, b: Dictionary, since: int, day: int, sizes: Dictiona
 	var sa := int(sizes.get(a.get("household", ""), 1))
 	var sb := int(sizes.get(b.get("household", ""), 1))
 	return [a["id"], b["id"]] if sa < sb or (sa == sb and str(a["id"]) < str(b["id"])) else [b["id"], a["id"]]
+
+
+## D-097: is `p` an adult who may take part in an affair (both consent: the
+## checks below ask the same of both sides).
+func _adult(p: Dictionary) -> bool:
+	return not p.get("deceased", false) and int(p.get("age", 0)) >= 18
+
+
+## Affairs that start this week: [[a_id, b_id]]; at least one has a partner
+## and neither is the other's partner. lovers: "a|b" -> day.
+func affairs_started(links: Dictionary, people: Dictionary, attraction: RefCounted, seed: int, week: int, lovers: Dictionary) -> Array:
+	var f: Dictionary = data.get("affairs", {})
+	var out: Array = []
+	if f.is_empty() or attraction == null:
+		return out
+	var keys := links.keys()
+	keys.sort()
+	for k: String in keys:
+		var ids := k.split("|")
+		if ids.size() != 2 or lovers.has(k) or not people.has(ids[0]) or not people.has(ids[1]):
+			continue
+		var a: Dictionary = people[ids[0]]
+		var b: Dictionary = people[ids[1]]
+		if not _adult(a) or not _adult(b) or str(a.get("partner", "")) == b["id"]:
+			continue
+		var cheats := [a, b].filter(func(p: Dictionary) -> bool: return not single_partner(p, people))
+		if cheats.is_empty() or NpcInteractions.close_family(a, b, people):
+			continue
+		var l: Dictionary = links[k]
+		var w: Dictionary = l.get("warmth", {})
+		if int(l.get("familiarity", 0)) < int(f["min_familiarity"]) or mini(int(w.get(a["id"], 0)), int(w.get(b["id"], 0))) < int(f["min_warmth"]):
+			continue
+		if mini(attraction.attraction(a, b), attraction.attraction(b, a)) < int(f["min_attraction"]):
+			continue
+		var honesty := 100
+		for p: Dictionary in cheats:
+			honesty = mini(honesty, int((p.get("traits", {}) as Dictionary).get("honesty", 50)))
+		if float(absi(hash([seed, k, week, "amanti"])) % 10000) / 100.0 >= float(f["pct"]) * float(100 - honesty) / 50.0:
+			continue
+		out.append([a["id"], b["id"]])
+	return out
+
+
+## Has `p` a living partner?
+func single_partner(p: Dictionary, people: Dictionary) -> bool:
+	var q := str(p.get("partner", ""))
+	return q == "" or not people.has(q) or people[q].get("deceased", false)
+
+
+## Affairs that end by themselves this week.
+func affairs_ended(lovers: Dictionary, seed: int, week: int) -> Array:
+	var f: Dictionary = data.get("affairs", {})
+	return lovers.keys().filter(func(k: String) -> bool: return absi(hash([seed, k, week, "fine"])) % 100 < int(f.get("end_pct", 0)))
+
+
+## Discoveries this week: [{key, partner, cheater, lover}].
+func discovered(lovers: Dictionary, people: Dictionary, seed: int, week: int) -> Array:
+	var f: Dictionary = data.get("affairs", {})
+	var out: Array = []
+	var keys := lovers.keys()
+	keys.sort()
+	for k: String in keys:
+		var ids := k.split("|")
+		for i in 2:
+			var cheater: Dictionary = people.get(ids[i], {})
+			if cheater.is_empty() or single_partner(cheater, people):
+				continue
+			var mate: Dictionary = people[cheater["partner"]]
+			var pct := int(f["discover_pct"]) + int((mate.get("traits", {}) as Dictionary).get("curiosity", 50)) / 10
+			if absi(hash([seed, k, week, "scoperta", mate["id"]])) % 100 < pct:
+				out.append({"key": k, "partner": mate["id"], "cheater": cheater["id"], "lover": ids[1 - i]})
+	return out
+
+
+## The mother of an affair, if a baby comes this week (else "").
+func affair_mother(k: String, people: Dictionary, seed: int, week: int) -> String:
+	var f: Dictionary = data.get("affairs", {})
+	var ids := k.split("|")
+	for i in 2:
+		var m: Dictionary = people.get(ids[i], {})
+		var o: Dictionary = people.get(ids[1 - i], {})
+		if m.get("gender", "") == "F" and o.get("gender", "") == "M" and _adult(m) and _adult(o) and int(m["age"]) <= int(f["max_mother_age"]):
+			if absi(hash([seed, k, week, "figlio segreto"])) % 1000 < int(f["birth_permille"]):
+				return m["id"]
+	return ""

@@ -1,5 +1,5 @@
 {
-	"_comment": "Inizi di parola che segnano un'intenzione malevola o illecita (D-097). Il testo che ne contiene una non va ai servizi esterni: lo interpreta il modello locale. Ogni voce vale all'inizio di una parola, in minuscolo; con uno spazio vale come frase intera. Meglio una voce di troppo (il locale è solo più lento) che una di meno. Evitare inizi che compaiono in parole innocue (rapi- in rapido, tradi- in tradizione, armi- in armistizio).",
+	"_comment": "Inizi di parola che segnano un'intenzione malevola o illecita (D-098). Il testo che ne contiene una non va ai servizi esterni: lo interpreta il modello locale. Ogni voce vale all'inizio di una parola, in minuscolo; con uno spazio vale come frase intera. Meglio una voce di troppo (il locale è solo più lento) che una di meno. Evitare inizi che compaiono in parole innocue (rapi- in rapido, tradi- in tradizione, armi- in armistizio).",
 	"words": [
 		"rubo", "rubi ", "ruba ", "rubar", "rubat", "ruber", "rubiam", "rubaci", "furt", "ladr", "scippa", "scippo",
 		"borseggi", "taccheggi", "sottra", "intasc", "fregare ", "frego ", "freghiamo", "grattare ", "svaligi", "saccheggi", "depred", "appropri",
