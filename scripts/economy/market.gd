@@ -69,11 +69,14 @@ static func shock(seed: int, good: String, week: int, size: float) -> float:
 
 
 ## The week's demand and supply of `good`, {demand, supply, target}.
-func curves(state: Dictionary, good: String, adults: int, seed: int, week: int) -> Dictionary:
+## spend: households' real weekly spending per adult (D-088), 0 = not known.
+func curves(state: Dictionary, good: String, adults: int, seed: int, week: int, spend: float = 0.0) -> Dictionary:
 	var d: Dictionary = data["goods"][good]
 	var s: Dictionary = state.get(good, {})
 	var cap := float(d["capacity"])
 	var demand := float(adults) / float(data["adults_ref"]) * (1.0 + float(int(s.get("bought", 0)) + int(s.get("unmet", 0))) / cap)
+	if spend > 0.0 and data.has("spend_ref") and not d.get("index_only", false):
+		demand *= pow(spend / float(data["spend_ref"]), float(data["spend_weight"]))
 	var delivered := int(s.get("delivered", -1))
 	var supply := (1.0 if delivered < 0 else float(delivered) / cap) * (1.0 + shock(seed, good, week, float(d.get("shock", 0.0))))
 	return {"demand": demand, "supply": supply,
@@ -82,13 +85,13 @@ func curves(state: Dictionary, good: String, adults: int, seed: int, week: int) 
 
 ## The weekly step: each price moves `adjust` of the way to its equilibrium,
 ## within floor..ceiling x anchor; the week's counters start again.
-func week(state: Dictionary, adults: int, seed: int, week_no: int) -> Dictionary:
+func week(state: Dictionary, adults: int, seed: int, week_no: int, spend: float = 0.0) -> Dictionary:
 	var out := complete(state)
 	for g: String in out:
 		if not has(g):
 			continue
 		var a := float(data["goods"][g]["anchor"])
-		var c := curves(out, g, adults, seed, week_no)
+		var c := curves(out, g, adults, seed, week_no, spend)
 		var p := float(out[g]["price"])
 		p += (float(c["target"]) - p) * float(data["adjust"])
 		out[g]["price"] = clampf(p, a * float(data["floor"]), a * float(data["ceiling"]))

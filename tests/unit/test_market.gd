@@ -72,3 +72,14 @@ func test_energy_and_cpi() -> void:
 		e = mk.week(e, 90, 3, w)
 		moved[mk.price(e, "energy")] = true
 	assert_true(moved.size() > 3, "le bollette oscillano")
+
+
+func test_spending_moves_demand() -> void:
+	var st: Dictionary = mk.complete({})
+	var base: Dictionary = mk.curves(st, "bread", 90, 1, 7)
+	var same: Dictionary = mk.curves(st, "bread", 90, 1, 7, float(mk.data["spend_ref"]))
+	var rich: Dictionary = mk.curves(st, "bread", 90, 1, 7, float(mk.data["spend_ref"]) * 2.0)
+	assert_near(float(same["demand"]), float(base["demand"]), 0.0001)
+	assert_true(float(rich["target"]) > float(base["target"]), "più spesa, prezzo più alto")
+	var energy: Dictionary = mk.curves(st, "energy", 90, 1, 7, float(mk.data["spend_ref"]) * 2.0)
+	assert_near(float(energy["demand"]), float(mk.curves(st, "energy", 90, 1, 7)["demand"]), 0.0001)

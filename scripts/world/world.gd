@@ -2159,7 +2159,9 @@ func live_week() -> Dictionary:
 		_loan_week()
 		if not _market.data.is_empty():
 			var adults := living().filter(func(x: Dictionary) -> bool: return int(x.get("age", 0)) >= 18).size()
-			market = _market.week(_prices(), adults, int(population.get("seed", 0)), clock.day())
+			var real := float(rep.get("spent", 0)) / maxf(_market.cpi(market), 0.01) / maxf(_span_passed / 7.0, 0.01)
+
+			market = _market.week(_prices(), adults, int(population.get("seed", 0)), clock.day(), real / maxf(float(adults), 1.0))
 			_quote()
 			Log.info("World", "mercato: pane %s, indice spesa %.2f" % [Purse.money(_market.price(market, "bread")), _market.food_index(market)])
 		Log.info("World", "soldi del paese: %d stipendi, %d non pagati, %d pensioni, %d famiglie in difficoltà" % [

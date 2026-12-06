@@ -933,3 +933,17 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 346 su 346 (1 nuovo: la famiglia con 20.000 € in più spende almeno 1.500 € in più, nessun soldo creato), autotest OK.
   - Simulazione di 104 settimane: i risparmi totali salgono da 520.000 a circa 800.000 € nel primo anno e poi si fermano (846.000 € alla settimana 104). Da 0 a 3 famiglie stanno sotto i 1.000 €, con 1-2 prestiti aperti. L'indice dei prezzi resta a 0,98.
 - **Cosa resta da guardare:** il pane resta a 2,49 € per due anni, e l'indice dei prezzi non si muove. La domanda del mercato dipende solo dal numero di adulti, non da quanto spendono le famiglie.
+
+## D-088 — La domanda del mercato segue la spesa delle famiglie
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** la domanda di ogni bene dipendeva solo dal numero di adulti. I soldi in più delle famiglie (D-087) non toccavano i prezzi.
+- **Decisione:**
+  - La domanda D di D-075 è moltiplicata per (spesa reale settimanale per adulto / `spend_ref`)^`spend_weight`. La spesa reale è cibo più botteghe della settimana, divisa per l'indice dei prezzi.
+  - `spend_ref` vale 200 € (la spesa misurata alla prima settimana) e `spend_weight` vale 0,3.
+  - Il prezzo dell'energia resta fuori: segue il mercato esterno.
+  - Il circuito si chiude da solo: prezzi più alti fanno salire l'indice, l'indice alza i cuscinetti delle famiglie (D-087) e la spesa dai risparmi cala.
+- **Prova:**
+  - Test 347 su 347 (1 nuovo), autotest OK.
+  - Simulazione di 104 settimane: l'indice dei prezzi sale a 1,15 nel primo anno e a 1,19 nel secondo, rallentando; il pane passa da 2,50 a 3,33 €. I risparmi delle famiglie salgono a 990.000 € e rallentano.
+  - Con `spend_weight` a 0,5 l'inflazione era del 27% il primo anno: troppa.
+- **Nota:** l'inflazione nasce dai soldi che entrano da fuori (`outside_sales`, pensioni, assegni). Export, turisti e immigrazione sono il prossimo passo.
