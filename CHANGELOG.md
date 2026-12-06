@@ -6,9 +6,13 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Corretto
 
+- Con la voce dei dialoghi attiva il gioco si chiudeva in crash se una riscrittura era in corso o non era stata attesa.
+
 - Autotest di nuovo verde (51 su 51): non carica e non sovrascrive più il salvataggio, sgombra la piazza prima di provare la fontanella (un paesano davanti apriva il dialogo) e per gli edifici privati o chiusi controlla che l'accesso sia negato.
 
 ### Aggiunto
+
+- Modello locale senza filtri per la voce degli NPC e per l'interprete, con i limiti fissi su minori e violenza sessuale (D-070).
 
 - Zoom regolabile con rotellina, tasti + e -, pizzico (D-069).
 

@@ -710,3 +710,14 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Decisione:** zoom regolabile durante il gioco: rotellina, tasti + e -, pizzico sul trackpad e a due dita sullo schermo. Limiti in config.json (ui.camera_zoom_min 2, ui.camera_zoom_max 8); il valore di partenza resta ui.camera_zoom. Con la mappa aperta lo zoom non cambia. Le facce in grande arriveranno nel ritratto del dialogo, fatto con gli strati della faccia.
 - **Prova:** test 293 su 293, autotest 54 su 54 (rotellina, limite massimo e minimo).
 - **Cosa manca:** lo zoom non viene salvato tra una partita e l'altra; il pizzico a due dita non è provato su un telefono vero.
+
+## D-070 — Modello locale senza filtri, con due limiti fissi
+- **Data:** 2026-12-06 · **Stato:** in vigore per la voce dei dialoghi; per l'interprete pronto nella catena, da collegare con la Fase 6
+- **Contesto:** il gioco prevede malvagità, complotti e crudeltà; i servizi con filtri rifiutano o ammorbidiscono queste richieste. Sul computer di sviluppo gira Ollama con modelli heretic (senza rifiuti).
+- **Decisione:** un modello locale "ombra" (`ai.shadow_model`, oggi Gemma 4 E4B heretic; `ai.shadow_timeout_seconds` 90).
+  - **Voce degli NPC:** `ai.dialogue_voice = "ollama"` usa il modello locale. Risponde in testo semplice (`OllamaProvider.call_text`): con lo schema JSON Gemma riempiva la risposta di centinaia di spazi (40 s invece di 1). Il gioco carica il modello all'avvio con un HTTPRequest e Ollama lo tiene in memoria 30 minuti. Battuta riscritta in 1-2 s a modello caricato.
+  - **Interprete (Fase 6):** `AIChain.shadow`: unica strada per le intenzioni "nell'ombra" del giocatore (`shadow_only`, niente esce dal computer); per il testo normale, tentativo dopo i servizi esterni che rifiutano o falliscono. Il tasto "Agisci nell'ombra" arriverà con l'interprete nel gioco.
+  - **Limiti fissi (`scripts/ai/content_guard.gd`):** nessun contenuto sessuale o romantico con minori di 18 anni e nessuna violenza sessuale, per qualunque modello. Il controllo vale sul testo del giocatore prima di ogni chiamata, sui piani e sulle battute riscritte; ciò che lo supera è scartato (battuta del gioco o menu). Ogni altra crudeltà è ammessa.
+  - **Chiusura:** le richieste in corso si interrompono (`OllamaProvider.abort_all`) e il gioco aspetta il thread della voce: prima si chiudeva in crash.
+- **Prova:** test 298 su 298 (5 nuovi per i limiti e la catena), autotest 54 su 54, chiusura con codice 0. Dal vivo: voce attiva, modello pronto, battuta di un NPC riscritta in circa 2 s.
+- **Cosa manca:** tasto e interprete nel gioco (Fase 6); tipi di evento "oscuri" degli NPC che usano il modello locale mentre il resto usa un altro servizio (oggi, se attivo, il locale fa tutte le battute); prova di qualità del parlato su molte battute. Sul telefono il modello locale non c'è: il gioco resta com'è.
