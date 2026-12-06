@@ -31,6 +31,7 @@ const Needs := preload("res://scripts/npc/needs.gd")
 const Custody := preload("res://scripts/social/custody.gd")
 const Crimes := preload("res://scripts/social/crimes.gd")
 const Gossip := preload("res://scripts/social/gossip.gd")
+const Phone := preload("res://scripts/social/phone.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -96,6 +97,9 @@ var custody: Dictionary = {}
 var _crimes := Crimes.new()
 var crimes: Array = []  # town crime log (D-048)
 var _gossip := Gossip.new()
+var _phone := Phone.new()
+var phone_log: Array = []  # calls made (D-073)
+var _on_call := ""  # villager on the phone with the player, "" if none
 var gossip: Dictionary = {}  # who knows what about crimes (D-049)
 var _calendar := Calendar.new()
 var _lifecycle := Lifecycle.new()
@@ -165,6 +169,7 @@ func _ready() -> void:
 	_hud.settings_panel.closed.connect(func() -> void: _player.input_enabled = not _transitioning)
 	_hud.npc_card.closed.connect(_restore_input)
 	_hud.dialogue_panel.closed.connect(func() -> void:
+		_on_call = ""
 		_restore_input()
 		save_world())
 	_hud.dialogue_panel.line_sent.connect(_on_line_sent)
@@ -203,6 +208,10 @@ func _ready() -> void:
 		for e in _subst.errors:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
+	_hud.phone_pressed.connect(open_phone)
+	if not _phone.load_default():
+		for e in _phone.errors:
+			Log.error("World", e)
 	_hud.choice_panel.chosen.connect(_on_choice)
 	if not _lifecycle.load_default():
 		for e in _lifecycle.errors:
@@ -663,6 +672,7 @@ func _generate_population() -> void:
 		Calendar.from_saved(saved.get("calendar", {}), clock.day())
 		crimes = Crimes.from_saved(saved.get("crimes", []))
 		gossip = Gossip.from_saved(saved.get("gossip", {}))
+		phone_log = Phone.from_saved(saved.get("phone_log", []))
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
 		economy = Purse.from_saved(saved.get("economy", {}))
 		player = PlayerProfile.from_saved(saved.get("player", {}), _gen.appearance)
@@ -709,7 +719,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation},
 		"households": population["households"]})
 	if not ok:
@@ -931,6 +941,69 @@ func _charge(to: String, cents: int, reason: String, debt: bool = false) -> bool
 	return true
 
 
+## The phone (D-073): contacts whose number the player knows, and the log.
+func open_phone() -> void:
+	if _transitioning or _hud.dialogue_panel.visible or _phone.data.is_empty():
+		return
+	var contacts: Array = []
+	for id: String in knowledge:
+		if knows(id, "phone") and people_by_id.has(id) and Lifecycle.is_alive(people_by_id[id]):
+			contacts.append({"id": id, "label": "Chiama " + NpcCard.title_of(people_by_id[id], true)})
+	contacts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["label"] < b["label"])
+	var lines := PackedStringArray()
+	for i in range(phone_log.size() - 1, maxi(phone_log.size() - 6, 0) - 1, -1):
+		var e: Dictionary = phone_log[i]
+		var who: Dictionary = people_by_id.get(e["npc"], {})
+		lines.append("Giorno %d, %02d:%02d — %s%s" % [int(e["day"]), int(e["minute"]) / 60, int(e["minute"]) % 60,
+			NpcCard.title_of(who, true) if not who.is_empty() else "?", "" if e["answered"] else " (non ha risposto)"])
+	var text := _phone.text("no_contacts") if contacts.is_empty() else ("
+".join(lines) if not lines.is_empty() else _phone.text("log_empty"))
+	_ask("phone", _phone.text("title"), text, contacts)
+
+
+## The player calls `id`: they may answer, then the dialogue opens at a distance.
+func _call(id: String) -> void:
+	var p: Dictionary = people_by_id.get(id, {})
+	if p.is_empty():
+		return
+	var minute := clock.minute_of_day()
+	var place := npc_where(p, minute)
+	var where := "cells" if place == Custody.CELLS else ("work" if place != "" and place == str(_workplaces.get(p["job"], "")) else "")
+	var rel: Dictionary = relations.get(id, {})
+	var answered := Phone.roll(int(population.get("seed", 0)), id, clock.day(), minute) <= _phone.answer_chance(rel, minute, where)
+	phone_log = _phone.logged(phone_log, id, clock.day(), minute, answered)
+	var name := NpcCard.title_of(p, true)
+	Log.info("World", "telefonata a %s: %s" % [id, "risponde" if answered else "nessuna risposta"])
+	if not answered:
+		_message_cell = player_cell()
+		_hud.show_message(_phone.text("title"), _phone.text("no_answer").format({"name": name}))
+		return
+	open_dialogue(id)
+	_on_call = id
+	_hud.dialogue_panel.set_title(_phone.text("call_title").format({"name": name}))
+
+
+func _asks_number(text: String) -> bool:
+	var low := text.to_lower()
+	for k: String in _phone.data["topic"]["keywords"]:
+		if low.contains(k):
+			return true
+	return false
+
+
+## The player asks `p` for their number (D-073).
+func _number_asked(npc_id: String, p: Dictionary) -> void:
+	var seed := int(population.get("seed", 0))
+	var key := "give_already"
+	if not knows(npc_id, "phone"):
+		key = "give_ok" if _phone.gives_number(relations.get(npc_id, {})) else "give_no"
+	if key == "give_ok":
+		var facts: Array = knowledge.get(npc_id, [])
+		facts.append("phone")
+		knowledge[npc_id] = facts
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _phone.text(key, seed + clock.day(), npc_id), false)
+
+
 func open_pocket() -> void:
 	if _transitioning or _hud.dialogue_panel.visible or _subst.data.is_empty():
 		return
@@ -964,6 +1037,9 @@ func _on_choice(id: String) -> void:
 		return
 	if mode == "jobs":
 		_choose_job(id)
+		return
+	if mode == "phone":
+		_call(id)
 		return
 	if mode == "task":
 		_task_done(id)
@@ -1446,7 +1522,10 @@ func open_dialogue(npc_id: String) -> void:
 	_hud.hide_message()
 	_player.input_enabled = false
 	_player.velocity = Vector2.ZERO
-	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), _dialogue.topics)
+	var topics: Array = _dialogue.topics.duplicate()
+	if not _phone.data.is_empty():
+		topics.insert(maxi(topics.size() - 1, 0), _phone.data["topic"])
+	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), topics)
 	_refresh_actions(npc_id)
 
 
@@ -1916,7 +1995,11 @@ func _on_line_sent(topic: String, text: String) -> void:
 	if topic.is_empty():
 		topic = _dialogue.topic_from_text(text, people_by_id)
 	_hud.dialogue_panel.add_line("Tu (sussurri)" if whisper else "Tu", text, true)
-	_overhear(npc_id, whisper)
+	if _on_call == "":
+		_overhear(npc_id, whisper)
+	if not _phone.data.is_empty() and (topic == "phone" or _asks_number(text)):
+		_number_asked(npc_id, p)
+		return
 	var turn := int(_turns.get(npc_id, 0)) + 1
 	_turns[npc_id] = turn
 	var where := npc_where(p, clock.minute_of_day())

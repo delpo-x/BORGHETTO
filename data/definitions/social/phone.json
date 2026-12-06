@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"_doc": "Phone v1 (GDD §18.9, D-073). Numbers are knowledge: a villager gives theirs when asked if familiarity >= give.min_familiarity and warmth >= give.min_warmth. A call is answered with chance base + familiarity / familiarity_divisor, clamped 0..95: at_work if they are at their workplace, night between night_from and night_to (minutes of the day), 0 when held in the cells or when warmth < hang_up_warmth. The roll is fixed per villager, day and hour. The log keeps the last log_max calls.",
+	"give": {"min_familiarity": 15, "min_warmth": 0},
+	"answer": {"base": 85, "at_work": 50, "night": 10, "night_from": 1380, "night_to": 420, "familiarity_divisor": 5, "hang_up_warmth": -30},
+	"log_max": 30,
+	"topic": {"id": "phone", "label": "Chiedi il numero di telefono", "keywords": ["numero", "telefono", "cellulare"]},
+	"texts": {
+		"title": "Telefono",
+		"no_contacts": "In rubrica non hai ancora nessuno. Chiedi il numero a chi conosci.",
+		"log_empty": "Nessuna chiamata.",
+		"call_title": "Al telefono con {name}",
+		"no_answer": "{name} non risponde.",
+		"give_ok": ["Certo, segnati il mio numero.", "Ecco il mio numero, chiamami quando vuoi."],
+		"give_no": ["Il mio numero? Ci conosciamo appena.", "Preferisco di no, scusa."],
+		"give_already": ["Il mio numero ce l'hai già."]
+	}
+}

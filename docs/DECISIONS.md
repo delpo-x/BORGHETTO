@@ -741,3 +741,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Promettere** (leva "Prometti 20 € entro 3 giorni"): forza 15 + confidenza/4, fino a 30; zero con chi ha già visto una promessa mancata. Se il PNG accetta, il giocatore gli deve 20 €. Alla scadenza il gioco paga da solo se i soldi ci sono (ricordo "promessa mantenuta"), altrimenti la promessa è mancata: −30 di simpatia, ricordo fisso, fatto di reputazione `promessa_mancata` (−10). Le promesse si salvano col mondo. Ordine se si scelgono più pressioni: minaccia, mazzetta, promessa.
 - **Prova:** test 305 su 305 (3 nuovi), autotest 54 su 54.
 - **Cosa manca:** scegliere a voce quale voce raccontare (oggi la più fresca); inventare una voce falsa; pagare la promessa a mano prima della scadenza; prova dal vivo.
+
+## D-073 — Telefono v1
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** il GDD (§18.9, D-017) vuole il telefono come canale a sé: un oggetto con registro, i numeri come conoscenze. Era l'ultimo pezzo della Fase 3.
+- **Decisione** (`scripts/social/phone.gd`, `data/definitions/social/phone.json`):
+  - **Numeri:** nel dialogo c'è l'argomento "Chiedi il numero di telefono" (o una frase con "numero", "telefono", "cellulare"). Il PNG lo dà con confidenza almeno 15 e simpatia non negativa; il numero diventa la conoscenza `phone`.
+  - **Rubrica e registro:** pulsante "Telefono" accanto a "Tasca". Mostra le ultime chiamate e un contatto per ogni numero noto di un vivo. Il registro tiene le ultime 30 chiamate e si salva col mondo.
+  - **Chiamata:** risponde con probabilità 85 (50 al lavoro, 10 di notte tra le 23 e le 7) + confidenza/5, al massimo 95; mai dalle celle o con simpatia sotto −30. L'esito è fisso per persona, giorno e ora. Se risponde si apre il dialogo con il titolo "Al telefono con …": argomenti, operazioni e leve valgono come di persona, e chi è vicino al giocatore non sente la telefonata del PNG (non scatta l'origliare).
+- **Prova:** test 309 su 309 (4 nuovi), autotest 54 su 54.
+- **Cosa manca:** messaggi; il PNG che chiama il giocatore; numeri passati da altri o letti su elenchi; credito o costo delle chiamate; posto del pulsante sullo schermo del telefono (ora sono quattro pulsanti nell'angolo); prova dal vivo.

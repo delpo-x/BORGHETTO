@@ -7,6 +7,7 @@ signal interact_pressed
 signal map_pressed
 signal settings_pressed
 signal pocket_pressed
+signal phone_pressed
 
 const JoystickScript := preload("res://scripts/ui/virtual_joystick.gd")
 const MapPanelScript := preload("res://scripts/ui/map_panel.gd")
@@ -157,6 +158,15 @@ func _ready() -> void:
 	pocket_button.pressed.connect(func() -> void: pocket_pressed.emit())
 	MapPanelScript.press_feedback(pocket_button)
 	corner.add_child(pocket_button)
+
+	var phone_button := Button.new()
+	phone_button.text = "Telefono"
+	phone_button.custom_minimum_size = Vector2(156, 60)
+	phone_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(phone_button, 24)
+	phone_button.pressed.connect(func() -> void: phone_pressed.emit())
+	MapPanelScript.press_feedback(phone_button)
+	corner.add_child(phone_button)
 
 	map_panel = MapPanelScript.new()
 	root.add_child(map_panel)
