@@ -39,6 +39,7 @@ const Hiring := preload("res://scripts/economy/hiring.gd")
 const Business := preload("res://scripts/economy/business.gd")
 const Housing := preload("res://scripts/economy/housing.gd")
 const Trade := preload("res://scripts/economy/trade.gd")
+const Blackmail := preload("res://scripts/social/blackmail.gd")
 const Credit := preload("res://scripts/economy/credit.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
@@ -143,6 +144,7 @@ var _lifecycle := Lifecycle.new()
 var _migration := Migration.new()
 var _couples := Couples.new()
 var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
+var _blackmail := Blackmail.new()
 var lovers: Dictionary = {}  # "a|b" -> day a secret affair began (D-097)
 var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
 var _subst := Substances.new()
@@ -303,6 +305,7 @@ func _ready() -> void:
 	if not _quirks.load_default():
 		for e in _quirks.errors:
 			Log.error("World", e)
+	_blackmail.load_default()
 	if not _courtship.load_default():
 		for e in _courtship.errors:
 			Log.error("World", e)
@@ -2828,6 +2831,8 @@ func _refresh_actions(npc_id: String) -> void:
 	_hud.dialogue_panel.set_actions(_ops.operations(), targets, levers)
 	var rel: Dictionary = relations.get(npc_id, {})
 	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel)
+	if _affair_known(npc_id) != "":
+		court.append({"id": "blackmail", "label": str(_blackmail.data.get("label", "Ricatta"))})
 	_hud.dialogue_panel.set_courtship(court, _courtship.stage_label(rel))
 
 
@@ -3167,9 +3172,63 @@ func _on_player_created(choice: Dictionary) -> void:
 	Log.info("World", "personaggio creato")
 
 
+## D-100: the affair of `npc_id` the player has heard of and that still goes
+## on: its "a|b" key, or "".
+func _affair_known(npc_id: String) -> String:
+	if _blackmail.data.is_empty() or str(people_by_id.get(npc_id, {}).get("partner", "")) == "":
+		return ""
+	for sid: String in gossip.get(PLAYER_ID, {}):
+		var s: Dictionary = gossip[PLAYER_ID][sid]
+		var who: Array = s.get("who", [])
+		if str(s.get("kind", "")) == "tradimento" and who.size() == 2 and who.has(npc_id):
+			var k := NpcInteractions.key(str(who[0]), str(who[1]))
+			if lovers.has(k):
+				return k
+	return ""
+
+
+## D-100: the player demands money for keeping quiet.
+func _blackmail_npc(npc_id: String) -> void:
+	var p: Dictionary = people_by_id[npc_id]
+	var k := _affair_known(npc_id)
+	var key := "court|blackmail|%s|%d" % [npc_id, clock.day()]
+	if k == "" or _tried.has(key):
+		return
+	_tried[key] = true
+	var hid := str(p.get("household", ""))
+	var have := Purse.balance(economy, hid) if not economy.is_empty() else 0
+	var ask := _blackmail.demand(have)
+	var mate := str(p["partner"])
+	var attach := int((links.get(NpcInteractions.key(npc_id, mate), {}).get("warmth", {}) as Dictionary).get(npc_id, 0))
+	var r := _blackmail.resolve(p, attach, have >= ask, absi(hash([int(population.get("seed", 0)), npc_id, clock.day(), "ricatto"])) % 100)
+	_hud.dialogue_panel.add_line("Tu", "(So della tua relazione. Il mio silenzio costa %s.)" % Purse.money(ask), true)
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
+	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
+	rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"]), -100, 100)
+	relations[npc_id] = rel
+	if r["paid"]:
+		var res := _purse.pay(economy, hid, Purse.PLAYER, ask, "ricatto", clock.day(), clock.minute_of_day())
+		if res["ok"]:
+			economy = res["state"]
+		_remember(npc_id, "blackmailed", 3)
+		if not _rep.data.is_empty():
+			reputation = _rep.learned(reputation, npc_id, "ricatto", true)  # in private: only the victim knows
+	elif r["confess"]:
+		var ids := k.split("|")
+		var events: Array = []
+		_affair_found({"key": k, "partner": mate, "cheater": npc_id, "lover": ids[1] if ids[0] == npc_id else ids[0]}, events)
+		_family_news(events)
+	_refresh_actions(npc_id)
+	Log.info("World", "ricatto su %s: %s" % [npc_id, "pagato" if r["paid"] else ("confessa" if r["confess"] else "rifiuta")])
+
+
 ## A courtship step from the composer (D-035).
 func _on_courtship_requested(action: String) -> void:
 	var npc_id: String = _hud.dialogue_panel.npc_id
+	if action == "blackmail":
+		if people_by_id.has(npc_id):
+			_blackmail_npc(npc_id)
+		return
 	var p: Dictionary = people_by_id.get(npc_id, {})
 	if p.is_empty() or player.is_empty():
 		return

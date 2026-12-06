@@ -1,0 +1,29 @@
+extends "res://tests/framework/test_case.gd"
+## Blackmail with a secret affair (D-100).
+
+const Blackmail := preload("res://scripts/social/blackmail.gd")
+
+var b: RefCounted
+
+
+func before_each() -> void:
+	b = Blackmail.new()
+	b.load_default()
+
+
+func test_demand_is_bounded() -> void:
+	assert_eq(b.demand(0), 5000)
+	assert_eq(b.demand(100000000), 200000)
+
+
+func test_timid_and_attached_pay_more_often() -> void:
+	var timid := {"social": {"assertiveness": 10}}
+	var bold := {"social": {"assertiveness": 90}}
+	assert_true(b.chance(timid, 80) > b.chance(bold, 0))
+
+
+func test_honest_who_refuses_confesses() -> void:
+	var r: Dictionary = b.resolve({"traits": {"honesty": 90}}, 0, false, 99)
+	assert_false(r["paid"])
+	assert_true(r["confess"])
+	assert_false(b.resolve({"traits": {"honesty": 10}}, 0, false, 99)["confess"])

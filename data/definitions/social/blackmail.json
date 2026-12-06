@@ -1,0 +1,19 @@
+{
+	"schema_version": 1,
+	"_doc": "D-100: blackmail with a secret affair. The player who knows a 'tradimento' story about a villager whose affair is still going can demand money for silence. Demand = share of the villager's household money, within min_cents..max_cents. Chance to pay = base + (50 - assertiveness) / 2 + (attachment to the partner: warmth toward them) / 4, clamped to min..max %. Paying: money passes, warmth toward the player drops by paid_warmth, the villager remembers. Refusing: warmth drops by refused_warmth, and an honest villager (honesty >= confess_honesty) confesses to the partner at once (the affair is found out, D-097). Once a day per villager. A crime: the reputation deed is 'ricatto'.",
+	"share": 0.05,
+	"min_cents": 5000,
+	"max_cents": 200000,
+	"base": 30,
+	"min": 5,
+	"max": 90,
+	"paid_warmth": -40,
+	"refused_warmth": -25,
+	"confess_honesty": 70,
+	"label": "Ricatta: so della tua relazione",
+	"lines": {
+		"paid": ["Va bene. Tieni, e non farti più vedere.", "Prendi i soldi e sta' zitto. Ti odio."],
+		"refused": ["Fai pure. Non ti do niente.", "Ricattami quanto vuoi, non pago."],
+		"confess": ["Basta. Glielo dico io, stasera. E tu vattene."]
+	}
+}

@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il giocatore può ricattare chi tradisce: paga, rifiuta o confessa (D-100).
+
 - I tradimenti si confidano, girano come pettegolezzi e il giocatore può svelarli al partner (D-099).
 
 - Il giocatore può passare la notte con chi frequenta, con relazioni segrete, scoperte e figli (D-098).

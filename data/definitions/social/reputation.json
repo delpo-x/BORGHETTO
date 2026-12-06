@@ -62,6 +62,10 @@
 		"funerale": {
 			"points": 3,
 			"text": "{when} c'era anche {who} al funerale{where}. Un bel gesto."
+		},
+		"ricatto": {
+			"points": -20,
+			"text": "{when} {who} ha ricattato qualcuno per un segreto{where}."
 		}
 	},
 	"labels": [

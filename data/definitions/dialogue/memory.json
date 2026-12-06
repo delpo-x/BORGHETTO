@@ -5,8 +5,17 @@
 	"keep_days": 3,
 	"max_recent": 10,
 	"caught_before_insight": 15,
-	"when": {"today": "poco fa", "yesterday": "ieri", "older": "qualche giorno fa"},
-	"topics": {"name": "come mi chiamo", "job": "del mio lavoro", "family": "della mia famiglia", "home": "di dove abito"},
+	"when": {
+		"today": "poco fa",
+		"yesterday": "ieri",
+		"older": "qualche giorno fa"
+	},
+	"topics": {
+		"name": "come mi chiamo",
+		"job": "del mio lavoro",
+		"family": "della mia famiglia",
+		"home": "di dove abito"
+	},
 	"already_told": "Te l'ho già detto.",
 	"recall": {
 		"lie_caught": "L'ultima volta mi hai raccontato una bugia: me lo ricordo bene.",
@@ -23,7 +32,8 @@
 		"informed": "Mi avevi raccontato di {other}, {when}.",
 		"asked": "Mi avevi chiesto {topic}, {when}.",
 		"met": "Ci siamo già parlati, {when}.",
-		"overheard": "Ti ho sentito parlare con {other}, {when}."
+		"overheard": "Ti ho sentito parlare con {other}, {when}.",
+		"blackmailed": "Mi hai ricattato. Prima o poi la paghi."
 	},
 	"card": {
 		"met": "Vi siete conosciuti il giorno {day}.",
@@ -41,6 +51,7 @@
 		"informed": "Gli hai raccontato di {other} (giorno {day}).",
 		"asked": "Gli hai chiesto {topic} (giorno {day}).",
 		"overheard": "Ti ha sentito parlare con {other} (giorno {day}).",
-		"none": "Non ricorda niente di te."
+		"none": "Non ricorda niente di te.",
+		"blackmailed": "L'hai ricattato per la sua relazione (giorno {day})."
 	}
 }

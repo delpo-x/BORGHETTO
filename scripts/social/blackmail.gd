@@ -1,0 +1,34 @@
+extends RefCounted
+## Blackmail with a secret affair (D-100). Pure: the world moves money and
+## applies the outcome.
+
+const PATH := "res://data/definitions/social/blackmail.json"
+
+var data: Dictionary = {}
+
+
+func load_default() -> bool:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	data = d if typeof(d) == TYPE_DICTIONARY else {}
+	return not data.is_empty()
+
+
+## How much the player asks of a household holding `cents`.
+func demand(cents: int) -> int:
+	return clampi(int(float(cents) * float(data["share"])), int(data["min_cents"]), int(data["max_cents"]))
+
+
+## Percent chance that `npc` pays; attachment: their warmth toward their partner.
+func chance(npc: Dictionary, attachment: int) -> int:
+	var assertive := int((npc.get("social", {}) as Dictionary).get("assertiveness", 50))
+	return clampi(int(data["base"]) + (50 - assertive) / 2 + attachment / 4, int(data["min"]), int(data["max"]))
+
+
+## {paid, confess, warmth, text}; roll 0..99.
+func resolve(npc: Dictionary, attachment: int, can_pay: bool, roll: int) -> Dictionary:
+	var paid := can_pay and roll < chance(npc, attachment)
+	var confess := not paid and int((npc.get("traits", {}) as Dictionary).get("honesty", 50)) >= int(data["confess_honesty"])
+	var key := "paid" if paid else ("confess" if confess else "refused")
+	var lines: Array = data["lines"][key]
+	return {"paid": paid, "confess": confess, "warmth": int(data["paid_warmth"] if paid else data["refused_warmth"]),
+		"text": str(lines[roll % lines.size()])}
