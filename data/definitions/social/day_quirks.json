@@ -6,10 +6,30 @@
 	"visit_start": 540,
 	"visit_end": 600,
 	"quirks": [
-		{"id": "sick", "label": "è malato e resta a casa", "rate": 2.0, "who": "anyone"},
-		{"id": "skip_work", "label": "salta il lavoro e va al bar", "rate": 1.0, "who": "worker"},
-		{"id": "bad_day", "label": "ha una giornata no", "rate": 4.0, "who": "anyone"},
-		{"id": "good_day", "label": "è di ottimo umore", "rate": 4.0, "who": "anyone"}
+		{
+			"id": "sick",
+			"label": "è malato e resta a casa",
+			"rate": 2.0,
+			"who": "anyone"
+		},
+		{
+			"id": "skip_work",
+			"label": "salta il lavoro e va al bar",
+			"rate": 1.0,
+			"who": "worker"
+		},
+		{
+			"id": "bad_day",
+			"label": "ha una giornata no",
+			"rate": 4.0,
+			"who": "anyone"
+		},
+		{
+			"id": "good_day",
+			"label": "è di ottimo umore",
+			"rate": 4.0,
+			"who": "anyone"
+		}
 	],
 	"modifiers": {
 		"wildcard": 3.0,
@@ -17,5 +37,13 @@
 		"impulsive": 1.5,
 		"prudent_above": 75,
 		"prudent_skip_work": 0.3
+	},
+	"house_calls": {
+		"_doc": "D-093: a sick villager may call the doctor home instead of going to the clinic: always from age `age`, else with chance pct %, only if a doctor lives in town and is not sick. The doctor goes round the patients' homes from `start` (in the lunch break), `minutes` each, in order of id; the patient stays home all day. Visits are free (national health service).",
+		"doctor_job": "doctor",
+		"start": 780,
+		"minutes": 30,
+		"age": 65,
+		"pct": 40
 	}
 }

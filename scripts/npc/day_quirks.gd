@@ -96,3 +96,27 @@ static func shifted_tone(base: String, q: String) -> String:
 	elif q == "good_day":
 		i += 1
 	return order[clampi(i, 0, 2)]
+
+
+## D-093: today's house calls, [{patient, home, start}]. sick: villagers sick
+## today, in any order; doctor_free: a doctor is in town and well.
+func house_calls(sick: Array, doctor_free: bool, seed: int, day: int) -> Array:
+	var hc: Dictionary = data.get("house_calls", {})
+	if hc.is_empty() or not doctor_free:
+		return []
+	var ids := sick.duplicate()
+	ids.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
+	var out: Array = []
+	for p: Dictionary in ids:
+		if int(p.get("age", 0)) >= int(hc["age"]) or absi(hash([seed, p["id"], day, "domicilio"])) % 100 < int(hc["pct"]):
+			out.append({"patient": p["id"], "home": str(p["home"]), "start": int(hc["start"]) + out.size() * int(hc["minutes"])})
+	return out
+
+
+## Where the doctor is at `minute` on house calls, "" if not on one.
+func doctor_at(calls: Array, minute: int) -> String:
+	var m := int(data.get("house_calls", {}).get("minutes", 30))
+	for c: Dictionary in calls:
+		if minute >= int(c["start"]) and minute < int(c["start"]) + m:
+			return str(c["home"])
+	return ""

@@ -1040,3 +1040,14 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 358 su 358 (3 nuovi: coppia che si forma, mai con minorenni, turisti o parenti, separazione e trasloco), autotest OK.
   - La simulazione a settimane intere non fa avvenire gli incontri tra abitanti, quindi non vi nascono legami nuovi né coppie. Il funzionamento nel gioco vero non è stato osservato.
 - **Cosa manca:** matrimoni, gelosia e tradimenti con conseguenze, coppie con il giocatore che seguono le stesse regole.
+
+## D-093 — Il medico a domicilio
+- **Data:** 2026-12-06 · **Stato:** in vigore per gli abitanti
+- **Contesto:** richiesta del proprietario: chi sta male deve poter chiamare il medico a casa, invece di uscire o finire in ambulanza o all'ospedale (che nel gioco non ci sono).
+- **Decisione (`day_quirks.json` → `house_calls`):**
+  - **Chi chiama:** un abitante malato del giorno (D-037) chiama il medico a casa. Dai 65 anni in su lo fa sempre, gli altri con probabilità 40%. Serve un medico che vive in paese e non sia malato a sua volta. I turisti no.
+  - **Il giro:** il medico gira le case dei malati dalle 13:00, nella pausa pranzo, mezz'ora per visita, in ordine di id. È lì che lo si vede in quel momento.
+  - **Il malato:** resta a casa tutto il giorno e non va all'ambulatorio.
+  - **Costo:** la visita è gratuita (servizio sanitario nazionale), nessun soldo si muove.
+- **Prova:** test 359 su 359 (1 nuovo), autotest OK. Non osservato in gioco.
+- **Cosa manca:** il giocatore non si ammala ancora, quindi per lui niente chiamata. Quando ci saranno le malattie del giocatore, la chiamata andrà nel telefono, con il numero dell'ambulatorio sempre noto.

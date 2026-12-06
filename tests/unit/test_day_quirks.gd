@@ -63,3 +63,20 @@ func test_mood_shifts_tone() -> void:
 	assert_eq(DayQuirks.shifted_tone("plain", "bad_day"), "cold")
 	assert_eq(DayQuirks.shifted_tone("warm", "good_day"), "warm")
 	assert_eq(DayQuirks.shifted_tone("plain", ""), "plain")
+
+
+func test_house_calls() -> void:
+	var dq: RefCounted = load("res://scripts/npc/day_quirks.gd").new()
+	dq.load_default()
+	var old := {"id": "npc_002", "age": 80, "home": "casa_2"}
+	var young := {"id": "npc_001", "age": 30, "home": "casa_1"}
+	assert_eq(dq.house_calls([old], false, 1, 5), [], "senza medico niente visite")
+	var calls: Array = dq.house_calls([old], true, 1, 5)
+	assert_eq(calls.size(), 1, "l'anziano chiama sempre il medico")
+	var start := int(dq.data["house_calls"]["start"])
+	assert_eq(dq.doctor_at(calls, start + 5), "casa_2")
+	assert_eq(dq.doctor_at(calls, start - 5), "")
+	var some := 0
+	for d in 200:
+		some += dq.house_calls([young], true, 1, d).size()
+	assert_true(some > 40 and some < 120, "i giovani a volte")

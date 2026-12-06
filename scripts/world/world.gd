@@ -2954,6 +2954,33 @@ func _show_meeting(ev: Dictionary) -> void:
 
 
 ## Today's quirk of a villager (D-037), "" on an ordinary day.
+var _calls_day := -1
+var _calls: Array = []
+
+
+## Today's house calls (D-093), computed once a day.
+func house_calls_today() -> Array:
+	if _calls_day == clock.day():
+		return _calls
+	_calls_day = clock.day()
+	_calls = []
+	if _quirks.data.is_empty() or not _quirks.data.has("house_calls"):
+		return _calls
+	var job := str(_quirks.data["house_calls"]["doctor_job"])
+	var sick: Array = []
+	var doctor_free := false
+	for p: Dictionary in living():
+		var q := quirk_today(p)
+		if p.get("job", "") == job and q != "sick":
+			doctor_free = true
+		elif q == "sick" and not p.get("tourist", false):
+			sick.append(p)
+	_calls = _quirks.house_calls(sick, doctor_free, int(population.get("seed", 0)), clock.day())
+	if not _calls.is_empty():
+		Log.info("World", "medico a domicilio: %d visite oggi" % _calls.size())
+	return _calls
+
+
 func quirk_today(p: Dictionary) -> String:
 	return _quirks.quirk(p, clock.day(), int(population.get("seed", 0)))
 
@@ -2967,6 +2994,14 @@ func npc_where(p: Dictionary, minute: int) -> String:
 		return str(rite["place"])  # at a funeral (D-061)
 	if p.get("tourist", false):
 		return _trade.tourist_where(p, minute, clock.day())
+	var calls := house_calls_today()
+	var hc_job := str(_quirks.data.get("house_calls", {}).get("doctor_job", ""))
+	if not calls.is_empty() and p.get("job", "") == hc_job and minute >= 7 * 60 and minute < 22 * 60:
+		var visit := _quirks.doctor_at(calls, minute)
+		if visit != "":
+			return visit  # house call (D-093)
+	if calls.any(func(c: Dictionary) -> bool: return c["patient"] == p["id"]) and minute >= 7 * 60 and minute < 22 * 60:
+		return str(p["home"])  # waits for the doctor at home
 	var usual := routine_where(p, minute, clock.day())
 	usual = _needs.where(usual, needs.get(p["id"], {}))
 	return _quirks.where(p, usual, minute, quirk_today(p), str(_workplaces.get(p["job"], "")))
