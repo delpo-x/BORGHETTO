@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Nel dialogo si può minacciare o offrire 20 € per ottenere una risposta o una buona parola, con effetti su simpatia, ricordi e reputazione (D-071).
+
 - Modello locale senza filtri per la voce degli NPC e per l'interprete, con i limiti fissi su minori e violenza sessuale (D-070).
 
 - Zoom regolabile con rotellina, tasti + e -, pizzico (D-069).
