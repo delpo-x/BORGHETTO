@@ -102,7 +102,9 @@ Proceduralità: generatore delle relazioni iniziali, strutturali e sociali (§17
 
 **Accettazione:** un evento noto a un PNG può influenzare il suo comportamento, mentre un PNG non informato non ne conosce i dettagli. Le relazioni cambiano solo per eventi registrati, mai per deriva casuale senza causa.
 
-## Fase 4 — Economia · ⬜
+## Fase 4 — Economia · 🟡
+
+**Già pronto (2026-12-06):** soldi in centesimi con registro e nessuna creazione di denaro (D-055); lavoro del giocatore e stipendi (D-056, D-058); conti di famiglie e attività con la settimana del paese (D-057); eredità (D-061); bottega dell'alimentari con scorte, consegna settimanale pagata ai grossisti, inventario del giocatore, mangiare e regalare (D-074). Manca: altri negozi, produzione, PNG che comprano davvero dalle scorte, prezzi e stipendi generati entro intervalli, posti vacanti.
 
 Inventari; denaro; negozio; transazioni atomiche; produzione e consumo; event log economico.
 

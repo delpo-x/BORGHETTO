@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Alimentari: si compra alla cassa, le scorte finiscono e tornano con la consegna settimanale; le cose comprate stanno in tasca, si mangiano o si regalano ai PNG (D-074).
+
 - Telefono: si chiede il numero ai PNG, si chiamano dalla rubrica e il dialogo si apre a distanza; registro delle chiamate (D-073).
 
 - Nel dialogo si possono raccontare a un PNG le voci sentite da altri e promettere 20 € entro 3 giorni; chi racconta cosa sa di qualcuno aggiunge l'ultima voce che conosce (D-072).

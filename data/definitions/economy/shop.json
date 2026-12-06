@@ -1,0 +1,33 @@
+{
+	"schema_version": 1,
+	"_doc": "Shops and the player's goods, v1 (D-074, Phase 4). Each shop has stock per item; selling needs someone of `clerk` job at the counter, stock and the player's money; the money goes to the shop's account, the item to the player's goods. Never negative stock, never items from nothing. Once a game week, at waking, each shop restocks up to `stock`, paying `fuori` wholesale (price x wholesale_share) per unit from its own account; what it cannot pay stays empty. Goods: eaten from the pocket, or given to a villager in the dialogue (gift_warmth, once per villager and day; a 'likes' trait over likes_from doubles it). Prices in cents.",
+	"wholesale_share": 0.5,
+	"likes_from": 65,
+	"shops": {
+		"bld_alimentari": {
+			"clerk": "supermarket_manager",
+			"items": {
+				"bread": {"label": "Pane", "price": 250, "stock": 12, "gift_warmth": 3},
+				"cheese": {"label": "Formaggio", "price": 600, "stock": 6, "gift_warmth": 5},
+				"fruit": {"label": "Frutta", "price": 300, "stock": 10, "gift_warmth": 4},
+				"chocolate": {"label": "Cioccolato", "price": 250, "stock": 8, "gift_warmth": 6, "likes": "empathy"},
+				"wine_bottle": {"label": "Bottiglia di vino", "price": 900, "stock": 4, "gift_warmth": 8, "likes": "extraversion", "adults_only": true},
+				"flowers": {"label": "Fiori", "price": 800, "stock": 3, "gift_warmth": 7, "likes": "empathy"}
+			}
+		}
+	},
+	"texts": {
+		"shop_title": "Alimentari",
+		"shop_text": "Cosa ti serve?",
+		"no_clerk": "La cassa è incustodita. Non c'è nessuno a servire.",
+		"sold_out": "{item} è finito. Arriva con la consegna della settimana.",
+		"bought": "Hai preso: {item}.",
+		"ate": "Hai mangiato: {item}.",
+		"gift_topic": "Regala qualcosa",
+		"gift_title": "Cosa regali?",
+		"gift_none": "Non hai niente da regalare.",
+		"gift_ok": ["Per me? Grazie, che pensiero gentile.", "Oh, grazie! Non dovevi."],
+		"gift_again": ["Me ne hai già fatto uno oggi, grazie."],
+		"gift_minor": ["Questo non posso prenderlo, sono troppo giovane."]
+	}
+}

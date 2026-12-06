@@ -32,6 +32,7 @@ const Custody := preload("res://scripts/social/custody.gd")
 const Crimes := preload("res://scripts/social/crimes.gd")
 const Gossip := preload("res://scripts/social/gossip.gd")
 const Phone := preload("res://scripts/social/phone.gd")
+const Shop := preload("res://scripts/economy/shop.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -98,8 +99,13 @@ var _crimes := Crimes.new()
 var crimes: Array = []  # town crime log (D-048)
 var _gossip := Gossip.new()
 var _phone := Phone.new()
+var _shop := Shop.new()
+var shop_stock: Dictionary = {}  # {shop: {item: qty}} (D-074)
+var goods: Dictionary = {}  # the player's goods {item: qty} (D-074)
+var _gifted: Dictionary = {}  # "npc|day" -> true: one gift per villager and day
 var phone_log: Array = []  # calls made (D-073)
-var _on_call := ""  # villager on the phone with the player, "" if none
+var _on_call := ""
+var _shop_open := ""  # villager on the phone with the player, "" if none
 var gossip: Dictionary = {}  # who knows what about crimes (D-049)
 var _calendar := Calendar.new()
 var _lifecycle := Lifecycle.new()
@@ -209,6 +215,9 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _shop.load_default():
+		for e in _shop.errors:
+			Log.error("World", e)
 	if not _phone.load_default():
 		for e in _phone.errors:
 			Log.error("World", e)
@@ -560,6 +569,10 @@ func try_interact() -> void:
 		open_bar()
 		interacted.emit(_focus["id"])
 		return
+	if _focus.get("id", "") == "alim_counter" and not _shop.data.is_empty():
+		open_shop("bld_alimentari")
+		interacted.emit(_focus["id"])
+		return
 	if _focus.get("id", "") == "casa_bed" and not _calendar.data.is_empty():
 		go_to_bed()
 		interacted.emit(_focus["id"])
@@ -673,6 +686,9 @@ func _generate_population() -> void:
 		crimes = Crimes.from_saved(saved.get("crimes", []))
 		gossip = Gossip.from_saved(saved.get("gossip", {}))
 		phone_log = Phone.from_saved(saved.get("phone_log", []))
+		shop_stock = Shop.from_saved(saved.get("shop_stock", {}))
+		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
+		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
 		economy = Purse.from_saved(saved.get("economy", {}))
 		player = PlayerProfile.from_saved(saved.get("player", {}), _gen.appearance)
@@ -719,8 +735,8 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "economy": economy, "people": population["people"],
-		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation},
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods},
 		"households": population["households"]})
 	if not ok:
 		Log.error("World", "; ".join(saver.errors))
@@ -1004,10 +1020,74 @@ func _number_asked(npc_id: String, p: Dictionary) -> void:
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _phone.text(key, seed + clock.day(), npc_id), false)
 
 
+## The shop counter (D-074): someone must be serving.
+func open_shop(shop: String) -> void:
+	_message_cell = player_cell()
+	if not _someone_here(str(_shop.data["shops"][shop]["clerk"])):
+		_hud.show_message(_shop.text("shop_title"), _shop.text("no_clerk"))
+		return
+	shop_stock = _shop.setup(shop_stock)
+	_shop_open = shop
+	_ask("shop", _shop.text("shop_title"), _shop.text("shop_text"), _shop.menu(shop_stock, shop, int(player.get("age", 18)) >= 18))
+
+
+func _goods_menu() -> Array:
+	var out: Array = []
+	var ids: Array = goods.keys()
+	ids.sort()
+	for id: String in ids:
+		var it := _shop.item(id)
+		if not it.is_empty():
+			out.append({"id": "g:" + id, "label": "%s (%d)" % [it["label"], int(goods[id])]})
+	return out
+
+
+func _buy(id: String) -> void:
+	var it := _shop.item(id)
+	var r := _shop.buy(_purse, shop_stock, goods, economy, _shop_open, id, clock.day(), clock.minute_of_day())
+	if r["why"] == "money":
+		_charge(_shop_open, int(it["price"]), "")  # shows the wallet message
+		return
+	if not r["ok"]:
+		_hud.show_message(_shop.text("shop_title"), _shop.text("sold_out").format({"item": it.get("label", id)}))
+		return
+	shop_stock = r["stock"]
+	goods = r["goods"]
+	economy = r["economy"]
+	Log.info("World", "spesa: %s" % id)
+	_hud.show_message(_shop.text("shop_title"), _shop.text("bought").format({"item": it["label"]}))
+
+
+## The player gives `id` to the villager in the dialogue (D-074).
+func _give(id: String) -> void:
+	var npc_id: String = _hud.dialogue_panel.npc_id
+	var p: Dictionary = people_by_id.get(npc_id, {})
+	if p.is_empty() or int(goods.get(id, 0)) <= 0:
+		return
+	var seed := absi(hash([int(population.get("seed", 0)), npc_id, clock.day()]))
+	var title := NpcCard.title_of(p, knows(npc_id, "name"))
+	var key := "%s|%d" % [npc_id, clock.day()]
+	if _shop.item(id).get("adults_only", false) and int(p.get("age", 0)) < 18:
+		_hud.dialogue_panel.add_line(title, _shop.text("gift_minor", seed), false)
+		return
+	if _gifted.has(key):
+		_hud.dialogue_panel.add_line(title, _shop.text("gift_again", seed), false)
+		return
+	_gifted[key] = true
+	goods = Shop.take(goods, id)
+	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
+	rel["warmth"] = clampi(int(rel["warmth"]) + _shop.gift_warmth(id, p), -100, 100)
+	relations[npc_id] = rel
+	_remember(npc_id, "gift", 2)
+	_hud.dialogue_panel.add_line("Tu", "(regali: %s)" % _shop.item(id)["label"], true)
+	_hud.dialogue_panel.add_line(title, _shop.text("gift_ok", seed), false)
+
+
 func open_pocket() -> void:
 	if _transitioning or _hud.dialogue_panel.visible or _subst.data.is_empty():
 		return
 	var items := _subst.pocket(use_state)
+	items.append_array(_goods_menu())
 	if items.is_empty():
 		_message_cell = player_cell()
 		_hud.show_message(_texts()["pocket_title"], _texts()["pocket_empty"])
@@ -1040,6 +1120,17 @@ func _on_choice(id: String) -> void:
 		return
 	if mode == "phone":
 		_call(id)
+		return
+	if mode == "shop":
+		_buy(id)
+		return
+	if mode == "gift":
+		_give(id)
+		return
+	if mode == "pocket" and id.begins_with("g:"):
+		var gid := id.substr(2)
+		goods = Shop.take(goods, gid)
+		_hud.show_message(_texts()["pocket_title"], _shop.text("ate").format({"item": _shop.item(gid).get("label", gid)}))
 		return
 	if mode == "task":
 		_task_done(id)
@@ -1346,6 +1437,11 @@ func live_week() -> Dictionary:
 		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0)
 		economy = m["state"]
+		if not _shop.data.is_empty():
+			var rs := _shop.restock(_purse, shop_stock, economy, clock.day())
+			shop_stock = rs["stock"]
+			economy = rs["economy"]
+			Log.info("World", "consegna ai negozi: %d articoli" % int(rs["bought"]))
 		var rep: Dictionary = m["report"]
 		Log.info("World", "soldi del paese: %d stipendi, %d non pagati, %d pensioni, %d famiglie in difficoltà" % [
 			rep["wages"], rep["unpaid_wages"], rep["pensions"], (rep["short"] as Array).size()])
@@ -1525,6 +1621,8 @@ func open_dialogue(npc_id: String) -> void:
 	var topics: Array = _dialogue.topics.duplicate()
 	if not _phone.data.is_empty():
 		topics.insert(maxi(topics.size() - 1, 0), _phone.data["topic"])
+	if not _shop.data.is_empty() and _on_call == "":
+		topics.insert(maxi(topics.size() - 1, 0), {"id": "gift", "label": _shop.text("gift_topic"), "keywords": []})
 	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), topics)
 	_refresh_actions(npc_id)
 
@@ -1997,6 +2095,13 @@ func _on_line_sent(topic: String, text: String) -> void:
 	_hud.dialogue_panel.add_line("Tu (sussurri)" if whisper else "Tu", text, true)
 	if _on_call == "":
 		_overhear(npc_id, whisper)
+	if topic == "gift" and not _shop.data.is_empty():
+		var g := _goods_menu().map(func(o: Dictionary) -> Dictionary: return {"id": str(o["id"]).substr(2), "label": o["label"]})
+		if g.is_empty():
+			_hud.dialogue_panel.add_line("Gioco", _shop.text("gift_none"), true)
+		else:
+			_ask("gift", _shop.text("gift_title"), "", g)
+		return
 	if not _phone.data.is_empty() and (topic == "phone" or _asks_number(text)):
 		_number_asked(npc_id, p)
 		return

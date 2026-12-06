@@ -751,3 +751,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Chiamata:** risponde con probabilità 85 (50 al lavoro, 10 di notte tra le 23 e le 7) + confidenza/5, al massimo 95; mai dalle celle o con simpatia sotto −30. L'esito è fisso per persona, giorno e ora. Se risponde si apre il dialogo con il titolo "Al telefono con …": argomenti, operazioni e leve valgono come di persona, e chi è vicino al giocatore non sente la telefonata del PNG (non scatta l'origliare).
 - **Prova:** test 309 su 309 (4 nuovi), autotest 54 su 54.
 - **Cosa manca:** messaggi; il PNG che chiama il giocatore; numeri passati da altri o letti su elenchi; credito o costo delle chiamate; posto del pulsante sullo schermo del telefono (ora sono quattro pulsanti nell'angolo); prova dal vivo.
+
+## D-074 — Bottega e inventario del giocatore
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** la Fase 4 chiede inventari, negozio e transazioni senza duplicazioni. Il denaro c'era (D-055, D-057), ma il giocatore poteva comprare solo al bar e non possedeva oggetti.
+- **Decisione** (`scripts/economy/shop.gd`, `data/definitions/economy/shop.json`):
+  - **Alimentari:** alla cassa, se c'è il titolare, si comprano pane, formaggio, frutta, cioccolato, bottiglia di vino (solo adulti) e fiori, con prezzi e pezzi rimasti. Una vendita è tutta o niente: soldi al conto del negozio, un pezzo in meno nelle scorte, uno in più al giocatore; senza soldi o con l'articolo finito non cambia nulla.
+  - **Consegna:** a ogni settimana del paese il negozio riordina fino alla scorta piena, pagando ai grossisti ("fuori") metà del prezzo di vendita, una riga di registro per articolo; quello che non può pagare resta vuoto. Le scorte si salvano col mondo.
+  - **Inventario:** le cose comprate stanno in Tasca; scegliendole si mangiano. Nel dialogo l'argomento "Regala qualcosa" le dà al PNG: simpatia in più (doppia per cioccolato e fiori a chi è molto empatico, per il vino a chi è molto estroverso), un ricordo, un regalo al giorno per persona; niente vino ai minori.
+- **Prova:** test 314 su 314 (5 nuovi: vendita atomica, rifiuti senza effetti, consegna pagata e limitata dai soldi, regali), autotest 54 su 54.
+- **Cosa manca:** altri negozi; i PNG che comprano dalle scorte (oggi la loro spesa è un forfait); fame del giocatore; prova dal vivo.
