@@ -147,6 +147,7 @@ var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var _blackmail := Blackmail.new()
 var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101)
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
+var sick_slow := 1.0  # D-107
 var sick_until := 0  # game minute the player gets well (D-105)
 var lovers: Dictionary = {}  # "a|b" -> day a secret affair began (D-097)
 var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
@@ -490,6 +491,12 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	_update_camera(true)
 	Log.info("World", "zona %s, ingresso %s" % [zone_id, spawn_name])
 	zone_changed.emit(zone_id)
+	var ps: Dictionary = _quirks.data.get("player_sick", {})
+	var m := clock.minute_of_day()
+	if player_sick() and zone_id == str(ps.get("clinic_zone", "")) and m >= int(_quirks.data["visit_start"]) and m < int(_quirks.data["visit_end"]):
+		sick_until = 0
+		_message_cell = player_cell()
+		_hud.show_message("Poliambulatorio", "Il medico ti visita e ti dà le medicine. Ti senti già meglio.")
 	return true
 
 
@@ -785,6 +792,7 @@ func _generate_population() -> void:
 		blackmails = saved.get("blackmails", []) if typeof(saved.get("blackmails")) == TYPE_ARRAY else []
 		pregnancy = saved.get("pregnancy", {}) if typeof(saved.get("pregnancy")) == TYPE_DICTIONARY else {}
 		sick_until = int(saved.get("sick_until", 0))
+		sick_slow = float(saved.get("sick_slow", 0.6))
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -842,7 +850,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "pregnancy": pregnancy, "sick_until": sick_until, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "pregnancy": pregnancy, "sick_until": sick_until, "sick_slow": sick_slow, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -985,8 +993,10 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 		why += payslip + " "
 	var ps: Dictionary = _quirks.data.get("player_sick", {})
 	if not ps.is_empty() and absi(hash([int(population.get("seed", 0)), clock.day(), "giocatore malato"])) % 100 < int(ps["pct"]):
-		sick_until = clock.total_minutes + 1440 * int(ps["days"])
-		why += "Ti senti male: febbre e ossa rotte. Puoi chiamare il medico dal telefono. "
+		var ill := _illness(absi(hash([int(population.get("seed", 0)), clock.day(), "quale malattia"])))
+		sick_until = clock.total_minutes + 1440 * int(ill["days"])
+		sick_slow = float(ill["slow"])
+		why += "%s Puoi chiamare il medico dal telefono o andare al poliambulatorio. " % ill["label"]
 	var news := "" if (life["news"] as PackedStringArray).is_empty() else "
 " + "
 ".join(life["news"])
@@ -1141,6 +1151,20 @@ func _taxi_ride(stop: String) -> void:
 	clock.total_minutes += 10
 	_message_cell = player_cell()
 	_hud.show_message("Taxi", "%s ti lascia davanti a: %s." % [NpcCard.title_of(drv, true), _trade.data["taxi"]["stops"][stop]])
+
+
+## D-107: an illness drawn by weight.
+func _illness(roll: int) -> Dictionary:
+	var list: Array = _quirks.data["player_sick"]["illnesses"]
+	var total := 0
+	for i: Dictionary in list:
+		total += int(i["weight"])
+	var r := roll % maxi(total, 1)
+	for i: Dictionary in list:
+		r -= int(i["weight"])
+		if r < 0:
+			return i
+	return list[0]
 
 
 ## D-105.
@@ -2445,7 +2469,7 @@ func _use_tick() -> void:
 	_player.sway = _subst.sway(use_state)
 	_player.slow = 0.8 if clock.total_minutes < float(use_state["hangover_until"]) else 1.0
 	if player_sick():
-		_player.slow = minf(_player.slow, float(_quirks.data["player_sick"]["slow"]))
+		_player.slow = minf(_player.slow, sick_slow)
 
 
 # --- the player's job (D-056) ----------------------------------------------------------

@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il giocatore può prendere malattie diverse e farsi curare al poliambulatorio (D-107).
+
 - Il giocatore può chiamare un taxi dal telefono e farsi portare in paese (D-106).
 
 - Il giocatore può ammalarsi e chiamare il medico a casa dal telefono (D-105).

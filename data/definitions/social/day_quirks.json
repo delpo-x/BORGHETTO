@@ -47,10 +47,32 @@
 		"pct": 40
 	},
 	"player_sick": {
-		"_doc": "D-105: the player can fall ill too: each morning (a week has passed) with pct %. Ill for `days` days: walks at `slow` of the speed. From the phone they can call the town doctor (job house_calls.doctor_job, alive, not sick, not in cells), who comes home and cures them (free, national health service); the doctor gets to know the player a little (familiarity).",
+		"_doc": "D-105: the player can fall ill too: each morning (a week has passed) with pct %. Ill for `days` days: walks at `slow` of the speed. From the phone they can call the town doctor (job house_calls.doctor_job, alive, not sick, not in cells), who comes home and cures them (free, national health service); the doctor gets to know the player a little (familiarity). D-107: the illness is drawn by weight from `illnesses` (days, slow, label). Entering the clinic (clinic_zone) during visit hours (visit_start..visit_end) cures too.",
 		"pct": 4,
-		"days": 3,
-		"slow": 0.6,
-		"familiarity": 4
+		"familiarity": 4,
+		"illnesses": [
+			{
+				"id": "flu",
+				"label": "Febbre e ossa rotte: hai l'influenza.",
+				"days": 3,
+				"slow": 0.6,
+				"weight": 5
+			},
+			{
+				"id": "back",
+				"label": "Ti sei bloccato con la schiena.",
+				"days": 5,
+				"slow": 0.8,
+				"weight": 2
+			},
+			{
+				"id": "stomach",
+				"label": "Hai mal di pancia da ieri sera: gastroenterite.",
+				"days": 2,
+				"slow": 0.5,
+				"weight": 3
+			}
+		],
+		"clinic_zone": "int_poliambulatorio"
 	}
 }

@@ -1155,3 +1155,8 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Config:** `trade.json` "taxi"; `world.gd` `_taxi_driver`, `taxi_fare`, `_taxi_menu`, `_taxi_ride`.
 - **Prova:** 384 test superati. Prova dal vivo: tassista libero alle 10 e alle 22, non alle 3; corsa al rifugio 14,76 €, al bar 8,55 €; il giocatore arriva alla fermata.
 - **Cosa manca:** il taxi che porta villici e turisti; il tassista visibile alla guida.
+
+## D-107 — Malattie diverse e visita al poliambulatorio
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** la malattia del giocatore (D-105) si estrae a peso da un elenco. Influenza: 3 giorni al 60 % della velocità, peso 5. Mal di schiena: 5 giorni all'80 %, peso 2. Gastroenterite: 2 giorni al 50 %, peso 3. Il messaggio del mattino dice quale. Oltre al medico a casa, guarisce anche entrare nel poliambulatorio nell'orario delle visite (9:00-10:00).
+- **Prova:** 384 test superati. Prova dal vivo: tre malattie estratte, guarigione entrando nel poliambulatorio alle 9:20.
