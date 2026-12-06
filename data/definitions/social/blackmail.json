@@ -25,9 +25,10 @@
 		]
 	},
 	"revenge": {
-		"_doc": "D-101: who paid may report the player to the carabinieri within weeks weeks: each week chance = assertiveness / divisor %. Reported: the player gives the money back (as much as there is) and pays a fine of fine_share x the money to 'fuori'; the whole town hears of it (public deed 'ricatto').",
+		"_doc": "D-101: who paid may report the player to the carabinieri within weeks weeks: each week chance = assertiveness / divisor %. Reported: the player gives the money back (as much as there is) and pays a fine of fine_share x the money to 'fuori'; the whole town hears of it (public deed 'ricatto'). D-108: the player is also held in the cells of the Municipio for `hours` real hours (as game time through the span of a played day, like villagers, D-062): next morning they wake in the cells and come out in front of the Municipio when the stay ends.",
 		"weeks": 4,
 		"divisor": 3,
-		"fine_share": 0.5
+		"fine_share": 0.5,
+		"hours": 24
 	}
 }

@@ -1160,3 +1160,9 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Data:** 2026-12-06 · **Stato:** in vigore
 - **Decisione:** la malattia del giocatore (D-105) si estrae a peso da un elenco. Influenza: 3 giorni al 60 % della velocità, peso 5. Mal di schiena: 5 giorni all'80 %, peso 2. Gastroenterite: 2 giorni al 50 %, peso 3. Il messaggio del mattino dice quale. Oltre al medico a casa, guarisce anche entrare nel poliambulatorio nell'orario delle visite (9:00-10:00).
 - **Prova:** 384 test superati. Prova dal vivo: tre malattie estratte, guarigione entrando nel poliambulatorio alle 9:20.
+
+## D-108 — Il giocatore in cella
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** con la denuncia per ricatto (D-101) il giocatore finisce anche in cella al Municipio, per 24 ore reali. Come per i villici, le ore reali diventano tempo di gioco attraverso la durata di un giorno giocato (D-062): con una settimana per giorno sono circa 3 ore e mezza. Il mattino dopo il tempo avanza di quella durata, il giocatore esce davanti al Municipio e il messaggio lo racconta. L'arresto in sospeso è nel salvataggio.
+- **Prova:** 384 test superati. Prova dal vivo: risveglio, circa 3 ore e mezza in cella, uscita davanti al Municipio alle 10:26.
+- **Cosa manca:** arresto per altri reati del giocatore; vedere la cella da dentro.

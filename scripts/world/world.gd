@@ -147,6 +147,7 @@ var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var _blackmail := Blackmail.new()
 var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101)
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
+var arrest_hours := 0  # D-108: the player is to be held this many real hours
 var sick_slow := 1.0  # D-107
 var sick_until := 0  # game minute the player gets well (D-105)
 var lovers: Dictionary = {}  # "a|b" -> day a secret affair began (D-097)
@@ -792,6 +793,7 @@ func _generate_population() -> void:
 		blackmails = saved.get("blackmails", []) if typeof(saved.get("blackmails")) == TYPE_ARRAY else []
 		pregnancy = saved.get("pregnancy", {}) if typeof(saved.get("pregnancy")) == TYPE_DICTIONARY else {}
 		sick_until = int(saved.get("sick_until", 0))
+		arrest_hours = int(saved.get("arrest_hours", 0))
 		sick_slow = float(saved.get("sick_slow", 0.6))
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
@@ -850,7 +852,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "pregnancy": pregnancy, "sick_until": sick_until, "sick_slow": sick_slow, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "sick_slow": sick_slow, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -1000,6 +1002,14 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	var news := "" if (life["news"] as PackedStringArray).is_empty() else "
 " + "
 ".join(life["news"])
+	if arrest_hours > 0:
+		var span := maxi(1, Config.get_int("time.days_per_played_day", 7))
+		var mins := maxi(15, roundi(float(arrest_hours) * 60.0 / float(span)))
+		arrest_hours = 0
+		fast_forward(clock.total_minutes + mins)
+		enter_zone("ext_borghetto", "municipio_out")
+		save_world()
+		why += "All'alba i carabinieri ti hanno portato via per la denuncia: %d ore in cella al Municipio. Ora sei fuori, è %s. " % [mins / 60, Calendar.label(clock.day(), clock.minute_of_day())]
 	_hud.show_message(title, "%sÈ passata una settimana: oggi è un giorno %s. Partita salvata.%s" % [why, Calendar.day_kind(clock.day()), news])
 	_player.input_enabled = true
 	_transitioning = false
@@ -3338,6 +3348,7 @@ func _blackmail_revenge() -> void:
 		if fine > 0:
 			economy = _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, fine, "multa per ricatto", clock.day(), 0)["state"]
 		_player_deed("ricatto", "", [p["id"]])
+		arrest_hours = int(_blackmail.data["revenge"].get("hours", 0))
 		_message_cell = player_cell()
 		_hud.show_message("Denuncia", "%s ti ha denunciato per il ricatto. Restituisci %s e paghi una multa di %s. Ora lo sa tutto il paese." % [p["first_name"], Purse.money(back), Purse.money(fine)])
 		Log.info("World", "denuncia per ricatto da %s" % p["id"])
