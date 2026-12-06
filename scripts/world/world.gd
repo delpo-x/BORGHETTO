@@ -1073,7 +1073,7 @@ func _labour_week() -> void:
 	var jobs := {}
 	for j: Dictionary in _gen.jobs_cat["jobs"]:
 		jobs[j["id"]] = j
-	var c := _labour.curves(living(), jobs, by_job, _market.food_index(market) if not _market.data.is_empty() else 1.0, offers, mine)
+	var c := _labour.curves(living(), jobs, by_job, _market.cpi(market) if not _market.data.is_empty() else 1.0, offers, mine)
 	wages = _labour.week(wages, Labour.anchors(by_class, by_job), c, int(population.get("seed", 0)), clock.day())
 	_vmoney.wages = wages
 	Log.info("World", "lavoro: impiegati %s, operai %s" % [Purse.money(int(wages.get("office", 0))), Purse.money(int(wages.get("heavy", 0)))])
@@ -1767,7 +1767,9 @@ func live_week() -> Dictionary:
 		_labour_week()
 		_hiring_week()
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
-			_market.food_index(market) if not _market.data.is_empty() else 1.0)
+			_market.food_index(market) if not _market.data.is_empty() else 1.0,
+			_market.index_of(market, "energy") if not _market.data.is_empty() else 1.0,
+			_market.cpi(market) if not _market.data.is_empty() else 1.0)
 		economy = m["state"]
 		if not _shop.data.is_empty():
 			var rs := _shop.restock(_purse, shop_stock, economy, clock.day(), _market, _prices())

@@ -58,3 +58,17 @@ func test_scarcity_on_the_shelf() -> void:
 	assert_true(mk.price(s, "bread", 1) > mk.price(s, "bread", 12))
 	assert_eq(mk.price(s, "bread", 12), 250)
 	assert_near(mk.food_index(s), 1.0, 0.0001)
+
+
+func test_energy_and_cpi() -> void:
+	var s: Dictionary = mk.start()
+	assert_near(mk.cpi(s), 1.0, 0.0001)
+	s["energy"]["price"] = 150.0
+	assert_near(mk.index_of(s, "energy"), 1.5, 0.0001)
+	assert_true(mk.cpi(s) > 1.1, "l'energia cara alza il carovita")
+	var moved := {}
+	var e: Dictionary = mk.start()
+	for w in range(1, 20):
+		e = mk.week(e, 90, 3, w)
+		moved[mk.price(e, "energy")] = true
+	assert_true(moved.size() > 3, "le bollette oscillano")

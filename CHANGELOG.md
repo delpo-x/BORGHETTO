@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Energia a prezzo di mercato e indice dei prezzi: bollette, pensioni, assegni e tassa locale seguono il carovita (D-080).
+
 - In bacheca compaiono i posti liberi del paese: il giocatore può prenderli, con la paga del mercato (D-079).
 
 - Il giocatore può aprire un'attività in un locale sfitto: affitto e attrezzatura a prezzi di mercato, dipendenti assunti dal paese, clienti tra le famiglie; si preleva l'utile o si chiude (D-078).

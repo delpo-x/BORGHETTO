@@ -131,6 +131,19 @@ static func delivered(state: Dictionary, good: String, units: int) -> Dictionary
 	return out
 
 
+## Price / anchor of one good (1.0 when unknown).
+func index_of(state: Dictionary, good: String) -> float:
+	if not has(good):
+		return 1.0
+	return float(state.get(good, {}).get("price", data["goods"][good]["anchor"])) / float(data["goods"][good]["anchor"])
+
+
+## Consumer price index: weighted food and energy indexes (D-080).
+func cpi(state: Dictionary) -> float:
+	var w: Dictionary = data.get("cpi_weights", {"basket": 1.0})
+	return float(w.get("basket", 1.0)) * food_index(state) + float(w.get("energy", 0.0)) * index_of(state, "energy")
+
+
 ## Average price / anchor of the basket goods: scales households' food bills.
 func food_index(state: Dictionary) -> float:
 	var sum := 0.0

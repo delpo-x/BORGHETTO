@@ -831,3 +831,12 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Preso il posto, il giocatore occupa uno dei suoi slot: le assunzioni del paese non lo danno ad altri. Se il datore non riesce più a pagare, il giocatore può essere lasciato a casa come un PNG (l'ultimo assunto esce per primo). Restano valide le regole di presenza, richiami e licenziamento (D-056) e il rifiuto per cattiva reputazione.
 - **Prova:** test 332 su 332 (1 nuovo), autotest 54 su 54.
 - **Cosa manca:** colloquio o scelta del titolare tra il giocatore e altri candidati; compiti specifici dei mestieri del paese (oggi solo quelli dei cinque annunci fissi).
+
+## D-080 — Pensioni, assegni, tasse e bollette legati ai prezzi
+- **Data:** 2026-12-06 · **Stato:** in vigore, sulla linea di D-075.
+- **Decisione:**
+  - **Energia:** nuovo bene di mercato "energia" (`market.json`). Non si compra al banco, ma ha domanda (gli adulti del paese) e offerta con le sue curve: domanda rigida (0,1), offerta poco elastica (0,3), shock stagionale ±15%. Le bollette delle famiglie si moltiplicano per il suo indice (prezzo / riferimento).
+  - **Indice dei prezzi al consumo:** 70% indice della spesa (pane, formaggio, frutta) e 30% energia (`Market.cpi`). Lo seguono pensioni, assegno unico, sostegno al reddito, tassa locale e offerte alla parrocchia, come la rivalutazione delle pensioni italiane.
+  - **Stipendi:** il carovita che spinge gli stipendi (D-076) ora usa questo indice al posto della sola spesa.
+- **Prova:** test 334 su 334 (2 nuovi: la pensione rivalutata copre di più, l'energia cara pesa sulle famiglie, nessun soldo creato), autotest 54 su 54.
+- **Cosa manca:** affitti delle case; il Comune che sceglie la tassa in base ai suoi conti; ritardo della rivalutazione (oggi è immediata).

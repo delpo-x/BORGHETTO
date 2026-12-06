@@ -1,12 +1,13 @@
 {
 	"schema_version": 1,
-	"_doc": "Market prices by Marshall's scissors (D-075): no fixed prices. For each good, demand Qd(P) = D x (P/A)^-ed and supply Qs(P) = S x (P/A)^es; they cross at P* = A x (D/S)^(1/(ed+es)). A (anchor, cents) is only where the two curves cross when demand and supply are both 1: a reference level, not a price. Each game week, at waking: D = (adults / adults_ref) x (1 + (player_bought + unmet) / capacity), the town's demand plus what the player bought or found sold out; S = (delivered / capacity) x (1 + shock), the share of the normal delivery that arrived (a shop that cannot pay its wholesaler gets less) times a seasonal shock, fixed per world, good and week, in -shock..+shock. The price moves `adjust` of the way to P*, within floor..ceiling x A. During the week a shop's price also rises as its stock runs out: x (capacity / max(stock, 1))^scarcity. Wholesalers are paid wholesale_share of the current price. basket goods make the food index (average price / anchor) that scales what households pay for food each week.",
+	"_doc": "Market prices by Marshall's scissors (D-075): no fixed prices. For each good, demand Qd(P) = D x (P/A)^-ed and supply Qs(P) = S x (P/A)^es; they cross at P* = A x (D/S)^(1/(ed+es)). A (anchor, cents) is only where the two curves cross when demand and supply are both 1: a reference level, not a price. Each game week, at waking: D = (adults / adults_ref) x (1 + (player_bought + unmet) / capacity), the town's demand plus what the player bought or found sold out; S = (delivered / capacity) x (1 + shock), the share of the normal delivery that arrived (a shop that cannot pay its wholesaler gets less) times a seasonal shock, fixed per world, good and week, in -shock..+shock. The price moves `adjust` of the way to P*, within floor..ceiling x A. During the week a shop's price also rises as its stock runs out: x (capacity / max(stock, 1))^scarcity. Wholesalers are paid wholesale_share of the current price. basket goods make the food index (average price / anchor) that scales what households pay for food each week. energy is not sold to the player: it is the price of power and gas, rigid and swinging, and scales household bills (D-080). The consumer price index (cpi) = cpi_weights of the food index and the energy index; pensions, benefits, the local tax and offerings follow it (D-080).",
 	"adults_ref": 90,
 	"adjust": 0.5,
 	"floor": 0.4,
 	"ceiling": 3.0,
 	"scarcity": 0.2,
 	"wholesale_share": 0.5,
+	"cpi_weights": {"basket": 0.7, "energy": 0.3},
 	"goods": {
 		"beer": {"anchor": 500, "ed": 0.6, "es": 1.5, "capacity": 60, "shock": 0.05},
 		"wine": {"anchor": 300, "ed": 0.5, "es": 1.0, "capacity": 60, "shock": 0.15},
@@ -23,6 +24,7 @@
 		"fruit": {"anchor": 300, "ed": 0.7, "es": 0.6, "capacity": 10, "shock": 0.3, "basket": true},
 		"chocolate": {"anchor": 250, "ed": 1.2, "es": 1.5, "capacity": 8, "shock": 0.05},
 		"wine_bottle": {"anchor": 900, "ed": 1.0, "es": 0.8, "capacity": 4, "shock": 0.15},
+		"energy": {"anchor": 100, "ed": 0.1, "es": 0.3, "capacity": 1000, "shock": 0.15, "index_only": true},
 		"flowers": {"anchor": 800, "ed": 1.5, "es": 0.5, "capacity": 3, "shock": 0.35}
 	}
 }

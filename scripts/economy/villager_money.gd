@@ -79,7 +79,8 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 ## The weekly settlement. Returns {state, report}; report counts wages paid
 ## and unpaid, households that could not cover food or bills, total moved.
 ## `factor`: the span in weeks (D-062); every amount is scaled by it.
-func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0, food_index: float = 1.0) -> Dictionary:
+func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0, food_index: float = 1.0,
+		energy_index: float = 1.0, cpi: float = 1.0) -> Dictionary:
 	var k := factor
 	var st := state.duplicate(true)
 	var acc: Dictionary = st["accounts"]
@@ -114,7 +115,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			amount = wage(j)
 			from = payer_for(j)
 		elif p.get("status", "") == "retired":
-			amount = int(data["pension"])
+			amount = int(float(data["pension"]) * cpi)  # indexed to prices (D-080)
 			from = OUT
 		amount = int(float(amount) * k)
 		if amount <= 0:
@@ -134,9 +135,9 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 		var help := 0
 		for p: Dictionary in by_hh[hh]:
 			if int(p.get("age", 0)) < 18:
-				help += int(data["child_benefit"])
+				help += int(float(data["child_benefit"]) * cpi)
 		if int(income.get(hh, 0)) == 0:
-			help += int(data["income_support"])
+			help += int(float(data["income_support"]) * cpi)
 			rep["support"] += 1
 		_move(acc, OUT, hh, int(float(help) * k), rep)
 		var food := 0
@@ -144,8 +145,8 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			food += int(data["food_adult"]) if int(p.get("age", 0)) >= 18 else int(data["food_minor"])
 		food = int(food * food_index)  # market prices of the basket (D-075)
 		var short := false
-		for bill: Array in [[data["food_to"], int(food * k)], [OUT, int(float(data["bills"]) * k)], ["comune", int(float(data["local_tax"]) * k)],
-				["parrocchia", int(float(data["church_offering"]) * k)]]:
+		for bill: Array in [[data["food_to"], int(food * k)], [OUT, int(float(data["bills"]) * energy_index * k)], ["comune", int(float(data["local_tax"]) * cpi * k)],
+				["parrocchia", int(float(data["church_offering"]) * cpi * k)]]:
 			if _move(acc, hh, str(bill[0]), int(bill[1]), rep):
 				takings[bill[0]] = int(takings.get(bill[0], 0)) + int(bill[1])
 			else:
