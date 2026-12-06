@@ -32,3 +32,14 @@ func resolve(npc: Dictionary, attachment: int, can_pay: bool, roll: int) -> Dict
 	var lines: Array = data["lines"][key]
 	return {"paid": paid, "confess": confess, "warmth": int(data["paid_warmth"] if paid else data["refused_warmth"]),
 		"text": str(lines[roll % lines.size()])}
+
+
+## D-101: does the victim report it this week? roll 0..99.
+func reports(npc: Dictionary, roll: int) -> bool:
+	var r: Dictionary = data["revenge"]
+	return roll < int((npc.get("social", {}) as Dictionary).get("assertiveness", 50)) / int(r["divisor"])
+
+
+## Fine for `cents` taken.
+func fine(cents: int) -> int:
+	return int(float(cents) * float(data["revenge"]["fine_share"]))

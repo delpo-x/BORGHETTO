@@ -27,3 +27,11 @@ func test_honest_who_refuses_confesses() -> void:
 	assert_false(r["paid"])
 	assert_true(r["confess"])
 	assert_false(b.resolve({"traits": {"honesty": 10}}, 0, false, 99)["confess"])
+
+
+func test_bold_victims_report_more() -> void:
+	var bold := {"social": {"assertiveness": 90}}
+	var timid := {"social": {"assertiveness": 3}}
+	assert_true(b.reports(bold, 20))
+	assert_false(b.reports(timid, 20))
+	assert_eq(b.fine(40000), 20000)

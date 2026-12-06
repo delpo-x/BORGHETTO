@@ -12,8 +12,22 @@
 	"confess_honesty": 70,
 	"label": "Ricatta: so della tua relazione",
 	"lines": {
-		"paid": ["Va bene. Tieni, e non farti più vedere.", "Prendi i soldi e sta' zitto. Ti odio."],
-		"refused": ["Fai pure. Non ti do niente.", "Ricattami quanto vuoi, non pago."],
-		"confess": ["Basta. Glielo dico io, stasera. E tu vattene."]
+		"paid": [
+			"Va bene. Tieni, e non farti più vedere.",
+			"Prendi i soldi e sta' zitto. Ti odio."
+		],
+		"refused": [
+			"Fai pure. Non ti do niente.",
+			"Ricattami quanto vuoi, non pago."
+		],
+		"confess": [
+			"Basta. Glielo dico io, stasera. E tu vattene."
+		]
+	},
+	"revenge": {
+		"_doc": "D-101: who paid may report the player to the carabinieri within weeks weeks: each week chance = assertiveness / divisor %. Reported: the player gives the money back (as much as there is) and pays a fine of fine_share x the money to 'fuori'; the whole town hears of it (public deed 'ricatto').",
+		"weeks": 4,
+		"divisor": 3,
+		"fine_share": 0.5
 	}
 }

@@ -1116,3 +1116,9 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Config:** `data/definitions/social/blackmail.json`; logica in `scripts/social/blackmail.gd`; `world.gd` `_affair_known`, `_blackmail_npc`.
 - **Prova:** 383 test superati (3 nuovi). Prova dal vivo su 4 villici: 1 ha pagato 400 €, 3 hanno rifiutato.
 - **Cosa manca:** la vendetta di chi è stato ricattato (denuncia, contro-ricatto); il ricatto per altri segreti.
+
+## D-101 — Chi paga il ricatto può denunciare
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** chi ha pagato un ricatto (D-100) può denunciare il giocatore ai carabinieri entro 4 settimane. Ogni settimana lo fa con probabilità pari ad assertività / 3 %. Con la denuncia il giocatore restituisce i soldi (quanto ne ha) e paga una multa pari alla metà della somma, che esce dal paese. Il ricatto diventa pubblico e tutto il paese lo viene a sapere (azione "ricatto", −20). I ricatti pagati sono nel salvataggio.
+- **Prova:** 384 test superati.
+- **Cosa manca:** l'arresto del giocatore; il contro-ricatto.

@@ -145,6 +145,7 @@ var _migration := Migration.new()
 var _couples := Couples.new()
 var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var _blackmail := Blackmail.new()
+var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101)
 var lovers: Dictionary = {}  # "a|b" -> day a secret affair began (D-097)
 var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
 var _subst := Substances.new()
@@ -779,6 +780,7 @@ func _generate_population() -> void:
 		hard_weeks = saved.get("hard_weeks", {}) if typeof(saved.get("hard_weeks")) == TYPE_DICTIONARY else {}
 		couple_since = saved.get("couple_since", {}) if typeof(saved.get("couple_since")) == TYPE_DICTIONARY else {}
 		lovers = saved.get("lovers", {}) if typeof(saved.get("lovers")) == TYPE_DICTIONARY else {}
+		blackmails = saved.get("blackmails", []) if typeof(saved.get("blackmails")) == TYPE_ARRAY else []
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -836,7 +838,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -1490,6 +1492,7 @@ func _couples_week() -> void:
 		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
 		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
 	_affairs_week(events)
+	_blackmail_revenge()
 	if not events.is_empty():
 		_family_news(events)
 		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
@@ -3187,6 +3190,32 @@ func _affair_known(npc_id: String) -> String:
 	return ""
 
 
+## D-101: who paid may go to the carabinieri.
+func _blackmail_revenge() -> void:
+	if _blackmail.data.is_empty():
+		return
+	var keep: Array = []
+	for b: Dictionary in blackmails:
+		var p: Dictionary = people_by_id.get(str(b["npc"]), {})
+		if p.is_empty() or not Lifecycle.is_alive(p) or clock.day() - int(b["day"]) > 7 * int(_blackmail.data["revenge"]["weeks"]):
+			continue
+		if not _blackmail.reports(p, absi(hash([int(population.get("seed", 0)), b["npc"], clock.day(), "denuncia"])) % 100):
+			keep.append(b)
+			continue
+		var cents := int(b["cents"])
+		var back := mini(cents, Purse.balance(economy, Purse.PLAYER))
+		if back > 0:
+			economy = _purse.pay(economy, Purse.PLAYER, str(p.get("household", "")), back, "restituzione ricatto", clock.day(), 0)["state"]
+		var fine := mini(_blackmail.fine(cents), Purse.balance(economy, Purse.PLAYER))
+		if fine > 0:
+			economy = _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, fine, "multa per ricatto", clock.day(), 0)["state"]
+		_player_deed("ricatto", "", [p["id"]])
+		_message_cell = player_cell()
+		_hud.show_message("Denuncia", "%s ti ha denunciato per il ricatto. Restituisci %s e paghi una multa di %s. Ora lo sa tutto il paese." % [p["first_name"], Purse.money(back), Purse.money(fine)])
+		Log.info("World", "denuncia per ricatto da %s" % p["id"])
+	blackmails = keep
+
+
 ## D-100: the player demands money for keeping quiet.
 func _blackmail_npc(npc_id: String) -> void:
 	var p: Dictionary = people_by_id[npc_id]
@@ -3211,6 +3240,7 @@ func _blackmail_npc(npc_id: String) -> void:
 		if res["ok"]:
 			economy = res["state"]
 		_remember(npc_id, "blackmailed", 3)
+		blackmails.append({"npc": npc_id, "cents": ask, "day": clock.day()})
 		if not _rep.data.is_empty():
 			reputation = _rep.learned(reputation, npc_id, "ricatto", true)  # in private: only the victim knows
 	elif r["confess"]:

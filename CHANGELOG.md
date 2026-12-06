@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Chi paga un ricatto può denunciare il giocatore: restituzione, multa e vergogna pubblica (D-101).
+
 - Il giocatore può ricattare chi tradisce: paga, rifiuta o confessa (D-100).
 
 - I tradimenti si confidano, girano come pettegolezzi e il giocatore può svelarli al partner (D-099).
