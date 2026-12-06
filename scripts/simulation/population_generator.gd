@@ -531,8 +531,19 @@ func _assign_social() -> void:
 ## A baby born in town: same pieces as a generated villager, inherited from
 ## the two parents. `people` is the whole town (for unique names and ids);
 ## the baby is returned, the caller adds it. Fixed by world seed and id.
+## The next free id with `prefix` (D-091: records may be removed, so the
+## count of people is not enough).
+static func next_id(people: Array, prefix: String = "npc_", extra: int = 0) -> String:
+	var top := 0
+	for o: Dictionary in people:
+		var id := str(o.get("id", ""))
+		if id.begins_with(prefix) and id.substr(prefix.length()).is_valid_int():
+			top = maxi(top, int(id.substr(prefix.length())))
+	return "%s%03d" % [prefix, top + 1 + extra]
+
+
 func newborn(people: Array, mother: Dictionary, father: Dictionary, world_seed: int) -> Dictionary:
-	var pid := "npc_%03d" % (people.size() + 1)
+	var pid := next_id(people)
 	var r := Genetics.make_rng(world_seed, "newborn", pid)
 	var p := {"id": pid, "age": 0, "gender": "M" if r.randf() < 0.5 else "F", "surname": father["surname"],
 		"household": mother["household"], "home": mother["home"], "unit": mother.get("unit", -1), "role": "child",
@@ -576,8 +587,8 @@ func newborn(people: Array, mother: Dictionary, father: Dictionary, world_seed: 
 ## D-090: someone who moves into town. Same pieces as a generated villager;
 ## no parents in town. `people` is the whole town (for unique ids and names).
 ## The caller adds the person and sets household, home and unit.
-func newcomer(people: Array, age: int, gender: String, surname: String, job_id: String, world_seed: int, extra: int = 0) -> Dictionary:
-	var pid := "npc_%03d" % (people.size() + 1 + extra)
+func newcomer(people: Array, age: int, gender: String, surname: String, job_id: String, world_seed: int, extra: int = 0, prefix: String = "npc_") -> Dictionary:
+	var pid := next_id(people, prefix, extra)
 	var r := Genetics.make_rng(world_seed, "newcomer", pid)
 	if gender == "":
 		gender = "M" if r.randf() < 0.5 else "F"

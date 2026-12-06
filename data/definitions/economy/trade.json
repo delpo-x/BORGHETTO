@@ -1,14 +1,59 @@
 {
 	"schema_version": 1,
 	"_doc": "Money from outside the town (D-089). Villagers work in town; the only bridges to the outside are listed here. Export: truck drivers and couriers carry the town's products out; each week producers get export_ref x (carriers at work / carriers_ref) x cpi^-price_elasticity x (1 +/- shock) from 'fuori', split by producer weight: a dear town sells less. Tourists: tourists_ref visitors a week x season[month] x cpi^-price_elasticity x (1 +/- shock), each spending spend_each x cpi, split by place weight. Jobs paid from outside: actors (they work out of town), the game developer (works from home for outside clients), truck driver, courier, taxi driver (carries goods and people in and out). Every other job is paid in town: services (caregiver, plumber, electrician, bricklayer, personal trainer, tennis coach) by the 'servizi' account, which households pay through their shopping.",
-	"carriers": ["truck_driver", "courier"],
+	"carriers": [
+		"truck_driver",
+		"courier"
+	],
 	"carriers_ref": 2,
 	"export_ref": 2400000,
-	"producers": {"cantina": 3, "bld_falegnameria": 2, "bld_officina": 2, "bld_portici_nord": 3},
+	"producers": {
+		"cantina": 3,
+		"bld_falegnameria": 2,
+		"bld_officina": 2,
+		"bld_portici_nord": 3
+	},
 	"tourists_ref": 60,
 	"spend_each": 4500,
-	"season": [0.4, 0.4, 0.6, 0.9, 1.1, 1.4, 1.9, 2.2, 1.3, 0.9, 0.5, 0.7],
-	"places": {"bld_bar_campanile": 3, "bld_portici_sud": 3, "bld_alimentari": 1, "bld_portici_nord": 2, "cantina": 2, "bld_rifugio": 1},
+	"season": [
+		0.4,
+		0.4,
+		0.6,
+		0.9,
+		1.1,
+		1.4,
+		1.9,
+		2.2,
+		1.3,
+		0.9,
+		0.5,
+		0.7
+	],
+	"places": {
+		"bld_bar_campanile": 3,
+		"bld_portici_sud": 3,
+		"bld_alimentari": 1,
+		"bld_portici_nord": 2,
+		"cantina": 2,
+		"bld_rifugio": 1
+	},
 	"price_elasticity": 1.5,
-	"shock": 0.15
+	"shock": 0.15,
+	"visible": {
+		"_doc": "D-091: some of the week's tourists walk in town as people: one every per tourists, at most max. They stay the week (a played day), from 9 to 21 they go round spots, at night they are at their lodging, out of sight. When they leave, those the player got close to (familiarity >= keep_familiarity) or whose number the player knows stay in the save, away; the others are forgotten. Each week a tourist who is away comes back with chance return_pct % x the month's season / 2 (summer more), if the player is still close to them.",
+		"per": 10,
+		"max": 6,
+		"keep_familiarity": 20,
+		"return_pct": 3,
+		"age_min": 19,
+		"age_max": 75,
+		"spots": [
+			"piazza",
+			"bld_bar_campanile",
+			"bld_chiesa",
+			"portici_nord_out",
+			"portici_sud_out",
+			"bld_alimentari"
+		]
+	}
 }

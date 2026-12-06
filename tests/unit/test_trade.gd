@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 
 const Trade := preload("res://scripts/economy/trade.gd")
 const VillagerMoney := preload("res://scripts/economy/villager_money.gd")
+const PopulationGenerator := preload("res://scripts/simulation/population_generator.gd")
 
 var tr: RefCounted
 
@@ -41,3 +42,24 @@ func test_services_paid_in_town() -> void:
 	assert_eq(vm.payer_for({"id": "plumber", "workplace": ""}), "servizi")
 	assert_eq(vm.payer_for({"id": "actor", "workplace": ""}), "fuori")
 	assert_eq(vm.payer_for({"id": "truck_driver", "workplace": ""}), "fuori")
+
+
+func test_visible_tourists() -> void:
+	assert_eq(tr.visible_count(0), 0)
+	assert_eq(tr.visible_count(30), 3)
+	assert_eq(tr.visible_count(500), int(tr.data["visible"]["max"]))
+	var p := {"id": "tur_001"}
+	assert_eq(tr.tourist_where(p, 3 * 60, 5), "", "di notte all'alloggio")
+	assert_true(str(tr.tourist_where(p, 11 * 60, 5)) in tr.data["visible"]["spots"])
+	var summer := 0
+	var winter := 0
+	for w in 2000:
+		if tr.comes_back("tur_001", 7, 1, w): summer += 1
+		if tr.comes_back("tur_001", 0, 1, w): winter += 1
+	assert_true(summer > winter * 2, "si torna d'estate")
+
+
+func test_ids_stay_unique_after_removals() -> void:
+	var people := [{"id": "npc_001"}, {"id": "npc_007"}, {"id": "tur_002"}]
+	assert_eq(PopulationGenerator.next_id(people), "npc_008")
+	assert_eq(PopulationGenerator.next_id(people, "tur_"), "tur_003")

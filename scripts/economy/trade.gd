@@ -66,3 +66,23 @@ static func _split(total: float, weights: Dictionary) -> Dictionary:
 	for k: String in weights:
 		out[k] = int(total * int(weights[k]) / maxf(float(w), 1.0))
 	return out
+
+
+## D-091: how many of `n` tourists walk in town.
+func visible_count(n: int) -> int:
+	var v: Dictionary = data["visible"]
+	return clampi(int(round(float(n) / float(v["per"]))), 0, int(v["max"]))
+
+
+## Where a tourist is at `minute` of `day`: a spot by day, "" at night.
+func tourist_where(p: Dictionary, minute: int, day: int) -> String:
+	if minute < 9 * 60 or minute >= 21 * 60:
+		return ""
+	var spots: Array = data["visible"]["spots"]
+	return str(spots[absi(hash([p["id"], day, minute / 90])) % spots.size()])
+
+
+## Does an away tourist come back this week?
+func comes_back(id: String, month: int, seed: int, week: int) -> bool:
+	var chance := float(data["visible"]["return_pct"]) * float(data["season"][month]) / 2.0
+	return absi(hash([seed, id, week, "ritorno"])) % 1000 < int(chance * 10.0)

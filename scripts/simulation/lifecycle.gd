@@ -155,8 +155,8 @@ func week(people: Array, by_id: Dictionary, households: Array, day: int, world_s
 			"o" if baby["gender"] == "M" else "a", m["first_name"]])
 	var deaths: Array = []
 	for p: Dictionary in people:
-		if not is_alive(p) or p.get("id", "") in births:
-			continue
+		if not is_alive(p) or p.get("id", "") in births or p.get("tourist", false):
+			continue  # tourists live and die away from town (D-091)
 		var weekly := minf(100.0, yearly_mortality(int(p["age"])) / 52.0 * factor)
 		if weekly <= 0.0 or float(absi(hash([world_seed, day, "death", p["id"]])) % 100000) / 1000.0 >= weekly:
 			continue

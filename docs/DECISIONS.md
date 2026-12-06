@@ -1002,3 +1002,26 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - famiglie attirate dal paese anche senza un posto vacante;
   - ritorni di chi è partito;
   - contatti con chi è partito e con i turisti (nota del proprietario nella roadmap, Fase 5).
+
+## D-091 — Turisti in paese, con legami che restano
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** i turisti di D-089 erano solo soldi. Il proprietario vuole poterci stringere rapporti e restare in contatto.
+- **Decisione:**
+  - **Chi si vede:** un turista ogni 10 della settimana cammina in paese, al massimo 6. Sono persone complete, create come i nuovi arrivati di D-090 (id `tur_...`, `tourist: true`).
+  - **Giornata:** dalle 9 alle 21 girano tra piazza, bar, chiesa, portici e alimentari, cambiando posto ogni ora e mezza. Di notte sono all'alloggio, fuori vista.
+  - **Rapporti:** si parla con loro come con gli abitanti: dialoghi, operazioni sociali, numero di telefono.
+  - **Partenza:** restano una settimana di gioco.
+    - Chi ha confidenza almeno 20 con il giocatore, ne conosce il numero o compare in storie, ricordi, legami, chiamate o promesse resta nel salvataggio come "ripartito/a".
+    - Gli altri vengono dimenticati.
+  - **Contatti a distanza:** le persone ripartite o trasferite restano in rubrica e si possono chiamare. Vale anche per gli emigrati di D-090.
+  - **Ritorni:** un turista ripartito ancora vicino al giocatore torna con probabilità 3% × stagione / 2 a settimana, quindi soprattutto d'estate.
+  - **Limiti:** i turisti non invecchiano e non muoiono in paese.
+  - **Id:** gli id nuovi partono dal numero più alto esistente (`PopulationGenerator.next_id`), perché dimenticare un turista non deve mai far riusare un id.
+- **Prova:**
+  - Test 355 su 355 (2 nuovi), autotest OK.
+  - Simulazione di 60 settimane: da 2 a 7 turisti in paese; un turista con confidenza 40 riparte, resta ricordato e torna più volte. Con il 20% di ritorno tornava troppo spesso, quindi è sceso al 3%.
+- **Cosa manca:**
+  - turisti legati alla reputazione del paese e agli eventi;
+  - turisti che comprano dagli scaffali;
+  - nessuno dorme in paese (non c'è un albergo);
+  - corse del taxi.

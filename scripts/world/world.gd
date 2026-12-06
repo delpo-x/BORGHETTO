@@ -1047,7 +1047,7 @@ func open_phone() -> void:
 		return
 	var contacts: Array = []
 	for id: String in knowledge:
-		if knows(id, "phone") and people_by_id.has(id) and Lifecycle.is_alive(people_by_id[id]):
+		if knows(id, "phone") and people_by_id.has(id) and (Lifecycle.is_alive(people_by_id[id]) or people_by_id[id].get("moved_away", false)):
 			contacts.append({"id": id, "label": "Chiama " + NpcCard.title_of(people_by_id[id], true)})
 	contacts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["label"] < b["label"])
 	var lines := PackedStringArray()
@@ -1371,6 +1371,68 @@ func _business_rents() -> void:
 		if mine:
 			_message_cell = player_cell()
 			_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
+
+
+## D-091: last week's tourists leave, close ones may come back, new ones
+## arrive and walk in town.
+func _tourists_week() -> void:
+	if _trade.data.is_empty() or not _trade.data.has("visible"):
+		return
+	var v: Dictionary = _trade.data["visible"]
+	var seed := int(population.get("seed", 0))
+	var month := Trade.month_of(Calendar.date_of(clock.day()))
+	var drop: Array = []
+	var back := 0
+	for p: Dictionary in population["people"]:
+		if not p.get("tourist", false):
+			continue
+		var close := int(relations.get(p["id"], {}).get("familiarity", 0)) >= int(v["keep_familiarity"]) or knows(p["id"], "phone")
+		if Lifecycle.is_alive(p):
+			if int(p.get("arrived", 0)) >= clock.day():
+				continue
+			if close:
+				p["deceased"] = true
+				p["moved_away"] = true
+				p["moved_day"] = clock.day()
+			elif not _mentioned(p["id"]):
+				drop.append(p["id"])
+			else:
+				p["deceased"] = true
+				p["moved_away"] = true
+				p["moved_day"] = clock.day()
+		elif p.get("moved_away", false) and close and _trade.comes_back(p["id"], month, seed, clock.day()):
+			p.erase("deceased")
+			p.erase("moved_away")
+			p["arrived"] = clock.day()
+			back += 1
+			Log.info("World", "turisti: torna %s %s" % [p["first_name"], p["surname"]])
+	if not drop.is_empty():
+		population["people"] = (population["people"] as Array).filter(func(p: Dictionary) -> bool: return not drop.has(p["id"]))
+		for id: String in drop:
+			people_by_id.erase(id)
+			needs.erase(id)
+	var n := _trade.visible_count(tourists_week)
+	for i in n:
+		var r := absi(hash([seed, clock.day(), i, "turista"]))
+		var age := int(v["age_min"]) + r % (int(v["age_max"]) - int(v["age_min"]) + 1)
+		var p: Dictionary = _gen.newcomer(population["people"], age, "", "", "", seed, 0, "tur_")
+		p["tourist"] = true
+		p["status"] = "tourist"
+		p["role"] = "visitor"
+		p["home"] = "piazza"
+		p["arrived"] = clock.day()
+		(population["people"] as Array).append(p)
+		people_by_id[p["id"]] = p
+	if n > 0 or back > 0 or not drop.is_empty():
+		Log.info("World", "turisti in paese: %d nuovi, %d tornati, %d ripartiti e dimenticati" % [n, back, drop.size()])
+
+
+## Does any saved story, memory or link name `id`?
+func _mentioned(id: String) -> bool:
+	for part: Variant in [knowledge, relations, memories, links, gossip, phone_log, promises]:
+		if JSON.stringify(part).contains("\"%s\"" % id):
+			return true
+	return false
 
 
 ## People leave and come (D-090).
@@ -2299,6 +2361,7 @@ func live_week() -> Dictionary:
 			_market.cpi(market) if not _market.data.is_empty() else 1.0)
 		economy = m["state"]
 		_trade_week()
+		_tourists_week()
 		if not _shop.data.is_empty():
 			var rs := _shop.restock(_purse, shop_stock, economy, clock.day(), _market, _prices())
 			shop_stock = rs["stock"]
@@ -2787,6 +2850,8 @@ func npc_where(p: Dictionary, minute: int) -> String:
 	var rite := Funerals.attending(funerals, p["id"], clock.day(), minute)
 	if not rite.is_empty():
 		return str(rite["place"])  # at a funeral (D-061)
+	if p.get("tourist", false):
+		return _trade.tourist_where(p, minute, clock.day())
 	var usual := routine_where(p, minute, clock.day())
 	usual = _needs.where(usual, needs.get(p["id"], {}))
 	return _quirks.where(p, usual, minute, quirk_today(p), str(_workplaces.get(p["job"], "")))
