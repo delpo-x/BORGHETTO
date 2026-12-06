@@ -220,8 +220,10 @@
 		]
 	},
 	"night": {
-		"_doc": "D-098: the night together is told, never described. With a villager who has a partner it starts a secret affair (D-097) that the partner can discover; the player then loses their warmth (lover_warmth). If the villager is a woman of 18..max_mother_age and the player a man, baby_pct % to have a child: it carries the surname of her partner if she has one, and the player stays the secret father.",
+		"_doc": "D-098: the night together is told, never described. With a villager who has a partner it starts a secret affair (D-097) that the partner can discover; the player then loses their warmth (lover_warmth). If the villager is a woman of 18..max_mother_age and the player a man, baby_pct % to have a child: it carries the surname of her partner if she has one, and the player stays the secret father. D-102: a female player of 18..max_player_mother_age with a man has the same baby_pct to get pregnant; the baby is born after `weeks` weeks and lives with the father's family, with his surname; the player is the mother.",
 		"baby_pct": 4,
-		"max_mother_age": 45
+		"max_mother_age": 45,
+		"weeks": 38,
+		"max_player_mother_age": 45
 	}
 }

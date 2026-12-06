@@ -146,6 +146,7 @@ var _couples := Couples.new()
 var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var _blackmail := Blackmail.new()
 var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101)
+var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
 var lovers: Dictionary = {}  # "a|b" -> day a secret affair began (D-097)
 var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
 var _subst := Substances.new()
@@ -781,6 +782,7 @@ func _generate_population() -> void:
 		couple_since = saved.get("couple_since", {}) if typeof(saved.get("couple_since")) == TYPE_DICTIONARY else {}
 		lovers = saved.get("lovers", {}) if typeof(saved.get("lovers")) == TYPE_DICTIONARY else {}
 		blackmails = saved.get("blackmails", []) if typeof(saved.get("blackmails")) == TYPE_ARRAY else []
+		pregnancy = saved.get("pregnancy", {}) if typeof(saved.get("pregnancy")) == TYPE_DICTIONARY else {}
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -838,7 +840,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "pregnancy": pregnancy, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -1493,6 +1495,7 @@ func _couples_week() -> void:
 		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
 	_affairs_week(events)
 	_blackmail_revenge()
+	_player_birth()
 	if not events.is_empty():
 		_family_news(events)
 		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
@@ -2960,7 +2963,8 @@ func story_text(s: Dictionary) -> String:
 		"tradimento":
 			return "%s %s, che ha già qualcuno, faceva il galante con %s%s. Chissà a casa…" % [when, names[0], names[1], where] if not fem 				else "%s %s, che ha già qualcuno, faceva la galante con %s%s. Chissà a casa…" % [when, names[0], names[1], where]
 		"nascita":
-			return "%s a %s e %s è nat%s %s." % [when, names[0], names[1], "o" if baby.get("gender", "") == "M" else "a", baby.get("first_name", "un bambino")]
+			var parents := names[0] if names.size() < 2 else "%s e %s" % [names[0], names[1]]
+			return "%s a %s è nat%s %s." % [when, parents, "o" if baby.get("gender", "") == "M" else "a", baby.get("first_name", "un bambino")]
 		"morte":
 			var dead: Dictionary = people_by_id.get(s["who"][0], {})
 			return "%s è mort%s %s, a %d anni. Che dispiacere." % [when, o, names[0], int(dead.get("age", 0))]
@@ -3286,6 +3290,37 @@ func _on_courtship_requested(action: String) -> void:
 	Log.info("World", "corteggiamento %s su %s: %s" % [action, npc_id, "sì" if r["ok"] else "no"])
 
 
+## The player as a parent for PopulationGenerator.newborn: their looks; the
+## genome of the other parent stands in, since the player has none.
+func _player_parent(other: Dictionary) -> Dictionary:
+	return {"id": PLAYER_ID, "surname": str(player.get("surname", other["surname"])), "first_name": "",
+		"appearance": player.get("appearance", other["appearance"]), "genome": str(player.get("genome", other.get("genome", "")))}
+
+
+## D-102: the player's baby is born and lives with the father's family.
+func _player_birth() -> void:
+	if pregnancy.is_empty() or clock.day() < int(pregnancy["due"]):
+		return
+	var dad: Dictionary = people_by_id.get(str(pregnancy["father"]), {})
+	pregnancy = {}
+	if dad.is_empty() or dad.get("deceased", false) or dad.get("tourist", false):
+		_hud.show_message("Una nascita", "È nato tuo figlio. Il padre non c'è: lo cresci tu, lontano dal paese.")
+		_message_cell = player_cell()
+		return
+	var mom := _player_parent(dad)
+	mom.merge({"household": dad["household"], "home": dad["home"], "unit": dad.get("unit", -1)}, true)
+	var baby: Dictionary = _gen.newborn(population["people"], mom, dad, int(population.get("seed", 0)))
+	population["people"].append(baby)
+	people_by_id[baby["id"]] = baby
+	var h := _household(str(baby["household"]))
+	if not h.is_empty():
+		(h["members"] as Array).append(baby["id"])
+	knowledge[baby["id"]] = ["name", "family", "home"]
+	_family_news([{"kind": "nascita", "who": [dad["id"]], "extra": [baby["id"]]}])
+	_message_cell = player_cell()
+	_hud.show_message("Una nascita", "È nat%s %s, figli%s tuo e di %s. Vive con la famiglia del padre." % ["o" if baby["gender"] == "M" else "a", baby["first_name"], "o" if baby["gender"] == "M" else "a", dad["first_name"]])
+
+
 ## D-098: after a night with the player: a secret affair if the villager has
 ## a partner, and sometimes a child.
 func _player_night(p: Dictionary) -> void:
@@ -3293,11 +3328,16 @@ func _player_night(p: Dictionary) -> void:
 	var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
 	if not mate.is_empty() and Lifecycle.is_alive(mate):
 		lovers[NpcInteractions.key(PLAYER_ID, p["id"])] = clock.day()
+	if not n.is_empty() and str(player.get("gender", "M")) == "F" and p.get("gender", "") == "M" and pregnancy.is_empty() 			and int(player.get("age", 30)) <= int(n.get("max_player_mother_age", 45)) 			and absi(hash([int(population.get("seed", 0)), p["id"], clock.day(), "notte"])) % 100 < int(n["baby_pct"]):
+		pregnancy = {"father": p["id"], "due": clock.day() + 7 * int(n.get("weeks", 38))}
+		_hud.show_message("Una notizia", "Aspetti un bambino da %s." % p["first_name"])
+		_message_cell = player_cell()
+		return
 	if n.is_empty() or p.get("gender", "") != "F" or str(player.get("gender", "M")) != "M" or int(p["age"]) > int(n["max_mother_age"]) or p.get("tourist", false):
 		return
 	if absi(hash([int(population.get("seed", 0)), p["id"], clock.day(), "notte"])) % 100 >= int(n["baby_pct"]):
 		return
-	var dad := {"id": PLAYER_ID, "surname": str(player.get("surname", p["surname"]))}
+	var dad := _player_parent(p)
 	var baby: Dictionary = _gen.newborn(population["people"], p, dad, int(population.get("seed", 0)))
 	if not mate.is_empty():
 		baby["surname"] = mate["surname"]

@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- La giocatrice può restare incinta: il figlio nasce dopo 38 settimane e vive con la famiglia del padre (D-102).
+
 - Chi paga un ricatto può denunciare il giocatore: restituzione, multa e vergogna pubblica (D-101).
 
 - Il giocatore può ricattare chi tradisce: paga, rifiuta o confessa (D-100).
@@ -20,6 +22,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 - Filtro degli intenti malevoli: 239 voci nuove di gergo, modi di dire e minacce indirette, parole ambigue che contano solo in coppia, varianti ortografiche come fr3g4re o ammaz zare (D-100).
 
 ### Corretto
+
+- Il figlio del giocatore con una villica faceva crashare il gioco.
 
 - I risparmi delle famiglie crescevano senza fine (da 520.000 a 2,3 milioni di € in due anni): ora chi ha più del suo cuscinetto spende una parte dei risparmi (D-087).
 

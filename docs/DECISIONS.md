@@ -1122,3 +1122,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Decisione:** chi ha pagato un ricatto (D-100) può denunciare il giocatore ai carabinieri entro 4 settimane. Ogni settimana lo fa con probabilità pari ad assertività / 3 %. Con la denuncia il giocatore restituisce i soldi (quanto ne ha) e paga una multa pari alla metà della somma, che esce dal paese. Il ricatto diventa pubblico e tutto il paese lo viene a sapere (azione "ricatto", −20). I ricatti pagati sono nel salvataggio.
 - **Prova:** 384 test superati.
 - **Cosa manca:** l'arresto del giocatore; il contro-ricatto.
+
+## D-102 — La giocatrice aspetta un figlio
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** una giocatrice fino a 45 anni che passa la notte con un uomo (D-098) ha la stessa probabilità del 4 % di restare incinta. Il bambino nasce dopo 38 settimane e vive con la famiglia del padre, di cui porta il cognome; la giocatrice è la madre (`parents`) e ne conosce nome, famiglia e casa. Se il padre è morto o era un turista, il bambino cresce con lei, lontano dal paese. La gravidanza è nel salvataggio. Il giocatore come genitore usa il suo aspetto; il genoma, che il giocatore non ha, è preso dall'altro genitore.
+- **Corretto:** il figlio del giocatore con una villica (D-098) faceva crashare il gioco, perché ai dati del padre mancavano aspetto e genoma.
+- **Prova:** 384 test superati. Prova dal vivo: nascite con madre giocatrice e con padre giocatore.
+- **Cosa manca:** i figli del giocatore nell'eredità e sul telefono; un figlio che cresce con il giocatore.
