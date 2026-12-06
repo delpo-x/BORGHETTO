@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 
 const Housing := preload("res://scripts/economy/housing.gd")
 const Credit := preload("res://scripts/economy/credit.gd")
+const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 
 var ho: RefCounted
 var cr: RefCounted
@@ -55,3 +56,25 @@ func test_instalments_and_rules() -> void:
 	for i in 52:
 		l = Credit.after(l, true)
 	assert_eq(l, {}, "finito")
+
+
+func test_npc_borrow_by_need_and_wages() -> void:
+	assert_true(cr.npc_needs(10000, 18000), "pochi soldi: chiede un prestito")
+	assert_false(cr.npc_needs(100000, 18000))
+	assert_eq(cr.npc_amount(0, 0.06), 0, "senza stipendi niente prestito")
+	var small: int = cr.npc_amount(6000, 0.06)
+	var big: int = cr.npc_amount(60000, 0.06)
+	assert_eq(small, 100000)
+	assert_eq(big, 800000)
+
+
+func test_eviction_goes_to_relatives() -> void:
+	assert_false(ho.evicts(3))
+	assert_true(ho.evicts(4))
+	var by_id := {"a": {"id": "a", "household": "h1", "parents": ["m"]}, "m": {"id": "m", "household": "h2", "parents": []},
+		"x": {"id": "x", "household": "h3", "parents": []}}
+	var hs := [{"id": "h1", "members": ["a"]}, {"id": "h2", "members": ["m"]}, {"id": "h3", "members": ["x"]}]
+	assert_eq(Housing.shelter(hs[0], hs, by_id, Lifecycle.close_family), "h2", "va dalla madre")
+	assert_eq(Housing.shelter(hs[2], hs, by_id, Lifecycle.close_family), "", "nessun parente: parrocchia")
+	hs[1]["guest_of"] = "h9"
+	assert_eq(Housing.shelter(hs[0], hs, by_id, Lifecycle.close_family), "", "la madre è ospite a sua volta")

@@ -866,3 +866,16 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Estinzione anticipata:** si paga il capitale residuo, senza gli interessi futuri.
 - **Prova:** test 340 su 340 (4 nuovi). Un anno con il seed 42: 55 famiglie per 64 abitazioni, 15 in affitto, canone sceso a circa 99 € (molte case vuote), nessun ritardo. Autotest 54 su 54.
 - **Cosa manca:** prestiti ai PNG (per aprire attività o comprare casa); sfratti e traslochi; compravendita di case; banca come conto del paese invece che "fuori".
+
+## D-083 — Prestiti alle famiglie e sfratti
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** dopo D-082 solo il giocatore poteva chiedere un prestito, e chi non pagava l'affitto accumulava arretrati senza conseguenze.
+- **Decisione:**
+  - **Prestiti alle famiglie:** ogni settimana una famiglia con meno di 2 settimane di spese (bollette di riferimento più l'affitto, se ne paga uno) chiede in banca la cifra più alta la cui rata resta entro il 40% degli stipendi dei suoi membri. Il tasso è quello di mercato di D-082, e i debiti delle famiglie contano come denaro prestato, quindi alzano il tasso. Senza stipendi non c'è prestito.
+  - **Pignoramento:** dopo 3 rate saltate di fila la banca prende tutto quello che la famiglia ha, chiude il prestito e non le presta più.
+  - **Sfratto:** dopo 4 settimane di affitto non pagato la famiglia perde la casa. La accoglie un parente stretto che ha ancora una casa sua, altrimenti la parrocchia (`bld_chiesa`). Da ospite non paga affitto e gli arretrati vengono cancellati.
+  - Restano salvati: `npc_loans`, `bad_credit`, `guest_of` della famiglia.
+- **Prova:**
+  - Test 342 su 342 (2 nuovi), autotest OK.
+  - Simulazione di 52 settimane con il seme dell'autotest: il paese com'è non chiede prestiti. Con 8 famiglie in affitto senza soldi, di cui 4 senza lavoro: 5 prestiti e uno sfratto in parrocchia entro 8 settimane, nessuna insolvenza.
+- **Cosa manca:** la famiglia sfrattata non torna mai in una casa propria; mancano la compravendita di case e la banca come conto del paese.

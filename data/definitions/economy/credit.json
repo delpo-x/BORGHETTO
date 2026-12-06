@@ -1,7 +1,11 @@
 {
 	"schema_version": 1,
-	"_doc": "Bank loans (D-082). The bank (counter in the office building, the bank manager must be there) lends money of 'fuori' (its capital is outside the town): no money is created. The yearly interest rate comes from the credit market: demand = 1 + money lent in town / loans_ref, supply = deposits (all households' money) / deposits_ref; rate = anchor x (D/S)^(1/(ed+es)) within floor..ceiling. A loan is repaid in `weeks` equal weekly instalments (French amortisation, weekly rate = yearly / 52), taken from the player's money at each wake-up. Allowed when the instalment stays within max_share of the player's weekly wage (job or vacancy at the market), or, without a job, for the smallest amount only and with a town reputation not below refuse_hire. A missed instalment stays due (the loan lasts one week more), counts against reputation (deed 'rata_non_pagata') and after max_missed in a row the bank lends no more until the debt is paid. One loan at a time.",
-	"amounts": [100000, 300000, 800000],
+	"_doc": "Bank loans (D-082). The bank (counter in the office building, the bank manager must be there) lends money of 'fuori' (its capital is outside the town): no money is created. The yearly interest rate comes from the credit market: demand = 1 + money lent in town / loans_ref, supply = deposits (all households' money) / deposits_ref; rate = anchor x (D/S)^(1/(ed+es)) within floor..ceiling. A loan is repaid in `weeks` equal weekly instalments (French amortisation, weekly rate = yearly / 52), taken from the player's money at each wake-up. Allowed when the instalment stays within max_share of the player's weekly wage (job or vacancy at the market), or, without a job, for the smallest amount only and with a town reputation not below refuse_hire. A missed instalment stays due (the loan lasts one week more), counts against reputation (deed 'rata_non_pagata') and after max_missed in a row the bank lends no more until the debt is paid. One loan at a time. Money owed by households (D-083) counts as lent.",
+	"amounts": [
+		100000,
+		300000,
+		800000
+	],
 	"weeks": 52,
 	"anchor": 0.06,
 	"ed": 0.6,
@@ -11,5 +15,10 @@
 	"loans_ref": 1000000,
 	"deposits_ref": 40000000,
 	"max_share": 0.4,
-	"max_missed": 3
+	"max_missed": 3,
+	"npc": {
+		"_doc": "D-083: households borrow too. A household whose money is below need_weeks x its weekly costs (rent if it rents + bills_ref) asks for the largest amount whose instalment stays within max_share of its members' wages; without wages it gets nothing. After max_missed instalments in a row the bank takes what the household has left, closes the loan and never lends to it again.",
+		"need_weeks": 2,
+		"bills_ref": 6000
+	}
 }

@@ -32,3 +32,22 @@ func week(last: float, households: int, dwellings: int, seed: int, week_no: int)
 	target *= 1.0 + Market.shock(seed, "case", week_no, float(data["shock"]))
 	r += (target - r) * float(data["adjust"])
 	return clampf(r, a * float(data["floor"]), a * float(data["ceiling"]))
+
+
+## D-083: is a tenant `weeks` behind evicted?
+func evicts(weeks: int) -> bool:
+	return weeks >= int(data["evict_weeks"])
+
+
+## Where an evicted household goes: the id of a relative's household that
+## still has its own home, else "" (the parish).
+static func shelter(h: Dictionary, households: Array, by_id: Dictionary, close_family: Callable) -> String:
+	var hh := {}
+	for o: Dictionary in households:
+		hh[o["id"]] = o
+	for m: String in h.get("members", []):
+		for rel: String in close_family.call(m, by_id):
+			var other := str(by_id[rel].get("household", ""))
+			if other != "" and other != h["id"] and hh.has(other) and str(hh[other].get("guest_of", "")) == "":
+				return other
+	return ""

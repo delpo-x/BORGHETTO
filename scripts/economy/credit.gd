@@ -77,3 +77,17 @@ static func from_saved(d: Variant) -> Dictionary:
 		return {}
 	return {"principal": int(d["principal"]), "rate": float(d.get("rate", 0.06)), "instalment": int(d["instalment"]),
 		"left": int(d.get("left", 0)), "missed": int(d.get("missed", 0)), "day": int(d.get("day", 0))}
+
+
+## D-083: does a household with `balance` and weekly `costs` need to borrow?
+func npc_needs(balance: int, costs: int) -> bool:
+	return balance < costs * int(data["npc"]["need_weeks"])
+
+
+## The largest amount a household with weekly `income` may borrow, 0 if none.
+func npc_amount(income: int, yearly: float) -> int:
+	var best := 0
+	for a in data["amounts"]:
+		if income > 0 and instalment(int(a), yearly, int(data["weeks"])) <= int(float(income) * float(data["max_share"])):
+			best = maxi(best, int(a))
+	return best
