@@ -37,6 +37,8 @@ const Market := preload("res://scripts/economy/market.gd")
 const Labour := preload("res://scripts/economy/labour.gd")
 const Hiring := preload("res://scripts/economy/hiring.gd")
 const Business := preload("res://scripts/economy/business.gd")
+const Housing := preload("res://scripts/economy/housing.gd")
+const Credit := preload("res://scripts/economy/credit.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -109,6 +111,11 @@ var market: Dictionary = {}  # prices by supply and demand (D-075)
 var _labour := Labour.new()
 var _hiring := Hiring.new()
 var _biz := Business.new()
+var _housing := Housing.new()
+var _credit := Credit.new()
+var home_rent := 0.0  # weekly rent of a home now, cents (D-082)
+var arrears: Dictionary = {}  # household -> weeks of rent unpaid
+var loan: Dictionary = {}  # the player's bank loan (D-082)
 var businesses: Array = []  # businesses opened in the game (D-078)
 var _biz_type := ""
 var _biz_sel := ""
@@ -230,6 +237,12 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _housing.load_default():
+		for e in _housing.errors:
+			Log.error("World", e)
+	if not _credit.load_default():
+		for e in _credit.errors:
+			Log.error("World", e)
 	if not _biz.load_default():
 		for e in _biz.errors:
 			Log.error("World", e)
@@ -596,6 +609,10 @@ func try_interact() -> void:
 		open_bar()
 		interacted.emit(_focus["id"])
 		return
+	if _focus.get("id", "") == "uffici_banca" and not _credit.data.is_empty():
+		open_bank()
+		interacted.emit(_focus["id"])
+		return
 	if _focus.get("id", "") == "alim_counter" and not _shop.data.is_empty():
 		open_shop("bld_alimentari")
 		interacted.emit(_focus["id"])
@@ -717,6 +734,9 @@ func _generate_population() -> void:
 		market = Market.from_saved(saved.get("market", {}))
 		wages = Labour.from_saved(saved.get("wages", {}))
 		businesses = Business.from_saved(saved.get("businesses", []))
+		home_rent = float(saved.get("home_rent", 0.0))
+		arrears = saved.get("arrears", {}) if typeof(saved.get("arrears")) == TYPE_DICTIONARY else {}
+		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
@@ -771,8 +791,8 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "gifted": _gifted, "economy": economy, "people": population["people"],
-		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods},
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
 		Log.error("World", "; ".join(saver.errors))
@@ -1325,6 +1345,109 @@ func _business_rents() -> void:
 			_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
 
 
+## Tenants pay the week's rent, set by the housing market (D-082).
+func _housing_week() -> void:
+	if _housing.data.is_empty() or economy.is_empty():
+		return
+	var dwellings := 0
+	for h: Dictionary in _gen.pop_cat["homes"]:
+		dwellings += int(h["units"])
+	var live := {}
+	for p: Dictionary in living():
+		live[str(p.get("household", ""))] = true
+	home_rent = _housing.week(home_rent, live.size(), dwellings, int(population.get("seed", 0)), clock.day())
+	var cents := int(round(home_rent * _span_passed / 7.0))
+	var late := 0
+	for h: Dictionary in population["households"]:
+		if not live.has(h["id"]) or not _housing.renter(h, int(population.get("seed", 0))):
+			continue
+		var r := _purse.pay(economy, h["id"], Business.OUTSIDE, cents, "affitto di casa", clock.day(), 0)
+		economy = r["state"]
+		if r["ok"]:
+			arrears.erase(h["id"])
+		else:
+			arrears[h["id"]] = int(arrears.get(h["id"], 0)) + 1
+			late += 1
+	Log.info("World", "case: affitto %s a settimana, %d famiglie in ritardo" % [Purse.money(int(home_rent)), late])
+
+
+## Money lent in town and households' deposits, for the interest rate.
+func _loan_rate() -> float:
+	var deposits := 0
+	for h: Dictionary in population["households"]:
+		deposits += maxi(0, Purse.balance(economy, h["id"]))
+	return _credit.rate(Credit.owed(loan), deposits)
+
+
+## The player's weekly wage now, 0 without a job.
+func _weekly_income() -> int:
+	if work_state.get("job", "") == "" or not _work.offers.has(work_state["job"]):
+		return 0
+	return _offer_pay(_work.offers[work_state["job"]])
+
+
+func open_bank() -> void:
+	_message_cell = player_cell()
+	if not _someone_here("bank_manager"):
+		_hud.show_message("Banca", "Lo sportello è chiuso: il direttore non c'è.")
+		return
+	var y := _loan_rate()
+	var text := "Tasso di oggi: %.1f%% l'anno, rate settimanali per %d settimane." % [y * 100.0, int(_credit.data["weeks"])]
+	var options: Array = []
+	if not loan.is_empty():
+		text = "Hai un prestito: rata %s, mancano %d settimane (%s in tutto)." % [Purse.money(int(loan["instalment"])), int(loan["left"]), Purse.money(Credit.owed(loan))]
+		options.append({"id": "payoff", "label": "Estingui ora: %s" % Purse.money(_payoff())})
+	else:
+		for a in _credit.data["amounts"]:
+			options.append({"id": str(a), "label": "Chiedi %s — rata %s a settimana" % [Purse.money(int(a)), Purse.money(Credit.instalment(int(a), y, int(_credit.data["weeks"])))]})
+	_ask("bank", "Banca", text, options)
+
+
+## Paying off early: the principal still owed, without future interest.
+func _payoff() -> int:
+	var i := float(loan["rate"]) / 52.0
+	var n := int(loan["left"])
+	if i <= 0.0:
+		return int(loan["instalment"]) * n
+	return int(ceil(float(loan["instalment"]) * (1.0 - pow(1.0 + i, -n)) / i))
+
+
+func _bank_choice(id: String) -> void:
+	_message_cell = player_cell()
+	if id == "payoff":
+		var cents := _payoff()
+		if _charge(Business.OUTSIDE, cents, "estinzione prestito"):
+			loan = {}
+			_hud.show_message("Banca", "Prestito estinto.")
+		return
+	var amount := int(id)
+	var y := _loan_rate()
+	var bad := not _rep.data.is_empty() and _rep.refuses_hire(_rep.town(reputation, _alive_ids()))
+	var why := _credit.allowed(amount, y, _weekly_income(), bad, loan)
+	if why != "":
+		_hud.show_message("Banca", "Il direttore scuote la testa: %s." % why)
+		return
+	var r := _purse.pay(economy, Business.OUTSIDE, Purse.PLAYER, amount, "prestito", clock.day(), clock.minute_of_day())
+	if not r["ok"]:
+		return
+	economy = r["state"]
+	loan = _credit.open(amount, y, clock.day())
+	Log.info("World", "prestito: %s al %.1f%%" % [Purse.money(amount), y * 100.0])
+	_hud.show_message("Banca", "Ti accreditano %s. Rata %s a settimana per %d settimane, presa al risveglio." % [
+		Purse.money(amount), Purse.money(int(loan["instalment"])), int(loan["left"])])
+
+
+## The week's instalment, taken at waking (D-082).
+func _loan_week() -> void:
+	if loan.is_empty() or economy.is_empty():
+		return
+	var r := _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, int(loan["instalment"]), "rata del prestito", clock.day(), 0)
+	economy = r["state"]
+	if not r["ok"]:
+		_player_deed("rata_non_pagata", "bld_palazzo_uffici")
+	loan = Credit.after(loan, r["ok"])
+
+
 ## Employers fill vacancies with the unemployed and let people go when they
 ## cannot pay (D-077).
 func _hiring_week() -> void:
@@ -1491,6 +1614,9 @@ func _on_choice(id: String) -> void:
 		return
 	if mode == "shop":
 		_buy(id)
+		return
+	if mode == "bank":
+		_bank_choice(id)
 		return
 	if mode.begins_with("biz"):
 		_business_choice(mode, id)
@@ -1838,6 +1964,8 @@ func live_week() -> Dictionary:
 			Log.info("World", "consegna ai negozi: %d articoli" % int(rs["bought"]))
 		var rep: Dictionary = m["report"]
 		_business_rents()
+		_housing_week()
+		_loan_week()
 		if not _market.data.is_empty():
 			var adults := living().filter(func(x: Dictionary) -> bool: return int(x.get("age", 0)) >= 18).size()
 			market = _market.week(_prices(), adults, int(population.get("seed", 0)), clock.day())

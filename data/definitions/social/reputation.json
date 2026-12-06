@@ -23,6 +23,10 @@
 			"points": -8,
 			"text": "{when} {who} è stat{o} licenziat{o}{where}."
 		},
+		"rata_non_pagata": {
+			"points": -6,
+			"text": "{when} la banca cercava {who}: non ha pagato la rata del prestito."
+		},
 		"apre_attivita": {
 			"points": 5,
 			"text": "{when} {who} ha aperto un'attività in paese. Coraggio, di questi tempi."

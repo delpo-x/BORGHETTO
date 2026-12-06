@@ -1,0 +1,13 @@
+{
+	"schema_version": 1,
+	"_doc": "Home rents (D-082). Tenure is fixed per world and household: a household rents with chance renter_share % (renter_share_elderly for the elderly), else it owns. Weekly rent by Marshall's scissors: demand = households in town, supply = dwellings (units of procgen homes); rent = anchor x (D/S)^(1/(ed+es)), moving `adjust` of the way each week, within floor..ceiling x anchor, times a small shock. Tenants pay it each week to 'fuori' (owners out of town, the estate agency). A tenant who cannot pay falls behind (arrears, counted); the town does not evict yet. The player owns their house.",
+	"renter_share": 30,
+	"renter_share_elderly": 12,
+	"anchor": 12000,
+	"ed": 0.3,
+	"es": 0.5,
+	"adjust": 0.5,
+	"floor": 0.5,
+	"ceiling": 2.5,
+	"shock": 0.03
+}

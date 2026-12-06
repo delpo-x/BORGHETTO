@@ -851,3 +851,18 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Il giocatore vede e gestisce solo le sue attività.
 - **Prova:** test 336 su 336 (2 nuovi); un anno con il seed 42: tre aperture (settimane 11, 29, 40: due caffetterie e un negozio). Autotest 54 su 54.
 - **Cosa manca:** titolare mostrato come "titolare" nella scheda; chiusure per perdite prima dell'affitto mancato; il giocatore che compra o rileva un'attività di un PNG.
+
+## D-082 — Affitti delle case e prestiti in banca
+- **Data:** 2026-12-06 · **Stato:** in vigore.
+- **Affitti** (`scripts/economy/housing.gd`, `housing.json`):
+  - Ogni famiglia è in affitto o proprietaria, in modo fisso per mondo: 30% in affitto, 12% tra gli anziani (in Italia circa il 70-80% possiede casa).
+  - Il canone settimanale nasce dalla forbice: domanda = famiglie in paese, offerta = abitazioni (64). Ogni settimana fa metà strada verso l'equilibrio, tra 0,5 e 2,5 volte il riferimento di 120 €, con un piccolo scarto stagionale.
+  - Gli inquilini pagano a "fuori" (proprietari e agenzia). Chi non riesce resta in arretrato, contato ma senza sfratto. Il giocatore è proprietario della sua casa.
+- **Prestiti** (`scripts/economy/credit.gd`, `credit.json`): allo sportello della banca nel palazzo degli uffici, se c'è il direttore.
+  - **Tasso annuo dal mercato del credito:** domanda = 1 + soldi prestati in paese / 10.000 €; offerta = risparmi delle famiglie / 400.000 €; tasso = 6% × (D/S)^(1/(ed+es)), tra 2% e 20%.
+  - **Importi e rate:** si chiedono 1.000, 3.000 o 8.000 €, restituiti in 52 rate settimanali costanti (ammortamento alla francese), prese al risveglio. I soldi vengono da "fuori": nessun denaro creato.
+  - **Chi può chiedere:** la rata deve stare entro il 40% dello stipendio di mercato del giocatore; senza lavoro si può chiedere solo la cifra più piccola. Niente prestiti con cattiva reputazione o con un prestito ancora aperto.
+  - **Rate non pagate:** restano dovute (il prestito dura una settimana in più) e sono un fatto di reputazione "rata_non_pagata" (−6).
+  - **Estinzione anticipata:** si paga il capitale residuo, senza gli interessi futuri.
+- **Prova:** test 340 su 340 (4 nuovi). Un anno con il seed 42: 55 famiglie per 64 abitazioni, 15 in affitto, canone sceso a circa 99 € (molte case vuote), nessun ritardo. Autotest 54 su 54.
+- **Cosa manca:** prestiti ai PNG (per aprire attività o comprare casa); sfratti e traslochi; compravendita di case; banca come conto del paese invece che "fuori".

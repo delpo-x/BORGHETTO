@@ -2,7 +2,8 @@ extends SceneTree
 ## Feasibility evaluation of the intention interpreter (ROADMAP Phase 1b).
 ##   godot --headless --path . -s res://tools/ai_eval/run_eval.gd -- --provider=mock
 ## Options (after "--"):
-##   --provider=mock|gemini|compat:<servizio>|claude_code|ollama|chain   (default mock)
+##   --provider=mock|gemini|compat:<servizio>|claude_code|ollama|specialisti|chain   (default mock)
+##   --fast=NAME     specialisti: model of the selector (step 1); --model fills (step 2)
 ##   --variants      also run each intention's paraphrase
 ##   --only=i02,i05  only these ids
 ##   --limit=N       first N intentions
@@ -21,6 +22,7 @@ const GeminiProvider := preload("res://scripts/ai/gemini_provider.gd")
 const OpenAICompatProvider := preload("res://scripts/ai/openai_compat_provider.gd")
 const MockProvider := preload("res://scripts/ai/mock_provider.gd")
 const AIChain := preload("res://scripts/ai/ai_chain.gd")
+const SpecialistInterpreter := preload("res://scripts/ai/specialist_interpreter.gd")
 
 const WORLD_PATH := "res://data/ai_eval/world_fixture.json"
 const INTENTS_PATH := "res://data/ai_eval/intents.json"
@@ -139,6 +141,18 @@ func _make_runner(name: String, opts: Dictionary, interp: Interpreter) -> Dictio
 			if not why.is_empty():
 				return {"error": why}
 			return {"run": func(w, t): return interp.interpret(p, w, t)}
+		"specialisti":
+			# --model = filler, --fast = selector (default: the same model)
+			var filler := OllamaProvider.new("", model, float(opts.get("timeout", "600")))
+			var selector := OllamaProvider.new("", str(opts.get("fast", model)), float(opts.get("timeout", "600")))
+			for p in [filler, selector]:
+				var why: String = p.availability()
+				if not why.is_empty():
+					return {"error": why}
+			var spec := SpecialistInterpreter.new()
+			if not spec.setup(interp.catalog):
+				return {"error": "; ".join(spec.errors)}
+			return {"run": func(w, t): return spec.interpret(selector, filler, w, t)}
 		"chain":
 			var chain := AIChain.new(interp)
 			chain.gemini = GeminiProvider.new()

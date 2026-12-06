@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Affitti delle case dal mercato per le famiglie in affitto; prestiti allo sportello della banca con tasso di mercato e rate settimanali (D-082).
+
 - I PNG ambiziosi con risparmi aprono attività dove il paese ne ha meno; il titolare ci lavora e porta a casa parte dell'utile (D-081).
 
 - Energia a prezzo di mercato e indice dei prezzi: bollette, pensioni, assegni e tassa locale seguono il carovita (D-080).
