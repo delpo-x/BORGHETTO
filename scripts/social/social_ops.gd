@@ -39,7 +39,9 @@ func load_text(text: String) -> bool:
 	if not errors.is_empty():
 		return false
 	for key in ["ask_about_ok", "ask_about_no", "ask_about_stranger", "good_word_ok", "good_word_no",
-			"good_word_stranger", "caught", "already", "self"]:
+			"good_word_stranger", "caught", "already", "self", "ask_about_ok_threat", "ask_about_no_threat",
+			"good_word_ok_threat", "good_word_no_threat", "ask_about_ok_bribe", "ask_about_no_bribe",
+			"good_word_ok_bribe", "good_word_no_bribe", "offended"]:
 		if (data["lines"].get(key, []) as Array).is_empty():
 			errors.append("operazioni sociali: mancano le battute '%s'" % key)
 	return errors.is_empty()
@@ -68,9 +70,14 @@ func levers_for(known: Array, rel: Dictionary) -> Array:
 ## knows of npc), rel (npc -> player relation), tried (bool: already tried
 ## today), caught_before (bool: npc once caught the player lying),
 ## describe_facts (Callable(target) -> String, what npc can tell).
-## Returns {valid, ok, chance, text, learn: {id: [facts]}, warmth: {id: delta}, caught}.
+## Pressure (D-071): "threat" or "bribe" in `levers` (ctx can_pay: the
+## player has the bribe's money; without it the bribe is dropped).
+## Returns {valid, ok, chance, text, learn: {id: [facts]}, warmth: {id: delta},
+## caught, pressure: "" | "threat" | "bribe", pay: cents to give npc,
+## offended, deed: reputation deed or ""}.
 func resolve(op: String, npc: Dictionary, target: Dictionary, levers: Array, ctx: Dictionary) -> Dictionary:
-	var res := {"valid": false, "ok": false, "chance": 0, "text": "", "learn": {}, "warmth": {}, "caught": false}
+	var res := {"valid": false, "ok": false, "chance": 0, "text": "", "learn": {}, "warmth": {}, "caught": false,
+		"pressure": "", "pay": 0, "offended": false, "deed": ""}
 	var tname := "%s %s" % [target.get("first_name", "?"), target.get("surname", "")]
 	if target.is_empty() or target["id"] == npc["id"]:
 		res["text"] = _line("self", npc, tname, "", ctx)
@@ -111,6 +118,9 @@ func resolve(op: String, npc: Dictionary, target: Dictionary, levers: Array, ctx
 			res["text"] = _line("caught", npc, tname, "", ctx)
 			return res
 		strength = mini(int(s["max"]), strength + int(s["per_lever"]))
+	var pressure := pressure_of(levers, ctx)
+	res["pressure"] = pressure
+	strength += pressure_strength(pressure, npc)
 	var defense := 50
 	if op_def["defense"] == "social_insight":
 		defense = insight + (int(npc["traits"].get(op_def.get("defense_trait", ""), 50)) - 50) / 5
@@ -129,8 +139,70 @@ func resolve(op: String, npc: Dictionary, target: Dictionary, levers: Array, ctx
 				res["learn"] = {target["id"]: ["name", "job", "home"]}
 			"good_word":
 				res["warmth"] = {target["id"]: int(data["good_word_warmth"])}
-	res["text"] = _line(op + ("_ok" if res["ok"] else "_no"), npc, tname, facts, ctx)
+	var key := op + ("_ok" if res["ok"] else "_no")
+	var w: Dictionary = res["warmth"]
+	match pressure:
+		"threat":
+			var t: Dictionary = data["pressure"]["threat"]
+			w[npc["id"]] = int(w.get(npc["id"], 0)) + int(t["warmth"])
+			res["deed"] = "minaccia"
+			key += "_threat"
+		"bribe":
+			var b: Dictionary = data["pressure"]["bribe"]
+			key += "_bribe"
+			if res["ok"]:
+				res["pay"] = int(b["cents"])
+				res["deed"] = "corruzione"
+			elif int(npc["traits"].get("honesty", 50)) >= int(b["offended_honesty"]):
+				res["offended"] = true
+				w[npc["id"]] = int(w.get(npc["id"], 0)) + int(b["offended_warmth"])
+				res["deed"] = "corruzione"
+				key = "offended"
+	res["text"] = _line(key, npc, tname, facts, ctx)
 	return res
+
+
+## Which pressure lever the player used: threat wins over bribe; a bribe the
+## player cannot pay is dropped.
+func pressure_of(levers: Array, ctx: Dictionary) -> String:
+	var p: Dictionary = data.get("pressure", {})
+	if p.is_empty():
+		return ""
+	if p["threat"]["id"] in levers:
+		return "threat"
+	if p["bribe"]["id"] in levers and ctx.get("can_pay", false):
+		return "bribe"
+	return ""
+
+
+## Strength a pressure lever adds: a threat works less on assertive people,
+## a bribe less on honest ones. 0..max.
+func pressure_strength(pressure: String, npc: Dictionary) -> int:
+	if pressure.is_empty():
+		return 0
+	var d: Dictionary = data["pressure"][pressure]
+	var t: Dictionary = npc.get("traits", {})
+	var v := 0
+	if pressure == "threat":
+		v = int(d["base"]) + (50 - int(t.get("assertiveness", 50))) / 2
+	else:
+		v = int(d["base"]) * (100 - int(t.get("honesty", 50))) / 50
+	return clampi(v, 0, int(d["max"]))
+
+
+## Money a bribe offers, in cents (0 without pressure data).
+func bribe_cents() -> int:
+	return int(data.get("pressure", {}).get("bribe", {}).get("cents", 0))
+
+
+## Pressure levers for the menu, {id, label}.
+func pressure_levers() -> Array:
+	var out: Array = []
+	for k in ["threat", "bribe"]:
+		var d: Dictionary = data.get("pressure", {}).get(k, {})
+		if not d.is_empty():
+			out.append({"id": d["id"], "label": d["label"]})
+	return out
 
 
 func _clamp(v: int) -> int:

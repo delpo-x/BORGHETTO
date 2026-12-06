@@ -115,3 +115,56 @@ func test_once_caught_the_villager_watches_for_lies() -> void:
 	# chance = probability the lie passes unnoticed
 	assert_true(int(after["chance"]) < int(before["chance"]) or int(before["chance"]) == 5,
 		"%d -> %d" % [int(before["chance"]), int(after["chance"])])
+
+
+func _with(p: Dictionary, trait_name: String, v: int) -> Dictionary:
+	var c := p.duplicate(true)
+	c["traits"][trait_name] = v
+	return c
+
+
+func test_threat_always_costs_warmth_and_is_a_deed() -> void:
+	for day in range(1, 20):
+		var r: Dictionary = ops.resolve("good_word", parent, child, ["threat"], _ctx([], {}, day))
+		assert_eq(r["pressure"], "threat")
+		assert_eq(r["deed"], "minaccia")
+		assert_true(int(r["warmth"].get(parent["id"], 0)) <= -25, "la minaccia costa simpatia")
+		assert_eq(r["pay"], 0)
+
+
+func test_threat_works_less_on_assertive_people() -> void:
+	assert_true(ops.pressure_strength("threat", _with(parent, "assertiveness", 10))
+		> ops.pressure_strength("threat", _with(parent, "assertiveness", 90)))
+	assert_eq(ops.pressure_strength("", parent), 0)
+
+
+func test_bribe_needs_money_and_pays_only_on_success() -> void:
+	var c := _ctx()
+	assert_eq(ops.pressure_of(["bribe"], c), "", "senza soldi la mazzetta non conta")
+	c["can_pay"] = true
+	assert_eq(ops.pressure_of(["bribe"], c), "bribe")
+	assert_eq(ops.pressure_of(["bribe", "threat"], c), "threat")
+	var seen_ok := false
+	for day in range(1, 40):
+		c = _ctx([], {}, day)
+		c["can_pay"] = true
+		var r: Dictionary = ops.resolve("ask_about", _with(parent, "honesty", 10), child, ["bribe"], c)
+		assert_eq(r["pay"], ops.bribe_cents() if r["ok"] else 0)
+		seen_ok = seen_ok or r["ok"]
+	assert_true(seen_ok)
+
+
+func test_honest_people_are_offended_by_bribes() -> void:
+	assert_eq(ops.pressure_strength("bribe", _with(parent, "honesty", 100)), 0)
+	var honest := _with(parent, "honesty", 95)
+	var offended := false
+	for day in range(1, 40):
+		var c := _ctx([], {}, day)
+		c["can_pay"] = true
+		var r: Dictionary = ops.resolve("good_word", honest, child, ["bribe"], c)
+		if not r["ok"]:
+			offended = true
+			assert_true(r["offended"])
+			assert_eq(r["deed"], "corruzione")
+			assert_eq(int(r["warmth"][honest["id"]]), -12)
+	assert_true(offended)

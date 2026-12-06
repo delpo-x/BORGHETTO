@@ -1456,6 +1456,7 @@ func _refresh_actions(npc_id: String) -> void:
 	targets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["label"] < b["label"])
 	var levers := _ops.levers_for(knowledge.get(npc_id, []), relations.get(npc_id, {}))
 	levers.append({"id": _ops.data["lie"]["id"], "label": _ops.data["lie"]["label"]})
+	levers.append_array(_ops.pressure_levers())
 	_hud.dialogue_panel.set_actions(_ops.operations(), targets, levers)
 	var rel: Dictionary = relations.get(npc_id, {})
 	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel)
@@ -1794,11 +1795,18 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		"seed": int(population.get("seed", 0)), "day": clock.day(), "known": knowledge.get(npc_id, []),
 		"rel": relations.get(npc_id, {}), "tried": _tried.has(key),
 		"caught_before": NpcMemory.has(memories.get(npc_id, {}), "lie_caught"),
+		"can_pay": economy.is_empty() or Purse.balance(economy, Purse.PLAYER) >= _ops.bribe_cents(),
 		"describe_facts": func(x: Dictionary) -> String:
 			var occ: String = NpcCard.section(NpcCard.describe(x, people_by_id, _gen, home_title(x), true), "Occupazione")
 			return "Occupazione: %s. Casa: %s." % [occ.to_lower(), home_title(x)]})
 	if r["valid"]:
 		_tried[key] = true
+	# D-071: the bribe passes only when taken; a failed payment undoes the deal.
+	if int(r["pay"]) > 0 and not _charge(npc_id, int(r["pay"]), "corruzione"):
+		r["ok"] = false
+		r["learn"] = {}
+		r["warmth"] = {}
+		r["deed"] = ""
 	for id: String in r["learn"]:
 		var facts: Array = knowledge.get(id, [])
 		for f: String in r["learn"][id]:
@@ -1815,6 +1823,16 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		if kind == "ask_about":
 			kind = "asked_about"
 		_remember(npc_id, kind, 3 if r["caught"] else (2 if op == "good_word" else 1), "", target_id)
+		match r["pressure"]:
+			"threat":
+				_remember(npc_id, "threatened", 3, "", target_id)
+			"bribe":
+				if r["ok"]:
+					_remember(npc_id, "bribed", 3, "", target_id)
+				elif r["offended"]:
+					_remember(npc_id, "bribe_refused", 3, "", target_id)
+	if not str(r["deed"]).is_empty():
+		_player_deed(str(r["deed"]), "", [npc_id])
 	var title := NpcCard.title_of(p, knows(npc_id, "name"))
 	_hud.dialogue_panel.add_line(title, r["text"], false)
 	if Config.get_bool("game.debug_mode", false) and r["valid"]:

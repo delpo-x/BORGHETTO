@@ -13,6 +13,9 @@
 		"good_word_ok": "Ho messo una buona parola per te con {other}, come mi avevi chiesto.",
 		"good_word_no": "Mi avevi chiesto di parlarti bene con {other}. Non l'ho fatto.",
 		"asked_about": "Mi avevi chiesto di {other}, {when}.",
+		"threatened": "Mi hai minacciato. Non me lo scordo.",
+		"bribed": "Ti ricordi i venti euro per {other}? Io sì.",
+		"bribe_refused": "Hai provato a comprarmi. Vergogna.",
 		"asked": "Mi avevi chiesto {topic}, {when}.",
 		"met": "Ci siamo già parlati, {when}.",
 		"overheard": "Ti ho sentito parlare con {other}, {when}."
@@ -23,6 +26,9 @@
 		"good_word_ok": "Ha messo una buona parola per te con {other} (giorno {day}).",
 		"good_word_no": "Non ha voluto parlarti bene con {other} (giorno {day}).",
 		"asked_about": "Gli hai chiesto di {other} (giorno {day}).",
+		"threatened": "L'hai minacciato (giorno {day}).",
+		"bribed": "Ha preso i tuoi soldi per {other} (giorno {day}).",
+		"bribe_refused": "Ha rifiutato i tuoi soldi, offeso (giorno {day}).",
 		"asked": "Gli hai chiesto {topic} (giorno {day}).",
 		"overheard": "Ti ha sentito parlare con {other} (giorno {day}).",
 		"none": "Non ricorda niente di te."

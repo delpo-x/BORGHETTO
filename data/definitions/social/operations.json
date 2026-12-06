@@ -18,6 +18,11 @@
 		{"id": "home", "label": "Parli di dove abita", "needs": "home"},
 		{"id": "close", "label": "Fai leva sulla vostra confidenza", "needs_familiarity": 30}
 	],
+	"pressure": {
+		"_doc": "D-071: levers that are always true. Threat: strength base + (50 - assertiveness) / 2, 0..max; the villager's warmth drops whatever happens, they remember it, and witnesses tell (reputation deed 'minaccia'). Bribe: strength base x (100 - honesty) / 50, 0..max; the money passes only if the villager agrees; an honest villager (honesty >= offended_honesty) who refuses is offended.",
+		"threat": {"id": "threat", "label": "Lo minacci", "base": 25, "max": 40, "warmth": -25},
+		"bribe": {"id": "bribe", "label": "Gli offri 20 €", "cents": 2000, "base": 25, "max": 40, "offended_honesty": 70, "offended_warmth": -12}
+	},
 	"lie": {"id": "lie_sent", "label": "Menti: dici che ti manda proprio quella persona", "defense": "social_insight"},
 	"lines": {
 		"ask_about_ok": ["Di {target}? Ti dico quello che so. {facts}", "{target}... va bene, te lo dico. {facts}"],
@@ -26,6 +31,15 @@
 		"good_word_ok": ["Va bene, parlerò bene di te a {target}.", "D'accordo, una parola con {target} la metto."],
 		"good_word_no": ["No, con {target} non mi ci metto.", "Non mi sembra il caso, mi dispiace."],
 		"good_word_stranger": ["Con {target} non ho confidenza, non servirei a niente."],
+		"ask_about_ok_threat": ["Va bene, va bene, calmati. Di {target} so questo: {facts}", "Non serve alzare la voce. {target}? {facts}"],
+		"ask_about_no_threat": ["Non mi fai paura. Di {target} non ti dico niente.", "Minacce? Vattene, prima che chiami qualcuno."],
+		"good_word_ok_threat": ["D'accordo, parlerò bene di te a {target}. Ma adesso lasciami in pace.", "Va bene, va bene. Con {target} ci parlo."],
+		"good_word_no_threat": ["Con le minacce da me non ottieni niente. Figurati con {target}.", "Ah sì? Allora a {target} racconto anche questa."],
+		"ask_about_ok_bribe": ["Venti euro sono venti euro. Di {target} so questo: {facts}", "Per questi... va bene. {target}? {facts}"],
+		"ask_about_no_bribe": ["Tieniti i tuoi soldi. Di {target} non parlo.", "Non sono in vendita, sai?"],
+		"good_word_ok_bribe": ["Affare fatto: con {target} parlerò bene di te.", "Per venti euro una buona parola con {target} la trovo."],
+		"good_word_no_bribe": ["Mi vuoi comprare? Con {target} non mi ci metto.", "Rimettili in tasca. No."],
+		"offended": ["Mi hai preso per uno che si compra? Vergognati.", "Soldi a me? Ma come ti permetti."],
 		"caught": ["Non mi pare proprio che {target} ti abbia mandato. Non prendermi in giro."],
 		"already": ["Me l'hai già chiesto oggi. Lasciami stare."],
 		"self": ["Mi stai chiedendo di me stesso?"]

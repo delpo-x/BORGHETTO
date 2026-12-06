@@ -721,3 +721,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Chiusura:** le richieste in corso si interrompono (`OllamaProvider.abort_all`) e il gioco aspetta il thread della voce: prima si chiudeva in crash.
 - **Prova:** test 298 su 298 (5 nuovi per i limiti e la catena), autotest 54 su 54, chiusura con codice 0. Dal vivo: voce attiva, modello pronto, battuta di un NPC riscritta in circa 2 s.
 - **Cosa manca:** tasto e interprete nel gioco (Fase 6); tipi di evento "oscuri" degli NPC che usano il modello locale mentre il resto usa un altro servizio (oggi, se attivo, il locale fa tutte le battute); prova di qualità del parlato su molte battute. Sul telefono il modello locale non c'è: il gioco resta com'è.
+
+## D-071 — Minacciare e pagare come leve delle operazioni sociali
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** la Fase 3 chiede le operazioni del catalogo che mancano; il gioco prevede malvagità e corruzione. Le operazioni di oggi (chiedere di qualcuno, buona parola) avevano solo leve di conoscenza e la bugia.
+- **Decisione:** minaccia e mazzetta sono due leve di "pressione" sempre disponibili nel compositore (`data/definitions/social/operations.json`, blocco `pressure`), valide per ogni operazione. Se il giocatore le sceglie entrambe conta la minaccia.
+  - **Minaccia:** forza 25 + (50 − assertività)/2, tra 0 e 40. Qualunque esito, il PNG perde 25 di simpatia, la ricorda per sempre e i presenti lo raccontano (fatto di reputazione `minaccia`, −14).
+  - **Mazzetta:** 20 €; forza 25 × (100 − onestà)/50, tra 0 e 40. Si offre solo se il giocatore ha i soldi; passano al PNG solo se accetta (fatto `corruzione`, −8, e ricordo). Una persona con onestà 70 o più che rifiuta si offende: −12 di simpatia, ricordo e lo racconta.
+  - Battute proprie per ogni esito; il calcolo resta puro e riproducibile (`SocialOps.pressure_of`, `pressure_strength`).
+- **Prova:** test 302 su 302 (4 nuovi), autotest 54 su 54.
+- **Cosa manca:** informare e promettere; prezzo della mazzetta scelto dal giocatore; testimoni limitati a chi può davvero sentire (oggi conta chi è in vista, come per gli altri fatti); prova dal vivo del bilanciamento.
