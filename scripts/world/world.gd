@@ -1500,13 +1500,22 @@ func _affairs_week(events: Array) -> void:
 	var week := clock.day()
 	for k: String in lovers.keys():
 		var ids := k.split("|")
-		if not people_by_id.has(ids[0]) or not people_by_id.has(ids[1]) or not Lifecycle.is_alive(people_by_id[ids[0]]) or not Lifecycle.is_alive(people_by_id[ids[1]]):
+		var gone := false
+		for id: String in ids:
+			if id != PLAYER_ID and (not people_by_id.has(id) or not Lifecycle.is_alive(people_by_id[id])):
+				gone = true
+		if gone:
 			lovers.erase(k)
 	for pair: Array in _couples.affairs_started(links, people_by_id, _gen.attraction, seed, week, lovers):
 		lovers[NpcInteractions.key(pair[0], pair[1])] = week
 	var f: Dictionary = _couples.data.get("affairs", {})
 	for d: Dictionary in _couples.discovered(lovers, people_by_id, seed, week):
 		for pair: Array in [[d["partner"], d["cheater"], int(f["betrayal_warmth"])], [d["partner"], d["lover"], int(f["lover_warmth"])]]:
+			if pair[1] == PLAYER_ID:
+				var pr: Dictionary = relations.get(pair[0], PlayerRelations.empty())
+				pr["warmth"] = clampi(int(pr["warmth"]) + int(pair[2]), -100, 100)
+				relations[pair[0]] = pr
+				continue
 			var lk := NpcInteractions.key(pair[0], pair[1])
 			var l: Dictionary = links.get(lk, {"familiarity": 10, "warmth": {}})
 			var wm: Dictionary = l.get("warmth", {})
@@ -2921,7 +2930,8 @@ func story_text(s: Dictionary) -> String:
 			return "%s %s e %s si sono lasciati." % [when, names[0], names[1]]
 		"tradimento scoperto":
 			var lover: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
-			return "%s %s ha scoperto che %s se la intendeva con %s. Una notte di urla." % [when, names[0], names[1], "%s %s" % [lover.get("first_name", "qualcuno"), lover.get("surname", "")]]
+			var who := "te" if not extra.is_empty() and extra[0] == PLAYER_ID else "%s %s" % [lover.get("first_name", "qualcuno"), lover.get("surname", "")]
+			return "%s %s ha scoperto che %s se la intendeva con %s. Una notte di urla." % [when, names[0], names[1], who]
 	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else "%s ha rubato in negozio" % names[0]
 	var end := {"arrested": "Li hanno arrestati." if plural else "L'hanno arrestato.",
 		"reported": "Li hanno denunciati." if plural else "L'hanno denunciato.",
@@ -3143,8 +3153,36 @@ func _on_courtship_requested(action: String) -> void:
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
 	if Config.get_bool("game.debug_mode", false) and r["valid"]:
 		_hud.dialogue_panel.add_line("Debug", Courtship.explain(r), true)
+	if action == "night" and r["ok"]:
+		_player_night(p)
 	_refresh_actions(npc_id)
 	Log.info("World", "corteggiamento %s su %s: %s" % [action, npc_id, "sì" if r["ok"] else "no"])
+
+
+## D-098: after a night with the player: a secret affair if the villager has
+## a partner, and sometimes a child.
+func _player_night(p: Dictionary) -> void:
+	var n: Dictionary = _courtship.data.get("night", {})
+	var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
+	if not mate.is_empty() and Lifecycle.is_alive(mate):
+		lovers[NpcInteractions.key(PLAYER_ID, p["id"])] = clock.day()
+	if n.is_empty() or p.get("gender", "") != "F" or str(player.get("gender", "M")) != "M" or int(p["age"]) > int(n["max_mother_age"]) or p.get("tourist", false):
+		return
+	if absi(hash([int(population.get("seed", 0)), p["id"], clock.day(), "notte"])) % 100 >= int(n["baby_pct"]):
+		return
+	var dad := {"id": PLAYER_ID, "surname": str(player.get("surname", p["surname"]))}
+	var baby: Dictionary = _gen.newborn(population["people"], p, dad, int(population.get("seed", 0)))
+	if not mate.is_empty():
+		baby["surname"] = mate["surname"]
+		baby["secret_father"] = PLAYER_ID
+	population["people"].append(baby)
+	people_by_id[baby["id"]] = baby
+	var h := _household(str(baby["household"]))
+	if not h.is_empty():
+		(h["members"] as Array).append(baby["id"])
+	_family_news([{"kind": "nascita", "who": [p["id"], mate["id"] if not mate.is_empty() else p["id"]], "extra": [baby["id"]]}])
+	_hud.show_message("Una notizia", "%s aspetta un bambino. %s" % [p["first_name"], "Tuo, anche se porterà il cognome di %s." % mate["first_name"] if not mate.is_empty() else "È tuo."])
+	_message_cell = player_cell()
 
 
 ## Promises falling due (D-072): paid by themselves if the money is there,

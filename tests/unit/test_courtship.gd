@@ -152,3 +152,11 @@ func test_saved_spot_restores_only_valid_cells() -> void:
 	assert_eq(PlayerProfile.saved_spot({"zone": "nowhere", "cell": [1, 1]}, world.zones), {})
 	assert_eq(PlayerProfile.saved_spot({"zone": zone.id, "cell": [-5, -5]}, world.zones), {})
 	assert_eq(PlayerProfile.saved_spot("rotto", world.zones), {})
+
+
+func test_night_needs_dating_and_never_a_minor() -> void:
+	var rel := {"warmth": 50, "familiarity": 50, "romance": "dating"}
+	var r: Dictionary = c.resolve("night", _npc(), {"rel": rel, "attraction": 80})
+	assert_true(r["ok"], "adulti che si frequentano")
+	assert_false(c.resolve("night", _npc(), {"rel": {"warmth": 50, "familiarity": 50, "romance": ""}, "attraction": 80})["valid"], "prima vi frequentate")
+	assert_false(c.resolve("night", _npc(16), {"rel": rel, "attraction": 80})["ok"], "mai minori")

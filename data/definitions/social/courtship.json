@@ -19,39 +19,209 @@
 		"ex": "ex"
 	},
 	"actions": [
-		{"id": "compliment", "label": "Fai un complimento", "from": ["", "dating", "couple", "living", "married", "ex"],
-			"needs": {"attraction": 55}, "ok_warmth": 3, "ok_familiarity": 1},
-		{"id": "invite", "label": "Invita a uscire", "from": ["", "ex"], "to": "dating",
-			"needs": {"warmth": 15, "familiarity": 20, "attraction": 55}, "ok_warmth": 4},
-		{"id": "date", "label": "Appuntamento", "from": ["dating", "couple", "living", "married"],
-			"needs": {"warmth": 0}, "ok_warmth": 4, "ok_familiarity": 4},
-		{"id": "declare", "label": "Dichiarati", "from": ["dating"], "to": "couple",
-			"needs": {"warmth": 40, "familiarity": 40, "attraction": 60}, "ok_warmth": 5},
-		{"id": "move_in", "label": "Proponi di vivere insieme", "from": ["couple"], "to": "living",
-			"needs": {"warmth": 60, "familiarity": 60, "attraction": 55}, "ok_warmth": 5},
-		{"id": "propose", "label": "Chiedi di sposarti", "from": ["couple", "living"], "to": "married",
-			"needs": {"warmth": 70, "familiarity": 70, "attraction": 55}, "ok_warmth": 8},
-		{"id": "break_up", "label": "Lascia", "from": ["dating", "couple", "living", "married"], "to": "ex",
-			"needs": {}, "ok_warmth": -30}
+		{
+			"id": "compliment",
+			"label": "Fai un complimento",
+			"from": [
+				"",
+				"dating",
+				"couple",
+				"living",
+				"married",
+				"ex"
+			],
+			"needs": {
+				"attraction": 55
+			},
+			"ok_warmth": 3,
+			"ok_familiarity": 1
+		},
+		{
+			"id": "invite",
+			"label": "Invita a uscire",
+			"from": [
+				"",
+				"ex"
+			],
+			"to": "dating",
+			"needs": {
+				"warmth": 15,
+				"familiarity": 20,
+				"attraction": 55
+			},
+			"ok_warmth": 4
+		},
+		{
+			"id": "date",
+			"label": "Appuntamento",
+			"from": [
+				"dating",
+				"couple",
+				"living",
+				"married"
+			],
+			"needs": {
+				"warmth": 0
+			},
+			"ok_warmth": 4,
+			"ok_familiarity": 4
+		},
+		{
+			"id": "declare",
+			"label": "Dichiarati",
+			"from": [
+				"dating"
+			],
+			"to": "couple",
+			"needs": {
+				"warmth": 40,
+				"familiarity": 40,
+				"attraction": 60
+			},
+			"ok_warmth": 5
+		},
+		{
+			"id": "move_in",
+			"label": "Proponi di vivere insieme",
+			"from": [
+				"couple"
+			],
+			"to": "living",
+			"needs": {
+				"warmth": 60,
+				"familiarity": 60,
+				"attraction": 55
+			},
+			"ok_warmth": 5
+		},
+		{
+			"id": "propose",
+			"label": "Chiedi di sposarti",
+			"from": [
+				"couple",
+				"living"
+			],
+			"to": "married",
+			"needs": {
+				"warmth": 70,
+				"familiarity": 70,
+				"attraction": 55
+			},
+			"ok_warmth": 8
+		},
+		{
+			"id": "night",
+			"label": "Passate la notte insieme",
+			"from": [
+				"dating",
+				"couple",
+				"living",
+				"married",
+				"ex"
+			],
+			"needs": {
+				"warmth": 30,
+				"familiarity": 25,
+				"attraction": 60
+			},
+			"ok_warmth": 6,
+			"ok_familiarity": 4
+		},
+		{
+			"id": "break_up",
+			"label": "Lascia",
+			"from": [
+				"dating",
+				"couple",
+				"living",
+				"married"
+			],
+			"to": "ex",
+			"needs": {},
+			"ok_warmth": -30
+		}
 	],
 	"lines": {
-		"compliment_ok": ["Grazie, sei gentile.", "Oh... grazie, mi fa piacere."],
-		"compliment_no": ["Ah. Grazie, immagino.", "Va bene, grazie."],
-		"invite_ok": ["Volentieri, usciamo.", "Sì, mi farebbe piacere."],
-		"invite_no": ["Non credo sia il caso.", "Ti ringrazio, ma no."],
-		"date_ok": ["È stato bello passare del tempo insieme.", "Bella serata, rifacciamolo."],
-		"date_no": ["Oggi preferisco di no."],
-		"declare_ok": ["Anch'io provo qualcosa per te.", "Speravo che me lo dicessi."],
-		"declare_no": ["Mi dispiace, non provo lo stesso.", "Ti voglio bene, ma non così."],
-		"move_in_ok": ["Sì, viviamo insieme.", "Era ora. Sì."],
-		"move_in_no": ["È presto per questo.", "Non me la sento ancora di fare questo passo."],
-		"propose_ok": ["Sì! Certo che sì.", "Sì, ti sposo."],
-		"propose_no": ["Non ancora. Dammi tempo.", "No, non me la sento."],
-		"break_up_ok": ["Capisco. Allora finisce qui.", "Se è questo che vuoi..."],
-		"spark": ["Non so perché, ma... sì. Sì!", "Non dovrei, eppure ti dico di sì."],
-		"cold_feet": ["Vorrei dirti di sì, ma ho paura. Non ora.", "C'è qualcosa che mi frena. Scusami."],
-		"faithful": ["Ho già qualcuno, e non lo tradisco."],
-		"minor": ["Ma che dici? Lasciami stare."],
-		"already": ["Me l'hai già chiesto oggi."]
+		"compliment_ok": [
+			"Grazie, sei gentile.",
+			"Oh... grazie, mi fa piacere."
+		],
+		"compliment_no": [
+			"Ah. Grazie, immagino.",
+			"Va bene, grazie."
+		],
+		"invite_ok": [
+			"Volentieri, usciamo.",
+			"Sì, mi farebbe piacere."
+		],
+		"invite_no": [
+			"Non credo sia il caso.",
+			"Ti ringrazio, ma no."
+		],
+		"date_ok": [
+			"È stato bello passare del tempo insieme.",
+			"Bella serata, rifacciamolo."
+		],
+		"date_no": [
+			"Oggi preferisco di no."
+		],
+		"declare_ok": [
+			"Anch'io provo qualcosa per te.",
+			"Speravo che me lo dicessi."
+		],
+		"declare_no": [
+			"Mi dispiace, non provo lo stesso.",
+			"Ti voglio bene, ma non così."
+		],
+		"move_in_ok": [
+			"Sì, viviamo insieme.",
+			"Era ora. Sì."
+		],
+		"move_in_no": [
+			"È presto per questo.",
+			"Non me la sento ancora di fare questo passo."
+		],
+		"propose_ok": [
+			"Sì! Certo che sì.",
+			"Sì, ti sposo."
+		],
+		"propose_no": [
+			"Non ancora. Dammi tempo.",
+			"No, non me la sento."
+		],
+		"break_up_ok": [
+			"Capisco. Allora finisce qui.",
+			"Se è questo che vuoi..."
+		],
+		"spark": [
+			"Non so perché, ma... sì. Sì!",
+			"Non dovrei, eppure ti dico di sì."
+		],
+		"cold_feet": [
+			"Vorrei dirti di sì, ma ho paura. Non ora.",
+			"C'è qualcosa che mi frena. Scusami."
+		],
+		"faithful": [
+			"Ho già qualcuno, e non lo tradisco."
+		],
+		"minor": [
+			"Ma che dici? Lasciami stare."
+		],
+		"already": [
+			"Me l'hai già chiesto oggi."
+		],
+		"night_ok": [
+			"Resta. Stanotte resta qui.",
+			"Andiamo da me. Le luci si spengono presto, quella sera."
+		],
+		"night_no": [
+			"Non stasera.",
+			"No, non me la sento."
+		]
+	},
+	"night": {
+		"_doc": "D-098: the night together is told, never described. With a villager who has a partner it starts a secret affair (D-097) that the partner can discover; the player then loses their warmth (lover_warmth). If the villager is a woman of 18..max_mother_age and the player a man, baby_pct % to have a child: it carries the surname of her partner if she has one, and the player stays the secret father.",
+		"baby_pct": 4,
+		"max_mother_age": 45
 	}
 }

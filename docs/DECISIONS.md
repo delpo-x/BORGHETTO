@@ -1096,3 +1096,9 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Config:** `couples.json` "affairs"; logica in `couples.gd`; `world.gd` `_affairs_week`, `lovers` nel salvataggio.
 - **Prova:** 375 test superati.
 - **Cosa manca:** il giocatore che inizia o scopre una relazione; il segreto del padre usato in dialoghi e ricatti; la gelosia prima della scoperta.
+
+## D-098 — La notte con il giocatore
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** nel corteggiamento c'è "Passate la notte insieme", dalla frequentazione in poi (anche con un ex). Servono simpatia 30, confidenza 25 e attrazione 60, più il sovrappiù per chi ha un partner. Chi è fedele rifiuta e i minori sono esclusi (D-032). La notte è raccontata, mai descritta. Se il villico ha un partner, nasce una relazione segreta (D-097): il partner può scoprirla, e allora perde simpatia verso il giocatore e il paese ne parla ("…se la intendeva con te"). Se il villico è una donna fino a 45 anni e il giocatore un uomo, c'è il 4 % che nasca un figlio: porta il cognome del partner di lei e il giocatore resta il padre segreto.
+- **Prova:** 376 test superati.
+- **Cosa manca:** la gravidanza della giocatrice; i figli del giocatore nella sua famiglia e nell'eredità.
