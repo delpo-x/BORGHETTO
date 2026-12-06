@@ -1141,3 +1141,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Data:** 2026-12-06 · **Stato:** in vigore
 - **Decisione:** nella spesa settimanale dagli scaffali (D-085) ogni turista conta come mezzo abitante (`trade.json` shelf_share 0,5), perché resta solo qualche giorno. I loro soldi arrivano già ai negozi con la spesa dei turisti (D-089): qui escono solo le merci, e se mancano i prezzi salgono.
 - **Prova:** 384 test superati. Simulazione di 16 settimane: da 18 a 26 articoli presi a settimana, i valori più alti nelle settimane con più turisti; nessun articolo mancato.
+
+## D-105 — Il giocatore si ammala e chiama il medico
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** ogni mattina, dopo che è passata una settimana, il giocatore si ammala con il 4 %. Resta malato 3 giorni e cammina al 60 % della velocità. Dal telefono compare "Chiama il medico", se in paese c'è un medico vivo, non malato quel giorno e non in cella. Il medico passa da casa e lo guarisce subito, gratis (servizio sanitario nazionale), e conosce un po' meglio il giocatore (+4 confidenza). La malattia è nel salvataggio.
+- **Config:** `day_quirks.json` "player_sick"; `world.gd` `player_sick`, `_town_doctor`, `_doctor_home`.
+- **Prova:** 384 test superati. Prova dal vivo: giocatore malato, velocità 0,6, medico trovato, guarigione.
+- **Cosa manca:** malattie diverse e la visita al poliambulatorio.

@@ -45,5 +45,12 @@
 		"minutes": 30,
 		"age": 65,
 		"pct": 40
+	},
+	"player_sick": {
+		"_doc": "D-105: the player can fall ill too: each morning (a week has passed) with pct %. Ill for `days` days: walks at `slow` of the speed. From the phone they can call the town doctor (job house_calls.doctor_job, alive, not sick, not in cells), who comes home and cures them (free, national health service); the doctor gets to know the player a little (familiarity).",
+		"pct": 4,
+		"days": 3,
+		"slow": 0.6,
+		"familiarity": 4
 	}
 }

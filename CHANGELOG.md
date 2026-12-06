@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il giocatore può ammalarsi e chiamare il medico a casa dal telefono (D-105).
+
 - I turisti prendono merce dagli scaffali dei negozi (D-104).
 
 - Il telefono elenca i figli del giocatore (D-103).
