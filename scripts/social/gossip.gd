@@ -130,10 +130,38 @@ func forget(state: Dictionary, day: int, days: int = -1) -> Dictionary:
 	return out
 
 
+## Id of the freshest story `id` knows about `who`, "" if none (D-072).
+static func about(state: Dictionary, id: String, who: String) -> String:
+	var best := ""
+	var best_day := -1
+	for sid: String in state.get(id, {}):
+		var s: Dictionary = state[id][sid]
+		if (s["who"] as Array).has(who) and (int(s["crime_day"]) > best_day or (int(s["crime_day"]) == best_day and sid > best)):
+			best = sid
+			best_day = int(s["crime_day"])
+	return best
+
+
+## `to` hears story `sid` from `from` (told, not seen), same story id.
+static func pass_on(state: Dictionary, from: String, to: String, sid: String, day: int) -> Dictionary:
+	if not state.get(from, {}).has(sid) or state.get(to, {}).has(sid):
+		return state
+	var out := state.duplicate(true)
+	if not out.has(to):
+		out[to] = {}
+	var e: Dictionary = out[from][sid].duplicate(true)
+	e["day"] = day
+	e["seen"] = false
+	out[to][sid] = e
+	return out
+
+
 ## How many villagers know some story about `id` (a rough reputation).
 static func talked_about(state: Dictionary, id: String) -> int:
 	var n := 0
 	for other: String in state:
+		if other == "player":  # what the player heard (D-072) is not talk
+			continue
 		for sid: String in state[other]:
 			if (state[other][sid]["who"] as Array).has(id):
 				n += 1

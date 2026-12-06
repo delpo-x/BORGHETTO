@@ -731,3 +731,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Battute proprie per ogni esito; il calcolo resta puro e riproducibile (`SocialOps.pressure_of`, `pressure_strength`).
 - **Prova:** test 302 su 302 (4 nuovi), autotest 54 su 54.
 - **Cosa manca:** informare e promettere; prezzo della mazzetta scelto dal giocatore; testimoni limitati a chi può davvero sentire (oggi conta chi è in vista, come per gli altri fatti); prova dal vivo del bilanciamento.
+
+## D-072 — Informare e promettere
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** dopo D-071 mancavano, tra le operazioni della Fase 3, informare e promettere. Il giocatore non teneva le voci di paese: le sapevano solo i PNG.
+- **Decisione:**
+  - **Il giocatore sente le voci:** quando un PNG accetta di dire cosa sa di qualcuno, racconta anche la voce più fresca che conosce su quella persona ("E poi: …"). Il giocatore la tiene come i PNG (`gossip["player"]`, stesso id di storia), con lo stesso oblio; non conta come chiacchiera in giro.
+  - **Informare** (operazione nuova "Racconta quello che sai di qualcuno"): il giocatore passa al PNG la voce più fresca che conosce su una persona. Serve una voce, che il PNG non sappia già, e che conosca la persona. Difesa: intuito sociale, abbassato dalla curiosità (i curiosi ci credono di più). Se ci crede, il PNG impara la voce come raccontata: se è una colpa pensa peggio di chi è coinvolto; se riguarda il giocatore cambia la sua opinione. Leve, bugia, minaccia, mazzetta e promessa valgono anche qui.
+  - **Promettere** (leva "Prometti 20 € entro 3 giorni"): forza 15 + confidenza/4, fino a 30; zero con chi ha già visto una promessa mancata. Se il PNG accetta, il giocatore gli deve 20 €. Alla scadenza il gioco paga da solo se i soldi ci sono (ricordo "promessa mantenuta"), altrimenti la promessa è mancata: −30 di simpatia, ricordo fisso, fatto di reputazione `promessa_mancata` (−10). Le promesse si salvano col mondo. Ordine se si scelgono più pressioni: minaccia, mazzetta, promessa.
+- **Prova:** test 305 su 305 (3 nuovi), autotest 54 su 54.
+- **Cosa manca:** scegliere a voce quale voce raccontare (oggi la più fresca); inventare una voce falsa; pagare la promessa a mano prima della scadenza; prova dal vivo.

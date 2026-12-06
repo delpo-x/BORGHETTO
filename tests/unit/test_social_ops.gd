@@ -168,3 +168,33 @@ func test_honest_people_are_offended_by_bribes() -> void:
 			assert_eq(r["deed"], "corruzione")
 			assert_eq(int(r["warmth"][honest["id"]]), -12)
 	assert_true(offended)
+
+
+func test_inform_needs_a_new_story() -> void:
+	var c := _ctx()
+	var r: Dictionary = ops.resolve("inform", parent, child, [], c)
+	assert_false(r["valid"], "senza storia non si racconta")
+	c["story"] = {"kind": "lite"}
+	c["npc_knows_story"] = true
+	assert_false(ops.resolve("inform", parent, child, [], c)["valid"], "storia già nota")
+	var told := false
+	for day in range(1, 40):
+		c = _ctx([], {}, day)
+		c["story"] = {"kind": "lite"}
+		r = ops.resolve("inform", parent, child, [], c)
+		assert_true(r["valid"])
+		assert_eq(r["tell"], r["ok"])
+		told = told or r["ok"]
+	assert_true(told)
+
+
+func test_promise_owes_money_and_needs_trust() -> void:
+	var c := _ctx([], {"familiarity": 40})
+	assert_eq(ops.pressure_of(["promise"], c), "promise")
+	assert_eq(ops.pressure_strength("promise", parent, c), 25)
+	c["broke_before"] = true
+	assert_eq(ops.pressure_strength("promise", parent, c), 0, "chi ha mancato una promessa non è creduto")
+	for day in range(1, 20):
+		var r: Dictionary = ops.resolve("good_word", parent, child, ["promise"], _ctx([], {}, day))
+		assert_eq(r["promise"], ops.promise_terms()["cents"] if r["ok"] else 0)
+		assert_eq(r["pay"], 0)

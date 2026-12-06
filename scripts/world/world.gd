@@ -138,6 +138,8 @@ var _voice_busy := false
 var _hearing := Hearing.new()
 ## What each villager remembers of the player (scripts/social/npc_memory.gd).
 var memories: Dictionary = {}
+## Money the player promised villagers (D-072): [{npc, cents, due}].
+var promises: Array = []
 ## Social operations already tried today: "op|npc|target|day".
 var _tried: Dictionary = {}
 var _turns: Dictionary = {}
@@ -661,6 +663,7 @@ func _generate_population() -> void:
 		Calendar.from_saved(saved.get("calendar", {}), clock.day())
 		crimes = Crimes.from_saved(saved.get("crimes", []))
 		gossip = Gossip.from_saved(saved.get("gossip", {}))
+		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
 		economy = Purse.from_saved(saved.get("economy", {}))
 		player = PlayerProfile.from_saved(saved.get("player", {}), _gen.appearance)
 		work_state = PlayerWork.from_saved(saved.get("player", {}).get("work", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -706,7 +709,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation},
 		"households": population["households"]})
 	if not ok:
@@ -1532,6 +1535,8 @@ func _meet_tick() -> void:
 			_seen_encounter(ev, quarter, where)
 			_spread(ev, quarter)
 		_theft_tick(quarter, where)
+		if minute == 0:
+			_promises_due(int(quarter * 15 / 1440) + 1)
 		if minute == 0 and not _gossip.data.is_empty():
 			gossip = _gossip.forget(gossip, int(quarter * 15 / 1440) + 1, Calendar.played_days(int(_gossip.data["forget_days"]) * 7))
 
@@ -1778,6 +1783,35 @@ func _on_courtship_requested(action: String) -> void:
 	Log.info("World", "corteggiamento %s su %s: %s" % [action, npc_id, "sì" if r["ok"] else "no"])
 
 
+## Promises falling due (D-072): paid by themselves if the money is there,
+## else broken, which the villager remembers and tells.
+func _promises_due(day: int) -> void:
+	var keep: Array = []
+	for pr: Dictionary in promises:
+		if int(pr["due"]) > day:
+			keep.append(pr)
+			continue
+		var id := str(pr["npc"])
+		var p: Dictionary = people_by_id.get(id, {})
+		if p.is_empty() or not Lifecycle.is_alive(p):
+			continue
+		var name := NpcCard.title_of(p, knows(id, "name"))
+		var can := economy.is_empty() or Purse.balance(economy, Purse.PLAYER) >= int(pr["cents"])
+		if can and _charge(id, int(pr["cents"]), "promessa"):
+			_remember(id, "promise_kept", 2)
+			_message_cell = player_cell()
+			_hud.show_message("Promessa", "Hai dato %s a %s, come promesso." % [Purse.money(int(pr["cents"])), name])
+		else:
+			var rel: Dictionary = relations.get(id, PlayerRelations.empty())
+			rel["warmth"] = clampi(int(rel["warmth"]) + int(_ops.promise_terms()["broken_warmth"]), -100, 100)
+			relations[id] = rel
+			_remember(id, "promise_broken", 3)
+			_player_deed("promessa_mancata", "", [id])
+			_message_cell = player_cell()
+			_hud.show_message("Promessa", "Non avevi i soldi promessi a %s: promessa mancata." % name)
+	promises = keep
+
+
 ## A social operation from the composer (GDD §18.4, §18.5).
 func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 	var npc_id: String = _hud.dialogue_panel.npc_id
@@ -1791,11 +1825,15 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 			op_label = o["label"]
 	_hud.dialogue_panel.add_line("Tu", "(%s: %s)" % [op_label, NpcCard.title_of(t, true)], true)
 	var key := "%s|%s|%s|%d" % [op, npc_id, target_id, clock.day()]
+	var story := Gossip.about(gossip, PLAYER_ID, target_id)
 	var r := _ops.resolve(op, p, t, levers, {"people_by_id": people_by_id, "workplaces": _workplaces,
 		"seed": int(population.get("seed", 0)), "day": clock.day(), "known": knowledge.get(npc_id, []),
 		"rel": relations.get(npc_id, {}), "tried": _tried.has(key),
 		"caught_before": NpcMemory.has(memories.get(npc_id, {}), "lie_caught"),
 		"can_pay": economy.is_empty() or Purse.balance(economy, Purse.PLAYER) >= _ops.bribe_cents(),
+		"broke_before": NpcMemory.has(memories.get(npc_id, {}), "promise_broken"),
+		"story": gossip.get(PLAYER_ID, {}).get(story, {}),
+		"npc_knows_story": gossip.get(npc_id, {}).has(story),
 		"describe_facts": func(x: Dictionary) -> String:
 			var occ: String = NpcCard.section(NpcCard.describe(x, people_by_id, _gen, home_title(x), true), "Occupazione")
 			return "Occupazione: %s. Casa: %s." % [occ.to_lower(), home_title(x)]})
@@ -1807,6 +1845,23 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		r["learn"] = {}
 		r["warmth"] = {}
 		r["deed"] = ""
+	# D-072: who tells about someone may also pass on the freshest story they know.
+	var also_said := ""
+	if op == "ask_about" and r["ok"]:
+		var heard := Gossip.about(gossip, npc_id, target_id)
+		if heard != "":
+			gossip = Gossip.pass_on(gossip, npc_id, PLAYER_ID, heard, clock.day())
+			also_said = "E poi: " + story_text(gossip[PLAYER_ID][heard])
+	if r["tell"]:
+		gossip = Gossip.pass_on(gossip, PLAYER_ID, npc_id, story, clock.day())
+		var told: Dictionary = gossip[npc_id][story]
+		if (told["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty():
+			reputation = _rep.learned(reputation, npc_id, str(told["kind"]), false)
+		if _gossip.blames(str(told["kind"])):
+			for c: String in told["who"]:
+				_think_less(npc_id, c, _gossip.drop(false))
+	if int(r["promise"]) > 0:
+		promises.append({"npc": npc_id, "cents": int(r["promise"]), "due": clock.day() + int(_ops.promise_terms()["days"])})
 	for id: String in r["learn"]:
 		var facts: Array = knowledge.get(id, [])
 		for f: String in r["learn"][id]:
@@ -1819,13 +1874,18 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		relations[id] = rel
 	relations[npc_id] = PlayerRelations.after_line(relations.get(npc_id, PlayerRelations.empty()), p, "", clock.day())
 	if r["valid"] or r["caught"]:
-		var kind := "lie_caught" if r["caught"] else (op if op == "ask_about" else op + ("_ok" if r["ok"] else "_no"))
+		var kind := "lie_caught" if r["caught"] else (op if op in ["ask_about", "inform"] else op + ("_ok" if r["ok"] else "_no"))
 		if kind == "ask_about":
 			kind = "asked_about"
+		elif kind == "inform":
+			kind = "informed"
 		_remember(npc_id, kind, 3 if r["caught"] else (2 if op == "good_word" else 1), "", target_id)
 		match r["pressure"]:
 			"threat":
 				_remember(npc_id, "threatened", 3, "", target_id)
+			"promise":
+				if r["ok"]:
+					_remember(npc_id, "promised", 2, "", target_id)
 			"bribe":
 				if r["ok"]:
 					_remember(npc_id, "bribed", 3, "", target_id)
@@ -1835,6 +1895,8 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		_player_deed(str(r["deed"]), "", [npc_id])
 	var title := NpcCard.title_of(p, knows(npc_id, "name"))
 	_hud.dialogue_panel.add_line(title, r["text"], false)
+	if also_said != "":
+		_hud.dialogue_panel.add_line(title, also_said, false)
 	if Config.get_bool("game.debug_mode", false) and r["valid"]:
 		_hud.dialogue_panel.add_line("Debug", "probabilità %d%%%s" % [int(r["chance"]), ", bugia scoperta" if r["caught"] else ""], true)
 	_refresh_actions(npc_id)

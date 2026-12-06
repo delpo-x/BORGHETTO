@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Nel dialogo si possono raccontare a un PNG le voci sentite da altri e promettere 20 € entro 3 giorni; chi racconta cosa sa di qualcuno aggiunge l'ultima voce che conosce (D-072).
+
 - Nel dialogo si può minacciare o offrire 20 € per ottenere una risposta o una buona parola, con effetti su simpatia, ricordi e reputazione (D-071).
 
 - Modello locale senza filtri per la voce degli NPC e per l'interprete, con i limiti fissi su minori e violenza sessuale (D-070).

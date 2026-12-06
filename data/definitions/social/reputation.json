@@ -47,6 +47,10 @@
 			"points": -8,
 			"text": "{when} {who} ha offerto soldi a qualcuno per farsi dire o fare qualcosa{where}."
 		},
+		"promessa_mancata": {
+			"points": -10,
+			"text": "{when} {who} ha promesso soldi a qualcuno e non li ha mai dati."
+		},
 		"funerale": {
 			"points": 3,
 			"text": "{when} c'era anche {who} al funerale{where}. Un bel gesto."

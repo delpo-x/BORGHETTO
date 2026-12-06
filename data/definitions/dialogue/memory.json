@@ -16,6 +16,10 @@
 		"threatened": "Mi hai minacciato. Non me lo scordo.",
 		"bribed": "Ti ricordi i venti euro per {other}? Io sì.",
 		"bribe_refused": "Hai provato a comprarmi. Vergogna.",
+		"promised": "Aspetto ancora i venti euro che mi hai promesso.",
+		"promise_kept": "Hai mantenuto la promessa. Questo lo apprezzo.",
+		"promise_broken": "Mi avevi promesso dei soldi e non li ho mai visti.",
+		"informed": "Mi avevi raccontato di {other}, {when}.",
 		"asked": "Mi avevi chiesto {topic}, {when}.",
 		"met": "Ci siamo già parlati, {when}.",
 		"overheard": "Ti ho sentito parlare con {other}, {when}."
@@ -29,6 +33,10 @@
 		"threatened": "L'hai minacciato (giorno {day}).",
 		"bribed": "Ha preso i tuoi soldi per {other} (giorno {day}).",
 		"bribe_refused": "Ha rifiutato i tuoi soldi, offeso (giorno {day}).",
+		"promised": "Gli hai promesso 20 € (giorno {day}).",
+		"promise_kept": "Hai mantenuto la promessa di pagarlo (giorno {day}).",
+		"promise_broken": "Non hai mantenuto la promessa di pagarlo (giorno {day}).",
+		"informed": "Gli hai raccontato di {other} (giorno {day}).",
 		"asked": "Gli hai chiesto {topic} (giorno {day}).",
 		"overheard": "Ti ha sentito parlare con {other} (giorno {day}).",
 		"none": "Non ricorda niente di te."
