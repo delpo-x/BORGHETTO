@@ -1074,6 +1074,8 @@ func open_phone() -> void:
 		return
 	var contacts: Array = []
 	var doc := _town_doctor()
+	if not _taxi_driver().is_empty():
+		contacts.append({"id": "taxi", "label": "Chiama un taxi"})
 	if player_sick() and not doc.is_empty():
 		contacts.append({"id": "doctor:" + str(doc["id"]), "label": "Chiama il medico: %s %s" % [doc["first_name"], doc["surname"]]})
 	for id: String in knowledge:
@@ -1099,6 +1101,46 @@ I tuoi figli:
 " + "
 ".join(kids)  # D-103
 	_ask("phone", _phone.text("title"), text, contacts)
+
+
+## D-106: a taxi driver who can come now.
+func _taxi_driver() -> Dictionary:
+	var t: Dictionary = _trade.data.get("taxi", {})
+	if t.is_empty():
+		return {}
+	for p: Dictionary in living():
+		if p.get("job", "") == str(t["job"]) and clock.minute_of_day() >= int(t["from"]) and clock.minute_of_day() < int(t["to"]) and quirk_today(p) != "sick" 				and not Custody.is_held(custody, p["id"], clock.day(), clock.minute_of_day()):
+			return p
+	return {}
+
+
+## Fare to `stop` from where the player is.
+func taxi_fare(stop: String) -> int:
+	var t: Dictionary = _trade.data["taxi"]
+	var town: ZoneData = data.zones.get("ext_borghetto")
+	var from: Vector2i = player_cell() if current_zone == town else town.spawns.get("casa_out", Vector2i.ZERO)
+	var to: Vector2i = town.spawns.get(stop, from)
+	var tiles := Vector2(to - from).length()
+	return int(float(t["base_cents"]) * _market.cpi(market) * (1.0 + tiles / float(t["tiles_ref"])))
+
+
+func _taxi_menu() -> void:
+	var opts: Array = []
+	for stop: String in _trade.data["taxi"]["stops"]:
+		opts.append({"id": stop, "label": "%s — %s" % [_trade.data["taxi"]["stops"][stop], Purse.money(taxi_fare(stop))]})
+	_ask("taxi", "Taxi", "Dove ti porto?", opts)
+
+
+func _taxi_ride(stop: String) -> void:
+	var drv := _taxi_driver()
+	if drv.is_empty():
+		return
+	if not _charge(str(drv.get("household", Business.OUTSIDE)), taxi_fare(stop), "corsa in taxi"):
+		return
+	enter_zone("ext_borghetto", stop)
+	clock.total_minutes += 10
+	_message_cell = player_cell()
+	_hud.show_message("Taxi", "%s ti lascia davanti a: %s." % [NpcCard.title_of(drv, true), _trade.data["taxi"]["stops"][stop]])
 
 
 ## D-105.
@@ -2311,6 +2353,12 @@ func _on_choice(id: String) -> void:
 		return
 	if mode == "jobs":
 		_choose_job(id)
+		return
+	if mode == "phone" and id == "taxi":
+		_taxi_menu()
+		return
+	if mode == "taxi":
+		_taxi_ride(id)
 		return
 	if mode == "phone" and id.begins_with("doctor:"):
 		_doctor_home(id.substr(7))

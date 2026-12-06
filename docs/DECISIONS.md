@@ -1148,3 +1148,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Config:** `day_quirks.json` "player_sick"; `world.gd` `player_sick`, `_town_doctor`, `_doctor_home`.
 - **Prova:** 384 test superati. Prova dal vivo: giocatore malato, velocità 0,6, medico trovato, guarigione.
 - **Cosa manca:** malattie diverse e la visita al poliambulatorio.
+
+## D-106 — Il taxi per il giocatore
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** dal telefono il giocatore può chiamare un taxi se in paese c'è un tassista vivo, non malato quel giorno, non in cella, e sono tra le 6:00 e mezzanotte (il taxi lavora anche nei festivi). Sceglie una delle 15 fermate davanti agli edifici del paese. La corsa costa 5 € × cpi × (1 + caselle / 20), dove le caselle sono la distanza in linea d'aria sulla mappa del paese (da casa, se il giocatore è al chiuso). Il prezzo segue l'indice dei prezzi, quindi non è fisso. Il denaro va alla famiglia del tassista, il viaggio dura 10 minuti e il giocatore scende alla fermata.
+- **Config:** `trade.json` "taxi"; `world.gd` `_taxi_driver`, `taxi_fare`, `_taxi_menu`, `_taxi_ride`.
+- **Prova:** 384 test superati. Prova dal vivo: tassista libero alle 10 e alle 22, non alle 3; corsa al rifugio 14,76 €, al bar 8,55 €; il giocatore arriva alla fermata.
+- **Cosa manca:** il taxi che porta villici e turisti; il tassista visibile alla guida.

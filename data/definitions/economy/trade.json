@@ -66,5 +66,30 @@
 		"ceiling": 3.0
 	},
 	"shelf_share": 0.5,
-	"_doc_shelf_share": "D-104: tourists take goods off the shelves like villagers do (D-085): each counts as shelf_share of a villager in the week (they stay a few days). Their money already reaches the shops through tourist_spend (D-089); here only the goods leave, and the shortage pushes prices up."
+	"_doc_shelf_share": "D-104: tourists take goods off the shelves like villagers do (D-085): each counts as shelf_share of a villager in the week (they stay a few days). Their money already reaches the shops through tourist_spend (D-089); here only the goods leave, and the shortage pushes prices up.",
+	"taxi": {
+		"_doc": "D-106: the player calls a taxi from the phone when a taxi driver lives in town, is alive, not sick today, between from and to (minutes of the day; a taxi works holidays too) and not in the cells. Fare = base_cents x cpi x (1 + tiles / tiles_ref), tiles: straight distance in the town map from the player's spot (the house exit when indoors) to the stop; paid to the driver's household. The player is set down at the stop.",
+		"job": "taxi_driver",
+		"base_cents": 500,
+		"tiles_ref": 20,
+		"stops": {
+			"casa_out": "Casa tua",
+			"bar_out": "Bar del Campanile",
+			"alimentari_out": "Alimentari",
+			"chiesa_out": "Chiesa",
+			"municipio_out": "Municipio",
+			"scuola_out": "Scuola",
+			"poliambulatorio_out": "Poliambulatorio",
+			"palazzo_uffici_out": "Palazzo degli uffici",
+			"portici_nord_out": "Portici nord",
+			"portici_sud_out": "Portici sud",
+			"negozi_via_roma_out": "Negozi di via Roma",
+			"falegnameria_out": "Falegnameria",
+			"officina_out": "Officina",
+			"autosalone_out": "Autosalone",
+			"rifugio_out": "Rifugio"
+		},
+		"from": 360,
+		"to": 1440
+	}
 }
