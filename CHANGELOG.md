@@ -14,6 +14,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 - Affitti delle case dal mercato per le famiglie in affitto; prestiti allo sportello della banca con tasso di mercato e rate settimanali (D-082).
 - Le famiglie chiedono prestiti in banca quando restano senza soldi; chi non paga le rate subisce il pignoramento, chi non paga l'affitto per 4 settimane viene sfrattato e va da un parente o in parrocchia (D-083).
+- La banca ha una cassa sua: presta i propri soldi e incassa le rate. In banca si comprano e vendono appartamenti al prezzo di mercato, e gli affitti degli appartamenti del giocatore vanno al giocatore. Le famiglie sfrattate tornano in affitto quando possono permetterselo (D-084).
 
 - I PNG ambiziosi con risparmi aprono attività dove il paese ne ha meno; il titolare ci lavora e porta a casa parte dell'utile (D-081).
 

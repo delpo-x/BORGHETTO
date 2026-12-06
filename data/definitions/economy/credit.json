@@ -20,5 +20,10 @@
 		"_doc": "D-083: households borrow too. A household whose money is below need_weeks x its weekly costs (rent if it rents + bills_ref) asks for the largest amount whose instalment stays within max_share of its members' wages; without wages it gets nothing. After max_missed instalments in a row the bank takes what the household has left, closes the loan and never lends to it again.",
 		"need_weeks": 2,
 		"bills_ref": 6000
+	},
+	"bank": {
+		"_doc": "D-084: the bank is an account of the town ('banca'), endowed once with capital like businesses. Loans are paid from it and instalments, payoffs and seizures go back to it: interest is its profit. It lends only while reserve stays in its till after the loan; its cash counts with households' money as supply of credit.",
+		"capital": 6000000,
+		"reserve": 1000000
 	}
 }

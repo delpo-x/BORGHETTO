@@ -879,3 +879,19 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 342 su 342 (2 nuovi), autotest OK.
   - Simulazione di 52 settimane con il seme dell'autotest: il paese com'è non chiede prestiti. Con 8 famiglie in affitto senza soldi, di cui 4 senza lavoro: 5 prestiti e uno sfratto in parrocchia entro 8 settimane, nessuna insolvenza.
 - **Cosa manca:** la famiglia sfrattata non torna mai in una casa propria; mancano la compravendita di case e la banca come conto del paese.
+
+## D-084 — La banca come conto del paese e la compravendita di appartamenti
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** i prestiti uscivano dal conto "fuori" senza limite, e una famiglia sfrattata non tornava mai in una casa sua.
+- **Decisione:**
+  - **Banca:** ha un conto suo, "banca", con 60.000 € di capitale iniziale (dati in `credit.json`).
+    - I prestiti escono da questo conto; rate, estinzioni e pignoramenti ci rientrano, quindi gli interessi sono il guadagno della banca.
+    - Presta solo se dopo il prestito le restano almeno 10.000 € in cassa.
+    - La sua cassa si somma ai soldi delle famiglie nell'offerta di credito che fa il tasso.
+  - **Prezzo di un appartamento:** l'affitto di un anno diviso per (tasso dei prestiti + 3%), tra 8 e 40 anni di affitto. Il prezzo segue quindi gli affitti e i tassi.
+  - **Compravendita:** allo sportello il giocatore compra un appartamento libero dai proprietari di fuori paese e lo rivende al 90% del prezzo. Chi va in affitto in un appartamento del giocatore paga l'affitto al giocatore.
+  - **Ritorno degli sfrattati:** una famiglia ospite torna in affitto in un appartamento libero, se possibile uno del giocatore, quando gli stipendi arrivano a 3 volte l'affitto e ha da parte 4 settimane di affitto.
+- **Prova:**
+  - Test 343 su 343, autotest OK.
+  - Simulazione di un anno con la crisi di D-083: la cassa della banca scende da 60.000 a circa 44.000 € con 5 prestiti aperti. Il tasso sale all'8,4% e un appartamento vale circa 46.000 €. La famiglia sfrattata, senza stipendi, resta in parrocchia.
+- **Cosa manca:** case comprate dai PNG; personale della banca pagato dalla banca; un appartamento comprato resta vuoto finché nessuno torna in affitto.

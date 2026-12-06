@@ -78,3 +78,17 @@ func test_eviction_goes_to_relatives() -> void:
 	assert_eq(Housing.shelter(hs[2], hs, by_id, Lifecycle.close_family), "", "nessun parente: parrocchia")
 	hs[1]["guest_of"] = "h9"
 	assert_eq(Housing.shelter(hs[0], hs, by_id, Lifecycle.close_family), "", "la madre è ospite a sua volta")
+
+
+func test_house_price_and_return() -> void:
+	var cheap: int = ho.price(10000.0, 0.15)
+	var dear: int = ho.price(10000.0, 0.02)
+	assert_true(dear > cheap, "tassi bassi, case care")
+	assert_eq(ho.price(10000.0, 0.0), 17333333, "1 / 3% = 33,3 anni di affitto")
+	assert_true(ho.can_return(30000, 40000, 10000.0))
+	assert_false(ho.can_return(20000, 40000, 10000.0), "stipendio troppo basso")
+	assert_false(ho.can_return(30000, 30000, 10000.0), "manca la caparra")
+	var homes := [{"id": "a", "units": 2}, {"id": "b", "units": 1}]
+	assert_eq(Housing.free_units(homes, [{"home": "a", "unit": 1}]), ["a#0", "b#0"])
+	assert_true(cr.bank_can(5000000, 4000000))
+	assert_false(cr.bank_can(1500000, 800000), "riserva della banca")

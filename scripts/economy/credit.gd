@@ -91,3 +91,8 @@ func npc_amount(income: int, yearly: float) -> int:
 		if income > 0 and instalment(int(a), yearly, int(data["weeks"])) <= int(float(income) * float(data["max_share"])):
 			best = maxi(best, int(a))
 	return best
+
+
+## D-084: may the bank, holding `cash`, lend `amount`?
+func bank_can(cash: int, amount: int) -> bool:
+	return cash - amount >= int(data["bank"]["reserve"])

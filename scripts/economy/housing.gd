@@ -51,3 +51,31 @@ static func shelter(h: Dictionary, households: Array, by_id: Dictionary, close_f
 			if other != "" and other != h["id"] and hh.has(other) and str(hh[other].get("guest_of", "")) == "":
 				return other
 	return ""
+
+
+## D-084: price of a dwelling now, cents.
+func price(rent: float, yearly: float) -> int:
+	var m: Dictionary = data["market"]
+	var years := clampf(1.0 / maxf(yearly + float(m["yield_premium"]), 0.001), float(m["min_years"]), float(m["max_years"]))
+	return int(round(rent * 52.0 * years))
+
+
+## Can an evicted household with weekly `income` and `balance` rent again?
+func can_return(income: int, balance: int, rent: float) -> bool:
+	var m: Dictionary = data["market"]
+	return income >= rent * float(m["return_income"]) and balance >= rent * float(m["deposit_weeks"])
+
+
+## Dwellings ("home#unit") nobody lives in. homes: catalog; households: those
+## that live in town and are not guests.
+static func free_units(homes: Array, households: Array) -> Array:
+	var used := {}
+	for h: Dictionary in households:
+		used["%s#%d" % [h.get("home", ""), int(h.get("unit", -1))]] = true
+	var out := []
+	for home: Dictionary in homes:
+		for u in int(home["units"]):
+			var k := "%s#%d" % [home["id"], u]
+			if not used.has(k):
+				out.append(k)
+	return out
