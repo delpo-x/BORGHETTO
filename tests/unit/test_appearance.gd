@@ -175,7 +175,7 @@ func test_body_sprite_women() -> void:
 ## D-068: women get a hairstyle layer, fixed for life within an age band;
 ## men and children keep the hair of their body.
 func test_hairstyle() -> void:
-	var styles := ["lunghi", "corti", "coda", "chignon"]
+	var styles := ["lunghi", "corti", "coda", "chignon", "rasata"]
 	var seen := {}
 	for i in 60:
 		var w := _body_case(24.0, 163.0, 50, "F")
@@ -198,6 +198,13 @@ func test_hairstyle() -> void:
 	girl["age"] = 8
 	assert_eq(ap.hairstyle(girl), "", "bambine: capelli del corpo")
 	assert_eq(ap.hairstyle({"age": 40}), "")
+	var shaved := 0
+	for i in 1000:
+		var w := _body_case(24.0, 163.0, 50, "F")
+		w["appearance"] = ap.generate({"gender": "F"}, [], _rng(3000 + i))
+		if ap.hairstyle(w) == "rasata":
+			shaved += 1
+	assert_true(shaved > 10 and shaved < 100, "rasate rare ma presenti: %d/1000" % shaved)
 
 
 func test_body_sprite_minors_and_missing() -> void:
