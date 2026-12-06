@@ -693,15 +693,16 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Cosa manca:** i bambini sono un solo corpo per sesso; la testa da dietro e di lato del bambino viene dal master adulto rimpicciolito.
 
 ## D-068 — Acconciature come strato sopra il corpo
-- **Data:** 2026-12-06 · **Stato:** in vigore a metà: codice e strumenti pronti, mancano le teste rasate (estende D-066)
+- **Data:** 2026-12-06 · **Stato:** in vigore (estende D-066)
 - **Contesto:** fare ogni acconciatura per ogni corpo moltiplica le immagini (acconciature × 12 corpi × 4 viste).
 - **Decisione:** i capelli delle donne diventano uno strato a parte, disegnato sopra un corpo con la testa rasata. Le immagini diventano acconciature + corpi.
-  - **Corpi rasati:** 	ools/sprites/make_hair_layers.py prende la testa rasata della donna media (3 immagini Gemini in rt_ref/body_master/calvo/) e la attacca al collo di ogni corporatura (righe tenute dalla testa: 42 media, 36 robusta e atletica, 34 magra), poi fa le tre altezze.
+  - **Corpi rasati:** 	ools/sprites/make_hair_layers.py prende la testa rasata della donna media (3 immagini Gemini in rt_ref/body_master/calvo/) e la attacca al collo di ogni corporatura (righe tenute dalla testa: 36; per la magra 38, con la testa stretta alle sue spalle davanti e dietro), poi fa le tre altezze.
   - **Strati:** dalle viste Gemini di ogni acconciatura (rt_ref/body_master/capelli/f001_<stile>*_gemini.png) tiene solo i pixel che non sono nella testa rasata. I capelli lunghi di oggi diventano lo stile lunghi. Uno stile senza tutte e tre le viste viene saltato.
   - **Foglio:** una riga per stile dopo i 26 corpi; ssets/sprites/villager/hair.json dà la riga di ogni stile e, per ogni corpo e vista, lo spostamento della testa rispetto alla donna media. Lo shader ricolora lo strato come i capelli.
   - **Scelta:** Appearance.hairstyle(): donne e ragazze dai 12 anni, a pesi da ppearance.json; dai 60 anni pesi diversi (più chignon). Fissa per persona, calcolata dall'aspetto salvato: nessun cambio ai salvataggi. Uomini e bambini tengono i capelli del corpo.
-- **Prova:** test 293 su 293. Catena provata con una finta testa rasata: lo strato si allinea su corpi medi, bassi e alti nelle 4 viste; poi tolta, il foglio in gioco resta quello di D-067.
-- **Cosa manca:** le 3 teste rasate; chignon di spalle e di lato. Poi: stessa idea per uomini e per occhi, naso, bocca e mento.
+  - **Pulizia degli strati:** sotto la riga 33 della testa conta solo il capello che pende fuori dal corpo (collo e spalle cambiano da un'immagine Gemini all'altra); dove la testa rasata sporge da un'acconciatura più stretta, lo strato la copre con il capello vicino. Nei corpi rasati la maschera non ha zona capelli: cuoio capelluto e collo in ombra sono pelle.
+- **Prova:** test 293 su 293, autotest 54 su 54. Le 4 acconciature su tutti i 12 corpi femminili nelle 4 viste, ricolorate, controllate in una scena di prova; nel fotogramma in strada si vedono coda e chignon.
+- **Cosa manca:** stessa idea per uomini e per occhi, naso, bocca e mento (piccoli disegni nella loro posizione, che non cambiano il contorno del viso); ritratto nel dialogo.
 
 ## D-069 — Zoom regolabile
 - **Data:** 2026-12-06 · **Stato:** in vigore

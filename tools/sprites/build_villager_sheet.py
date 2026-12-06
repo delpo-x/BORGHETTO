@@ -81,7 +81,10 @@ for row, (build, height) in enumerate(BODIES):
 					continue
 				child = build.startswith('body_c')
 				female = child or build.startswith('body_f')   # long hair, no beard
-				z = zone_of(r, g, b, y, CHILD_HAIR_ROWS if child else FEMALE_HAIR_ROWS if female else HEAD_ROWS)
+				bald = STYLES and build.startswith('body_f')
+				z = zone_of(r, g, b, y, 0 if bald else CHILD_HAIR_ROWS if child else FEMALE_HAIR_ROWS if female else HEAD_ROWS)
+				if bald and z == 5 and y < HEAD_ROWS + 12 and (colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0] <= 0.14) and max(r, g, b) > 40:
+					z = 3   # bald head: shaded scalp and neck are skin, there is no hair
 				if z == 3 and view == '' and not female and y < HEAD_ROWS + 8:
 					bx = x - head_x
 					if 0 <= bx < beard.shape[1] and beard[y, bx]:

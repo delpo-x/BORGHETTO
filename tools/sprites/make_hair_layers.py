@@ -1,4 +1,4 @@
-"""Bald women's bodies and hairstyle layers (D-068). Run from the project root,
+﻿"""Bald women's bodies and hairstyle layers (D-068). Run from the project root,
 then build_villager_sheet.py.
 
 Inputs, all Gemini images of the average woman (body_f001) with one view each:
@@ -26,7 +26,8 @@ M = 'art_ref/body_master/'
 CALVO = M + 'calvo/'
 CAPELLI = M + 'capelli/'
 FW, FH, FEET_GAP = 80, 88, 2
-BUILDS = {'body_f001': 42, 'body_f002': 36, 'body_f003': 34, 'body_f004': 36}   # rows kept from the bald head
+BUILDS = {'body_f001': 36, 'body_f002': 36, 'body_f003': 38, 'body_f004': 36}   # rows kept from the bald head
+NARROW = {'body_f003'}   # shoulders narrower than the bald head's: clip its lowest rows to them
 VIEWS = ['', '_retro', '_destra', '_sinistra']
 STYLE_CUT = 42
 
@@ -58,7 +59,17 @@ bald_native = {v: gemini(CALVO + 'f001{v}_gemini.png', v) for v in VIEWS}
 for build, cut in BUILDS.items():
 	for v in VIEWS:
 		body = Image.open('%s%s%s.png' % (M, build, v)).convert('RGBA')
-		out, _, _ = swap(bald_native[v], body, cut)
+		out, mx, my = swap(bald_native[v], body, cut)
+		if build in NARROW and v in ('', '_retro'):
+			b = body.crop(body.getbbox())
+			row = np.asarray(b)[cut, :, 3] >= 128
+			lo, hi = mx + int(np.where(row)[0].min()) - 1, mx + int(np.where(row)[0].max()) + 1
+			px = out.load()
+			for y in range(my + 30, my + cut):
+				for x in range(out.width):
+					if x < lo or x > hi:
+						px[x, y] = (0, 0, 0, 0)
+			out = out.crop(out.getbbox())
 		base = '%saltezze/%s%s_' % (CALVO, build, v)
 		out.save(base + 'normale.png')
 		for h, d in (('basso', -6), ('alto', 6)):
@@ -99,7 +110,25 @@ for style in styles:
 			for x in range(FW):
 				if s[y, x, 3] < 128:
 					continue
-				if b[y, x, 3] < 128 or (np.abs(s[y, x, :3] - b[y, x, :3]).sum() > 60 and not skinlike(s[y, x])):
+				# below the head only hair hanging outside the body counts: neck and
+				# shoulders differ between the Gemini images
+				if b[y, x, 3] < 128 or (y < by + bmy + 33 and np.abs(s[y, x, :3] - b[y, x, :3]).sum() > 60 and not skinlike(s[y, x])):
 					layer[y, x] = s[y, x]
+		# scalp of the bald head sticking out of a narrower hairstyle: cover it
+		# with the nearest hair (its outline stays the bald head's outline)
+		top = by + bmy
+		filled = layer.copy()
+		for y in range(top, min(top + 20, FH)):
+			for x in range(FW):
+				if b[y, x, 3] < 128 or s[y, x, 3] >= 128 or layer[y, x, 3] > 0:
+					continue
+				if max(b[y, x, :3]) < 60:
+					filled[y, x] = b[y, x]
+					continue
+				near = [(abs(dy) + abs(dx), tuple(layer[y + dy, x + dx])) for dy in range(-3, 4) for dx in range(-3, 4)
+				        if 0 <= y + dy < FH and 0 <= x + dx < FW and layer[y + dy, x + dx, 3] > 0 and max(layer[y + dy, x + dx, :3]) >= 60]
+				if near:
+					filled[y, x] = min(near)[1]
+		layer = filled
 		Image.fromarray(layer.astype(np.uint8), 'RGBA').save('%sstrati/%s%s.png' % (CAPELLI, style, v))
 print('stili', styles)
