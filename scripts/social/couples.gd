@@ -73,8 +73,17 @@ func broken(links: Dictionary, people: Dictionary) -> Array:
 
 ## Who moves in with whom: [mover_id, host_id], or [] when they already live
 ## together or it is too early. sizes: household id -> living members.
-func move_in(a: Dictionary, b: Dictionary, since: int, day: int, sizes: Dictionary) -> Array:
-	if str(a.get("household", "")) == str(b.get("household", "")) or day - since < int(data["move_in_weeks"]):
+## D-094: weeks this couple waits before living together: the median
+## move_in_weeks with a wide spread, fixed per world and pair.
+func wait_weeks(a_id: String, b_id: String, seed: int) -> int:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([seed, NpcInteractions.key(a_id, b_id), "convivenza"])
+	var w := float(data["move_in_weeks"]) * exp(r.randfn(0.0, float(data.get("move_in_sigma", 0.0))))
+	return clampi(int(round(w)), int(data.get("move_in_min", 1)), int(data.get("move_in_max", 156)))
+
+
+func move_in(a: Dictionary, b: Dictionary, since: int, day: int, sizes: Dictionary, seed: int = 0) -> Array:
+	if str(a.get("household", "")) == str(b.get("household", "")) or day - since < wait_weeks(a["id"], b["id"], seed):
 		return []
 	var sa := int(sizes.get(a.get("household", ""), 1))
 	var sb := int(sizes.get(b.get("household", ""), 1))

@@ -1051,3 +1051,11 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Costo:** la visita è gratuita (servizio sanitario nazionale), nessun soldo si muove.
 - **Prova:** test 359 su 359 (1 nuovo), autotest OK. Non osservato in gioco.
 - **Cosa manca:** il giocatore non si ammala ancora, quindi per lui niente chiamata. Quando ci saranno le malattie del giocatore, la chiamata andrà nel telefono, con il numero dell'ambulatorio sempre noto.
+
+## D-094 — Il tempo prima della convivenza varia molto
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** il proprietario vuole che le 8 settimane di D-092 siano un valore indicativo, con molta varianza.
+- **Decisione:**
+  - Ogni coppia estrae le sue settimane di attesa: 8 × e^N(0; 0,9), tra 1 e 156. L'estrazione è fissa per mondo e coppia.
+  - La mediana resta 8 settimane: metà delle coppie aspetta tra 4 e 15 settimane, una su dieci meno di 3, una su dieci più di 25.
+- **Prova:** test 360 su 360 (1 nuovo, su 400 coppie: mediana, coda corta, coda lunga, valore fisso per coppia).

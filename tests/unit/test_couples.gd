@@ -57,5 +57,17 @@ func test_break_up_and_move_in() -> void:
 	assert_eq(cp.broken(links, people).size(), 1)
 	links["a|b"]["warmth"]["a"] = 20
 	assert_eq(cp.broken(links, people).size(), 0)
-	assert_eq(cp.move_in(people["a"], people["b"], 10, 12, {}), [], "troppo presto")
-	assert_eq(cp.move_in(people["a"], people["b"], 10, 30, {"h1": 1, "h2": 3}), ["a", "b"], "si sposta chi vive con meno persone")
+	var wait: int = cp.wait_weeks("a", "b", 1)
+	assert_eq(cp.move_in(people["a"], people["b"], 10, 10 + wait - 1, {}, 1), [], "troppo presto")
+	assert_eq(cp.move_in(people["a"], people["b"], 10, 10 + wait, {"h1": 1, "h2": 3}, 1), ["a", "b"], "si sposta chi vive con meno persone")
+
+
+func test_move_in_time_varies_a_lot() -> void:
+	var waits: Array = []
+	for i in 400:
+		waits.append(cp.wait_weeks("a%d" % i, "b", 1))
+	waits.sort()
+	assert_eq(cp.wait_weeks("a1", "b", 1), cp.wait_weeks("b", "a1", 1), "fisso per coppia")
+	assert_true(abs(int(waits[200]) - int(cp.data["move_in_weeks"])) <= 2, "la mediana resta intorno a 8")
+	assert_true(int(waits[40]) <= 3, "c'è chi va a vivere insieme subito")
+	assert_true(int(waits[360]) >= 20, "e chi aspetta molto")

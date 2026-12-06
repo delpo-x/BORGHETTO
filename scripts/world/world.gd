@@ -1474,7 +1474,7 @@ func _couples_week() -> void:
 		if not people_by_id.has(ids[0]) or not people_by_id.has(ids[1]) or not Lifecycle.is_alive(people_by_id[ids[0]]) or not Lifecycle.is_alive(people_by_id[ids[1]]):
 			couple_since.erase(k)
 			continue
-		var mv := _couples.move_in(people_by_id[ids[0]], people_by_id[ids[1]], int(couple_since[k]), clock.day(), sizes)
+		var mv := _couples.move_in(people_by_id[ids[0]], people_by_id[ids[1]], int(couple_since[k]), clock.day(), sizes, int(population.get("seed", 0)))
 		if mv.is_empty():
 			continue
 		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
