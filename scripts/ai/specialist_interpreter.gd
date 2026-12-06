@@ -86,6 +86,8 @@ func interpret(selector: RefCounted, filler: RefCounted, world: WorldSnapshot, t
 	meta["steps"] = steps.map(func(st): return str(st.get("op", "")))
 	if str(plan["refusal"].get("reason", "none")) != "none" or steps.is_empty():
 		plan["operations"] = []
+		if str(plan["refusal"].get("reason", "none")) != "none":
+			plan["questions"] = []
 		return _done(sel, plan, world, latency, meta)
 	plan["questions"] = []
 	plan["refusal"] = {"reason": "none", "explanation": ""}
@@ -114,7 +116,9 @@ func interpret(selector: RefCounted, filler: RefCounted, world: WorldSnapshot, t
 			req.append_array(["new_name", "new_description"])
 			desc.append("crea un'entità nuova di tipo %s: dai new_name e new_description" % creates)
 		else:
-			var cands := _candidates(str(spec["target"]), world, new_kinds, remote)
+			# all candidates even when remote: an unknown number becomes a
+			# refusal below, instead of forcing the model onto the wrong person
+			var cands := _candidates(str(spec["target"]), world, new_kinds, false)
 			if spec.get("target_optional", false):
 				cands.push_front("")
 			if not cands.is_empty():
@@ -126,6 +130,7 @@ func interpret(selector: RefCounted, filler: RefCounted, world: WorldSnapshot, t
 			sc.push_front("")
 			p["secondary"] = {"type": "string", "enum": sc}
 			req.append("secondary")
+			desc.append("secondary tra: %s" % _labels(sc, world, new_kinds))
 		var places := _candidates("place", world, {}, false)
 		places.push_front("")
 		p["place"] = {"type": "string", "enum": places}
@@ -158,6 +163,13 @@ func interpret(selector: RefCounted, filler: RefCounted, world: WorldSnapshot, t
 		if info["remote"] and not world.phone_item().is_empty():
 			means.append(world.phone_item())
 		var target := str(v.get("target", ""))
+		# remote contact with a person whose number is unknown: impossible (§18.9)
+		if info["remote"] and world.kind_of(target) == "person" and not world.knows_number(target):
+			var who := str(world.entities[target].get("name", target))
+			plan["operations"] = []
+			plan["new_entities"] = []
+			plan["refusal"] = {"reason": "impossible", "explanation": "Non hai il numero di %s: puoi solo andarci di persona." % who}
+			return _done(fill, plan, world, latency, meta)
 		if not str(info["temp_id"]).is_empty():
 			target = info["temp_id"]
 			plan["new_entities"].append({"temp_id": target, "kind": spec["creates"],

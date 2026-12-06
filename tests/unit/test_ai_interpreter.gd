@@ -16,7 +16,7 @@ const EvalScorer := preload("res://scripts/ai/eval_scorer.gd")
 const GeminiProvider := preload("res://scripts/ai/gemini_provider.gd")
 const OpenAICompatProvider := preload("res://scripts/ai/openai_compat_provider.gd")
 
-const LIE_TEXT := "Dico al barista che il sindaco ruba"
+const LIE_TEXT := "Dico al barista che il sindaco dorme in ufficio"
 
 var catalog: PlanCatalog
 var world: WorldSnapshot
@@ -40,7 +40,7 @@ static func _op(op: String, target: String, secondary := "", content := "", mean
 
 
 func _lie_plan() -> Dictionary:
-	return _plan([_op("mentire", "npc_barista", "npc_sindaco", "il sindaco ruba")])
+	return _plan([_op("mentire", "npc_barista", "npc_sindaco", "il sindaco dorme in ufficio")])
 
 
 func test_catalog_and_fixture_load() -> void:

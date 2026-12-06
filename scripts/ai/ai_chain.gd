@@ -13,6 +13,8 @@ const RecipeBook := preload("res://scripts/ai/recipe_book.gd")
 const UsageMeter := preload("res://scripts/ai/usage_meter.gd")
 const WorldSnapshot := preload("res://scripts/ai/world_snapshot.gd")
 const ContentGuard := preload("res://scripts/ai/content_guard.gd")
+const SensitiveWords := preload("res://scripts/ai/sensitive_words.gd")
+const SpecialistInterpreter := preload("res://scripts/ai/specialist_interpreter.gd")
 
 var interpreter: Interpreter
 var gemini: RefCounted = null
@@ -23,6 +25,13 @@ var local: RefCounted = null
 ## Local model without refusals (D-070): the only route for shadow intents,
 ## and the next try after the remote services when none gave a valid plan.
 var shadow: RefCounted = null
+## Local model with its usual filters (D-097): interprets the texts that the
+## keyword screen marks as malevolent, so they never leave the computer, and
+## is the next try after the remote services.
+var careful: RefCounted = null
+## Two-step interpreter with the narrow schema (D-097), used for the local
+## models when set; otherwise they get the single-call interpreter.
+var specialist: SpecialistInterpreter = null
 ## Max requests one provider serves at the same time.
 var per_provider_concurrency := 1
 var _busy: Dictionary = {}
@@ -52,12 +61,15 @@ func interpret(world: WorldSnapshot, text: String, channel: String = "intenzione
 	if shadow_only:
 		if shadow == null:
 			return _blocked("nessun modello locale", attempts)
-		var s := interpreter.interpret(shadow, world, text, channel)
-		s["route"] = "shadow"
-		attempts.append(_attempt(s))
-		if s["ok"] and s["validation"]["ok"]:
-			var bad := ContentGuard.check(JSON.stringify(s["plan"]))
-			return _finish(s, attempts, false) if bad.is_empty() else _blocked(bad, attempts)
+		var s := _local_try(shadow, "shadow", world, text, channel, attempts)
+		return s if not s.is_empty() else _menu(attempts)
+	# malevolent text (D-097): only the local models, nothing leaves the computer
+	if SensitiveWords.is_sensitive(text):
+		for slot in [[careful, "locale"], [shadow, "shadow"]]:
+			if slot[0] != null:
+				var s := _local_try(slot[0], slot[1], world, text, channel, attempts)
+				if not s.is_empty():
+					return s
 		return _menu(attempts)
 	for slot in remotes():
 		var pname: String = slot[0]
@@ -80,20 +92,33 @@ func interpret(world: WorldSnapshot, text: String, channel: String = "intenzione
 				learned = book.add(RecipeBook.from_plan(c["plan"], text, world))
 				_lock.unlock()
 			return _finish(c, attempts, learned)
-	# remote services refused or failed: the local model has no refusals
-	if shadow != null:
-		var s := interpreter.interpret(shadow, world, text, channel)
-		s["route"] = "shadow"
-		attempts.append(_attempt(s))
-		if s["ok"] and s["validation"]["ok"]:
-			var bad := ContentGuard.check(JSON.stringify(s["plan"]))
-			return _finish(s, attempts, false) if bad.is_empty() else _blocked(bad, attempts)
+	# remote services refused or failed: the local models
+	for slot in [[careful, "locale"], [shadow, "shadow"]]:
+		if slot[0] != null:
+			var s := _local_try(slot[0], slot[1], world, text, channel, attempts)
+			if not s.is_empty():
+				return s
 	if local != null and not book.recipes.is_empty():
 		var r := interpreter.match_recipe(local, book, world, text, min_confidence)
 		attempts.append(_attempt(r))
 		if r["ok"] and r["validation"]["ok"]:
 			return _finish(r, attempts, false)
 	return _menu(attempts)
+
+
+## One local attempt; the finished result, or {} when it gave no valid plan.
+func _local_try(provider: RefCounted, route: String, world: WorldSnapshot, text: String, channel: String, attempts: Array) -> Dictionary:
+	var s: Dictionary
+	if specialist != null:
+		s = specialist.interpret(provider, provider, world, text)
+	else:
+		s = interpreter.interpret(provider, world, text, channel)
+	s["route"] = route
+	attempts.append(_attempt(s))
+	if not (s["ok"] and s["validation"]["ok"]):
+		return {}
+	var bad := ContentGuard.check(JSON.stringify(s["plan"]))
+	return _finish(s, attempts, false) if bad.is_empty() else _blocked(bad, attempts)
 
 
 static func _blocked(why: String, attempts: Array) -> Dictionary:

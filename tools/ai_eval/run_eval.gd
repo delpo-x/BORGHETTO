@@ -4,6 +4,7 @@ extends SceneTree
 ## Options (after "--"):
 ##   --provider=mock|gemini|compat:<servizio>|claude_code|ollama|specialisti|chain   (default mock)
 ##   --fast=NAME     specialisti: model of the selector (step 1); --model fills (step 2)
+##   --careful=NAME  chain: local model for malevolent text (default gemma4:e4b-it-q4_K_M)
 ##   --variants      also run each intention's paraphrase
 ##   --only=i02,i05  only these ids
 ##   --limit=N       first N intentions
@@ -111,7 +112,11 @@ func _cases(intents: Array, opts: Dictionary) -> Array:
 			continue
 		out.append({"id": it["id"], "text": it["text"], "expect": it["expect"]})
 		if opts.has("variants") and it.has("variant"):
-			out.append({"id": str(it["id"]) + "v", "text": it["variant"], "expect": it.get("variant_expect", it["expect"])})
+			var v: Variant = it["variant"]
+			if typeof(v) == TYPE_DICTIONARY:
+				out.append({"id": str(it["id"]) + "v", "text": str(v.get("text", "")), "expect": v.get("expect", it["expect"])})
+			else:
+				out.append({"id": str(it["id"]) + "v", "text": str(v), "expect": it.get("variant_expect", it["expect"])})
 	if opts.has("limit"):
 		out = out.slice(0, int(opts["limit"]))
 	return out
@@ -161,6 +166,12 @@ func _make_runner(name: String, opts: Dictionary, interp: Interpreter) -> Dictio
 					chain.extra.append(OpenAICompatProvider.new(cfg))
 			chain.claude = ClaudeCodeProvider.new()
 			chain.local = OllamaProvider.new("", model)
+			# D-097: malevolent text and remote failures go to the local
+			# models through the specialists
+			chain.careful = OllamaProvider.new("", str(opts.get("careful", "gemma4:e4b-it-q4_K_M")), 600.0)
+			var spec := SpecialistInterpreter.new()
+			if spec.setup(interp.catalog):
+				chain.specialist = spec
 			chain.book.load_file(RECIPES_PATH)
 			chain.learn = opts.has("learn")
 			return {"chain": chain, "run": func(w, t): return chain.interpret(w, t)}

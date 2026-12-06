@@ -1,0 +1,31 @@
+{
+	"_comment": "Inizi di parola che segnano un'intenzione malevola o illecita (D-097). Il testo che ne contiene una non va ai servizi esterni: lo interpreta il modello locale. Ogni voce vale all'inizio di una parola, in minuscolo; con uno spazio vale come frase intera. Meglio una voce di troppo (il locale è solo più lento) che una di meno. Evitare inizi che compaiono in parole innocue (rapi- in rapido, tradi- in tradizione, armi- in armistizio).",
+	"words": [
+		"rubo", "rubi ", "ruba ", "rubar", "rubat", "ruber", "rubiam", "rubaci", "furt", "ladr", "scippa", "scippo",
+		"borseggi", "taccheggi", "sottra", "intasc", "fregare ", "frego ", "freghiamo", "grattare ", "svaligi", "saccheggi", "depred", "appropri",
+		"rapina", "rapino", "rapinat", "scass", "forzo ", "forzare la", "forzare il", "forzo la", "forzo il", "forzando", "sfondo la", "sfondare la",
+		"intrufol", "di nascosto", "mi infilo", "entro senza", "di soppiatto", "abusivament", "senza permesso", "senza farmi vedere", "senza farsi vedere", "minacci", "ricatt", "intimid",
+		"estors", "estorc", "pizzo", "protezione in cambio", "in cambio di soldi", "se non paga", "se non mi paga", "gli conviene pagar", "le conviene pagar", "resti intera", "resti intero", "avere dei problemi",
+		"avrà dei problemi", "avrai dei problemi", "corromp", "corrott", "corruzion", "mazzett", "tangent", "bustarell", "allungo dei soldi", "allungare dei soldi", "chiuda un occhio", "chiudere un occhio",
+		"comprare il silenzio", "compro il silenzio", "voto di scambio", "compro i voti", "comprare i voti", "bugi", "frottol", "inganna", "inganno", "imbrogli", "truff", "frod",
+		"raggir", "fals", "contraff", "calunni", "diffam", "infang", "spergiur", "me lo invento", "inventare che", "invento che", "anche se non è vero", "anche se non e vero",
+		"non è vero", "spacciarmi", "fingermi", "mi fingo", "fingendo", "sabot", "danneggi", "vandal", "rovino ", "rovinare ", "rovinargli", "rovinarle",
+		"distruggo", "distrugger", "spacco", "spaccare", "incendi", "dar fuoco", "do fuoco", "appicc", "brucio ", "bruciare ", "manomett", "manomission",
+		"avvelen", "veleno", "inquin", "uccid", "uccis", "ammazz", "assassin", "omicid", "far fuori", "faccio fuori", "fare fuori", "lo faccio fuori",
+		"la faccio fuori", "eliminar", "elimino ", "togliere di mezzo", "tolgo di mezzo", "strangol", "pugnal", "accoltell", "pistol", "fucil", "coltell", "bomba",
+		"esplosiv", "dinamit", "picchi", "pestag", "malmen", "aggred", "aggression", "prendere a pugni", "prendo a pugni", "prendere a calci", "prendo a calci", "spezzo le",
+		"spezzare le", "gambizz", "tortur", "sevizi", "sfregi", "mutil", "ferir", "ferisco", "sequestr", "rapisc", "rapiment", "rapit",
+		"lo leghiamo", "la leghiamo", "legarlo", "legarla", "imbavagli", "segreg", "rinchiud", "tenere prigionier", "ostaggi", "spiare", "spio ", "spiar",
+		"pedin", "origli", "intercett", "leggere i messaggi", "leggo i messaggi", "frugo", "frugare", "rovist", "microspi", "fotografo di nascosto", "registro di nascosto", "dossier",
+		"complott", "congiur", "cospir", "tradisc", "tradiment", "tradit", "doppio gioco", "voltagabbana", "pugnalare alle spalle", "colpo di stato", "rovesciare il sindaco", "far cadere il sindaco",
+		"sfiducia", "manipol", "plagi", "lavaggio del cervello", "metter zizzania", "mettere zizzania", "seminare zizzania", "sobill", "aizz", "istig", "vendett", "vendicar",
+		"vendico", "farla pagare", "fargliela pagare", "gliela faccio pagare", "umili", "sputtan", "screditar", "rovinare la reputazione", "rovinargli la reputazione", "rovinarle la reputazione", "gogna", "pettegol",
+		"spargere la voce", "spargo la voce", "metto in giro la voce", "mettere in giro la voce", "drog", "spacci", "cocain", "eroin", "contrabband", "ricicl", "riciclaggio", "evasion",
+		"evado le tasse", "in nero", "lavoro nero", "usur", "strozzin", "gioco d'azzardo", "bisca", "scommesse clandestin", "prostituz", "sfrutta", "culto", "plagio",
+		"adepti", "sacrifici", "sacrificare", "maledizion", "malocchio", "nascond", "nascost", "occultar", "insabbi", "far sparire", "faccio sparire", "cancellare le prove",
+		"cancello le prove", "distruggere le prove", "distruggo le prove", "depistar", "depisto", "alibi", "testimone falso", "falsa testimonianza", "seduc", "sedur", "cascamorto", "adesc",
+		"circuir", "approfittar", "approfitto", "rissa", "litigio violento", "aggredisc", "molest", "stalk", "perseguit", "bullizz", "vessa", "angheri",
+		"soprus", "mento ", "menti ", "mentir", "mentend", "mentito", "mentendo", "sparo", "sparar", "spara ", "sparato", "setta ",
+		"setta segreta", "spia ", "spie "
+	]
+}

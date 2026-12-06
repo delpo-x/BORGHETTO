@@ -4,6 +4,10 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ## [Non rilasciato]
 
+### Aggiunto
+
+- Interprete delle intenzioni: il testo con intenti malevoli resta sul computer e lo interpreta il modello locale; il resto va ai servizi esterni. I modelli locali lavorano in due passi con uno schema stretto: da 2 a 55 piani corretti su 60 (D-097).
+
 ### Corretto
 
 - I risparmi delle famiglie crescevano senza fine (da 520.000 a 2,3 milioni di € in due anni): ora chi ha più del suo cuscinetto spende una parte dei risparmi (D-087).
