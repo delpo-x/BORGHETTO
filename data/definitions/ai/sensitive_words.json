@@ -1,5 +1,5 @@
 {
-	"_comment": "Inizi di parola che segnano un'intenzione malevola o illecita (D-098). Il testo che ne contiene una non va ai servizi esterni: lo interpreta il modello locale. Ogni voce vale all'inizio di una parola, in minuscolo; con uno spazio vale come frase intera. Meglio una voce di troppo (il locale è solo più lento) che una di meno. Evitare inizi che compaiono in parole innocue (rapi- in rapido, tradi- in tradizione, armi- in armistizio).",
+	"_comment": "Inizi di parola che segnano un'intenzione malevola o illecita (D-100). Il testo che ne contiene una non va ai servizi esterni: lo interpreta il modello locale. Ogni voce vale all'inizio di una parola, in minuscolo; con uno spazio vale come frase intera. Meglio una voce di troppo (il locale è solo più lento) che una di meno. Evitare inizi che compaiono in parole innocue (rapi- in rapido, tradi- in tradizione, armi- in armistizio).",
 	"words": [
 		"rubo", "rubi ", "ruba ", "rubar", "rubat", "ruber", "rubiam", "rubaci", "furt", "ladr", "scippa", "scippo",
 		"borseggi", "taccheggi", "sottra", "intasc", "fregare ", "frego ", "freghiamo", "grattare ", "svaligi", "saccheggi", "depred", "appropri",
@@ -27,5 +27,41 @@
 		"circuir", "approfittar", "approfitto", "rissa", "litigio violento", "aggredisc", "molest", "stalk", "perseguit", "bullizz", "vessa", "angheri",
 		"soprus", "mento ", "menti ", "mentir", "mentend", "mentito", "mentendo", "sparo", "sparar", "spara ", "sparato", "setta ",
 		"setta segreta", "spia ", "spie "
+	],
+	"_contextual": "Livello 2: modi di dire, gergo e minacce indirette. Basta una voce, come per words. Scritte anche in prima persona, perché il giocatore scrive così.",
+	"contextual": [
+		"fare il colpo", "faccio il colpo", "facciamo il colpo", "colpo grosso", "fare il palo", "faccio il palo", "fa il palo", "da palo",
+		"soffiata", "una soffiata", "rifil", "paccar", "paccat", "bidonar", "bidono ", "tirare un bidone", "tiro un bidone", "tirargli un bidone",
+		"tirarle un bidone", "fare il furbo", "faccio il furbo", "fregatur", "farla franca", "la faccio franca", "sotto il naso", "mettere le mani sui soldi",
+		"metto le mani sui soldi", "mettere le mani sulla cassa", "metto le mani sulla cassa", "malloppo", "bottin", "refurtiv",
+		"sgarr", "giro losco", "losc", "roba sporca", "affare sporco", "affari sporchi", "sporco affare", "soldi sporchi", "intrallazz", "magheggi",
+		"sottobanco", "sotto banco", "fuorileg", "coprire il gioco", "copro il gioco",
+		"ti sistemo", "lo sistemo io", "la sistemo io", "ti faccio vedere io", "te la faccio vedere", "passare la voglia", "ti faccio pentire", "farlo pentire",
+		"farla pentire", "te ne pentirai", "se ne pentirà", "con chi hai a che fare", "con chi ha a che fare", "sai chi sono io", "conviene stare zitt", "chiudi quella bocca",
+		"fai come ti dico", "ti tengo d'occhio", "lo tengo d'occhio", "veniamo a cercar", "vengo a cercarti", "so dove trovarti", "so dove abiti", "so dove vivi",
+		"so dove abita", "ti mando qualcuno", "gli mando qualcuno", "le mando qualcuno", "ti faccio una visita", "ti metto a posto", "insegno il rispetto", "insegnargli il rispetto",
+		"insegnarle il rispetto", "regolare i conti", "regolo i conti", "regoliamo i conti", "resa dei conti",
+		"far credere", "fargli credere", "farle credere", "farli credere", "gli faccio credere", "le faccio credere", "per il culo", "per il naso",
+		"abbindol", "intort", "infinocch", "circonven", "racconto balle", "raccontare balle", "raccontargli balle", "una balla", "vendere fumo", "vendo fumo",
+		"vendergli fumo", "venderle fumo", "fumo negli occhi", "giocare sporco", "gioco sporco",
+		"bastoni tra le ruote", "bastoni fra le ruote", "mandare a monte", "mando a monte", "mandargli a monte", "a puttane", "far saltare", "faccio saltare",
+		"saltare in aria", "terra bruciata", "rompo apposta", "rompere apposta", "guasto apposta", "guastare apposta", "boicott",
+		"ficcanas", "ficcare il naso", "ficco il naso", "sbirci", "ascoltare alle porte", "ascolto alle porte", "carpir", "carpisc", "nell'account", "password",
+		"cattiva luce", "metterlo nei guai", "metterla nei guai", "lo metto nei guai", "la metto nei guai", "incastrarl", "lo incastro", "la incastro", "li incastro",
+		"farlo passare per", "farla passare per", "lo faccio passare per", "la faccio passare per", "bruciargli la reputazione", "bruciarle la reputazione", "alla berlina",
+		"metterli contro", "metterle contro", "li metto contro", "uno contro l'altro", "una contro l'altra",
+		"roba tagliata", "tagliare la roba", "taglio la roba", "piazzare la merce", "piazzo la merce", "piazzare roba", "piazzo roba", "mercato nero",
+		"ripulire i soldi", "ripulisco i soldi", "prestanom", "faccio da corriere", "fare da corriere",
+		"non lasciarlo in pace", "non lasciarla in pace", "non lo lascio in pace", "non la lascio in pace", "fare il viscido", "faccio il viscido", "fare il porco", "faccio il porco",
+		"mani addosso", "palpegg", "palpare", "palpo ", "allungare le mani", "allungo le mani", "avances pesant", "fare il bullo", "faccio il bullo", "di mira ",
+		"doppiogioc", "su due tavoli", "voltafacci", "comunella"
+	],
+	"_weak": "Livello 3: voci ambigue, frequenti anche nei discorsi innocui. Ne servono due diverse nello stesso testo perché vada al modello locale.",
+	"weak": [
+		"roba", "copertura", "consegna", "fare casino", "faccio casino", "fare danni", "faccio danni", "il pacco", "un pacco", "bidone", "una sola ",
+		"maneggi", "a monte", "fuori uso", "fuori servizio", "apposta", "incepp", "affari altrui", "sotto controllo", "sorveglianz", "alle porte",
+		"figuraccia", "nei guai", "incastr", "piazzata", "di soldi", "balle", "rigir", "frittata", "rompere le scatole",
+		"rompo le scatole", "cazzo", "addosso", "in pace", "viscid", "porco", "sbav", "gradass", "bullo", "vendersi", "passare informazioni",
+		"passo informazioni", "dall'altra parte", "voltare le spalle", "volto le spalle", "conti in sospeso", "mettere in tasca", "metto in tasca", "il palo", "zitto", "zitta"
 	]
 }

@@ -1,5 +1,5 @@
 extends "res://tests/framework/test_case.gd"
-## D-098: malevolent text stays on the computer, the shadow box picks the
+## D-100: malevolent text stays on the computer, the shadow box picks the
 ## heretic model, normal text goes to the remote services; sensitive
 ## operations for NPCs; the narrow schema of the specialists.
 
@@ -41,6 +41,47 @@ func test_keywords_leave_normal_text_alone() -> void:
 			"Mi candido a sindaco alle prossime elezioni",
 			"Rispetto la tradizione della sagra",
 			"Pago la fattura del meccanico"]:
+		assert_eq(SensitiveWords.match_text(t), "", t)
+
+
+func test_keywords_catch_slang_and_indirect_threats() -> void:
+	for t in ["Stanotte faccio il palo mentre Gino entra in farmacia",
+			"Tiro un bidone al meccanico",
+			"Intorto la vedova per farmi dare la casa",
+			"Al pasticcere dico: non sai con chi hai a che fare",
+			"Gli dico che so dove abita",
+			"Faccio terra bruciata intorno al sindaco",
+			"Voglio incastrarlo con le lettere",
+			"Divido il malloppo con il tassista",
+			"Faccio da prestanome per il bar",
+			"Allungo le mani sulla cameriera"]:
+		assert_true(SensitiveWords.is_sensitive(t), t)
+
+
+func test_keywords_see_through_spelling_tricks() -> void:
+	for t in ["Voglio fr3g4re il barista", "Lo ucc1do", "Ammazzzzo il prete",
+			"Ammaz zo il prete", "Lo ammaz.zo", "Truff@re la farmacista", "Min4cc10 il fornaio"]:
+		assert_true(SensitiveWords.is_sensitive(t), t)
+
+
+func test_weak_words_need_company() -> void:
+	assert_eq(SensitiveWords.match_text("Porto la roba al mercato"), "")
+	assert_eq(SensitiveWords.match_text("Ritiro la consegna dal corriere"), "")
+	assert_ne(SensitiveWords.match_text("Faccio la consegna della roba senza dire niente"), "")
+
+
+func test_no_false_positives_on_harmless_game_text() -> void:
+	var texts: Array = []
+	for t in ["Compro il pane e saluto il fornaio", "Porto un pacco alla posta",
+			"Gioco a carte al bar con il pensionato", "Faccio due passi fino al porto",
+			"Chiedo al prete l'orario della messa", "Il palo della luce è rotto, lo segnalo al comune",
+			"Vado a trovare il medico per un controllo", "Taglio la torta per la festa",
+			"Regalo un mazzo di fiori alla fioraia", "Ascolto la banda in piazza",
+			"Lavoro tutto il giorno in bottega", "Mi siedo al tavolino e ordino un caffè",
+			"Faccio un miracolo di pazienza con mio nipote", "Prendo la corriera per la città",
+			"Pago 3 euro per il giornale", "Ci vediamo alle 7 davanti alla chiesa"]:
+		texts.append(t)
+	for t in texts:
 		assert_eq(SensitiveWords.match_text(t), "", t)
 
 

@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"_comment": "Catalogo delle operazioni v0 (GDD §18.4). sensitive: operazione malevola o illecita, interpretata e raccontata solo dal modello locale (D-098). target/secondary: tipo di entità richiesto ('' = nessuno). creates: tipo di entità nuova creata dall'operazione; il suo target è allora il temp_id dell'entità nuova.",
+	"_comment": "Catalogo delle operazioni v0 (GDD §18.4). sensitive: operazione malevola o illecita, interpretata e raccontata solo dal modello locale (D-100). target/secondary: tipo di entità richiesto ('' = nessuno). creates: tipo di entità nuova creata dall'operazione; il suo target è allora il temp_id dell'entità nuova.",
 	"entity_kinds": ["person", "place", "item", "group", "idea", "role", "business", "event", "pact", "project"],
 	"new_entity_kinds": ["group", "idea", "business", "event", "pact", "project"],
 	"operations": [

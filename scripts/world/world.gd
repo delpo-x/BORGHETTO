@@ -322,7 +322,7 @@ func _ready() -> void:
 		Config.get_string("ai.ollama_url", ""), Config.get_string("ai.careful_model", ""))
 	Log.info("World", "voce dei dialoghi: %s" % ("attiva" if why.is_empty() else why))
 	if why.is_empty() and voice_service != "ollama":
-		# D-098: malevolent lines are rewritten on this computer, never remotely
+		# D-100: malevolent lines are rewritten on this computer, never remotely
 		var why_local := _voice.setup_local(Config.get_string("ai.ollama_url", ""),
 			Config.get_string("ai.careful_model", ""), Config.get_float("ai.careful_timeout_seconds", 90.0))
 		Log.info("World", "voce locale per le battute sensibili: %s" % ("attiva" if why_local.is_empty() else why_local))

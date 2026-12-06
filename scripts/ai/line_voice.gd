@@ -24,7 +24,7 @@ const NUMBER_WORDS := ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", 
 	"undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti"]
 
 var provider: RefCounted = null
-## Local model for malevolent lines (D-098) when `provider` is a remote
+## Local model for malevolent lines (D-100) when `provider` is a remote
 ## service: such lines never leave the computer.
 var local_provider: RefCounted = null
 var system_prompt := ""
@@ -32,7 +32,7 @@ var system_prompt := ""
 
 ## Builds the voice from config values; returns "" when ready, else why not.
 ## "ollama" is the local model (D-070): `model` from ai.dialogue_model or,
-## when empty, ai.careful_model (D-098: no heretic model for villagers);
+## when empty, ai.careful_model (D-100: no heretic model for villagers);
 ## `ollama_url` from ai.ollama_url.
 func setup(service: String, model: String, timeout_s: float, services: Array, ollama_url := "", shadow_model := "") -> String:
 	provider = null
@@ -70,7 +70,7 @@ func setup(service: String, model: String, timeout_s: float, services: Array, ol
 	return "servizio non presente in ai.compat_services: %s" % service
 
 
-## D-098: the local model that rewrites malevolent lines while a remote
+## D-100: the local model that rewrites malevolent lines while a remote
 ## service rewrites the rest. Returns "" when ready, else why not.
 func setup_local(ollama_url: String, model: String, timeout_s: float) -> String:
 	local_provider = null

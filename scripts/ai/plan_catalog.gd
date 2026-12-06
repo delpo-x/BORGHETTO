@@ -68,7 +68,7 @@ func get_op(op_id: String) -> Dictionary:
 	return operations.get(op_id, {})
 
 
-## D-098: malevolent or illicit operation. An NPC action made of one of these
+## D-100: malevolent or illicit operation. An NPC action made of one of these
 ## is described by the local model only, never by a remote service.
 func is_sensitive(op_id: String) -> bool:
 	return bool(operations.get(op_id, {}).get("sensitive", false))

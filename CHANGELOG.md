@@ -12,7 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 - Relazioni segrete tra adulti, tradimenti scoperti e figli con il padre segreto (D-097).
 
-- Interprete delle intenzioni: il testo con intenti malevoli resta sul computer e lo interpreta il modello locale; il resto va ai servizi esterni. I modelli locali lavorano in due passi con uno schema stretto: da 2 a 55 piani corretti su 60 (D-098).
+- Interprete delle intenzioni: il testo con intenti malevoli resta sul computer e lo interpreta il modello locale; il resto va ai servizi esterni. I modelli locali lavorano in due passi con uno schema stretto: da 2 a 55 piani corretti su 60 (D-100).
+- Filtro degli intenti malevoli: 239 voci nuove di gergo, modi di dire e minacce indirette, parole ambigue che contano solo in coppia, varianti ortografiche come fr3g4re o ammaz zare (D-100).
 
 ### Corretto
 
