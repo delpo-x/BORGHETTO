@@ -42,6 +42,7 @@ const Trade := preload("res://scripts/economy/trade.gd")
 const Credit := preload("res://scripts/economy/credit.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
+const Migration := preload("res://scripts/simulation/migration.gd")
 const Substances := preload("res://scripts/social/substances.gd")
 const Purse := preload("res://scripts/economy/purse.gd")
 const PlayerWork := preload("res://scripts/economy/player_work.gd")
@@ -138,6 +139,8 @@ var _shop_open := ""  # villager on the phone with the player, "" if none
 var gossip: Dictionary = {}  # who knows what about crimes (D-049)
 var _calendar := Calendar.new()
 var _lifecycle := Lifecycle.new()
+var _migration := Migration.new()
+var hard_weeks: Dictionary = {}  # household -> hard weeks in a row (D-090)
 var _subst := Substances.new()
 var _purse := Purse.new()
 var _work := PlayerWork.new()
@@ -272,6 +275,9 @@ func _ready() -> void:
 		for e in _phone.errors:
 			Log.error("World", e)
 	_hud.choice_panel.chosen.connect(_on_choice)
+	if not _migration.load_default():
+		for e in _migration.errors:
+			Log.error("World", e)
 	if not _lifecycle.load_default():
 		for e in _lifecycle.errors:
 			Log.error("World", e)
@@ -755,6 +761,7 @@ func _generate_population() -> void:
 					npc_loans[hk] = l
 		bad_credit = saved.get("bad_credit", {}) if typeof(saved.get("bad_credit")) == TYPE_DICTIONARY else {}
 		owned_units = saved.get("owned_units", {}) if typeof(saved.get("owned_units")) == TYPE_DICTIONARY else {}
+		hard_weeks = saved.get("hard_weeks", {}) if typeof(saved.get("hard_weeks")) == TYPE_DICTIONARY else {}
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
@@ -812,7 +819,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan},
 		"households": population["households"]})
 	if not ok:
@@ -1364,6 +1371,129 @@ func _business_rents() -> void:
 		if mine:
 			_message_cell = player_cell()
 			_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
+
+
+## People leave and come (D-090).
+func _migration_week() -> void:
+	if _migration.data.is_empty() or economy.is_empty():
+		return
+	var seed := int(population.get("seed", 0))
+	var left := 0
+	for h: Dictionary in population["households"]:
+		var members: Array = (h.get("members", []) as Array).filter(func(m: String) -> bool:
+			return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]))
+		if members.is_empty():
+			hard_weeks.erase(h["id"])
+			continue
+		var ppl: Array = members.map(func(m: String) -> Dictionary: return people_by_id[m])
+		var guest := str(h.get("guest_of", "")) != ""
+		if _migration.hard_week(ppl, Purse.balance(economy, h["id"]), guest):
+			hard_weeks[h["id"]] = int(hard_weeks.get(h["id"], 0)) + 1
+		else:
+			hard_weeks.erase(h["id"])
+		if _migration.leaves(int(hard_weeks.get(h["id"], 0))) or _migration.actor_leaves(ppl, seed, h["id"], clock.day()):
+			_move_away(h, ppl)
+			left += 1
+	var came := 0
+	var live := _live_households()
+	for job: String in vacancies.keys():
+		for slot in int(vacancies[job]):
+			var free := Housing.free_units(_gen.pop_cat["homes"], _housed(live))
+			if free.is_empty():
+				break
+			var jd := _job_def(job)
+			if jd.is_empty() or not _payer_can(jd) or not _migration.arrives(_vmoney.wage(jd), home_rent, seed, job, clock.day(), slot):
+				continue
+			var hid := _arrive(job, free[0], seed)
+			live[hid] = true
+			came += 1
+			vacancies[job] = int(vacancies[job]) - 1
+	if left > 0 or came > 0:
+		Log.info("World", "migrazioni: %d famiglie partite, %d arrivate" % [left, came])
+
+
+## Can the job's payer afford one more wage for the hiring reserve (D-077)?
+func _payer_can(job: Dictionary) -> bool:
+	var payer := _vmoney.payer_for(job)
+	if payer in ["fuori", "parrocchia"]:
+		return true
+	var payroll := _vmoney.wage(job)
+	for p: Dictionary in living():
+		var jd := _job_def(str(p.get("job", "")))
+		if not jd.is_empty() and _vmoney.payer_for(jd) == payer:
+			payroll += _vmoney.wage(jd)
+	return Purse.balance(economy, payer) >= payroll * int(_hiring.data.get("reserve_weeks", 8))
+
+
+func _job_def(id: String) -> Dictionary:
+	for j: Dictionary in _gen.jobs_cat["jobs"]:
+		if j["id"] == id:
+			return j
+	return {}
+
+
+## A household leaves town with its money; its people stay in the save.
+func _move_away(h: Dictionary, ppl: Array) -> void:
+	for p: Dictionary in ppl:
+		p["deceased"] = true
+		p["moved_away"] = true
+		p["moved_day"] = clock.day()
+		p["job"] = ""
+		p["status"] = "away"
+	var money := Purse.balance(economy, h["id"])
+	if money > 0:
+		economy = _purse.pay(economy, h["id"], Business.OUTSIDE, money, "trasloco", clock.day(), 0)["state"]
+	npc_loans.erase(h["id"])
+	arrears.erase(h["id"])
+	hard_weeks.erase(h["id"])
+	h["moved_away"] = true
+	Log.info("World", "migrazioni: la famiglia %s lascia il paese" % h["id"])
+
+
+## A newcomer household for `job` in the free dwelling `unit` ("home#u").
+func _arrive(job: String, unit: String, seed: int) -> String:
+	var hid := "hh_%03d" % ((population["households"] as Array).size() + 1)
+	while _hh_exists(hid):
+		hid += "b"
+	var fam := _migration.family(seed, job, clock.day())
+	var h := {"id": hid, "kind": "family" if fam.size() > 1 else "single", "members": [], "home": unit.get_slice("#", 0), "unit": int(unit.get_slice("#", 1)), "renter": true, "arrived": clock.day()}
+	var surname := ""
+	var made: Array = []
+	for f: Dictionary in fam:
+		var p: Dictionary = _gen.newcomer(population["people"], int(f["age"]), str(f["gender"]), surname if f["role"] == "child" else "", str(f["job"]), seed, made.size())
+		if f["role"] == "head":
+			surname = p["surname"]
+		p["household"] = hid
+		p["home"] = h["home"]
+		p["unit"] = h["unit"]
+		if f["role"] == "head":
+			p["hired_day"] = clock.day()
+		made.append(p)
+	if made.size() > 1:
+		made[0]["partner"] = made[1]["id"]
+		made[1]["partner"] = made[0]["id"]
+		for i in range(2, made.size()):
+			made[i]["parents"] = [made[0]["id"], made[1]["id"]]
+			made[i]["surname"] = surname
+	for p: Dictionary in made:
+		(population["people"] as Array).append(p)
+		people_by_id[p["id"]] = p
+		(h["members"] as Array).append(p["id"])
+	(population["households"] as Array).append(h)
+	var bring := _vmoney.wage(_job_def(job)) * int(_migration.data["savings_weeks"])
+	economy = Purse.endow(economy, hid, 0, clock.day())
+	var r := _purse.pay(economy, Business.OUTSIDE, hid, bring, "risparmi portati da fuori", clock.day(), 0)
+	if r["ok"]:
+		economy = r["state"]
+	Log.info("World", "migrazioni: arriva la famiglia %s (%d persone) per il posto di %s" % [hid, made.size(), job])
+	return hid
+
+
+func _hh_exists(id: String) -> bool:
+	for h: Dictionary in population["households"]:
+		if h["id"] == id:
+			return true
+	return false
 
 
 ## Export and tourists bring money from outside (D-089).
@@ -2183,6 +2313,7 @@ func live_week() -> Dictionary:
 		_business_rents()
 		_housing_week()
 		_npc_credit_week()
+		_migration_week()
 		_loan_week()
 		if not _market.data.is_empty():
 			var adults := living().filter(func(x: Dictionary) -> bool: return int(x.get("age", 0)) >= 18).size()

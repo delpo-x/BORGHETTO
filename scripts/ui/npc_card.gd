@@ -216,7 +216,7 @@ func hide_card() -> void:
 static func _full(p: Dictionary) -> String:
 	if p.is_empty():
 		return "?"
-	return "%s %s%s" % [p["first_name"], p["surname"], " (defunt%s)" % ("a" if p.get("gender", "") == "F" else "o") if p.get("deceased", false) else ""]
+	return "%s %s%s" % [p["first_name"], p["surname"], (" (trasferit%s)" if p.get("moved_away", false) else " (defunt%s)") % ("a" if p.get("gender", "") == "F" else "o") if p.get("deceased", false) else ""]
 
 
 static func _text(base: int, color: Color) -> Label:

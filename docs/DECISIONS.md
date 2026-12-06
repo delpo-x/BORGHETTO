@@ -975,3 +975,30 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - corse del taxi per il giocatore;
   - turisti visibili in paese e che comprano dagli scaffali;
   - turisti legati alla reputazione del paese e agli eventi.
+
+## D-090 — Emigrazione e immigrazione
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** la popolazione cambiava solo con nascite e morti. I posti vacanti delle professioni chiuse restavano vuoti per sempre, e le famiglie senza lavoro restavano in paese a vivere di sussidi.
+- **Decisione (`migration.json`, `scripts/simulation/migration.gd`):**
+  - **Settimana difficile:** una famiglia ha una settimana difficile se nessuno lavora, nessuno è in pensione e le restano meno di 500 €. Conta anche una famiglia sfrattata ospite senza nessuno al lavoro.
+  - **Partenze:**
+    - dopo 6 settimane difficili di fila la famiglia lascia il paese e porta via i suoi soldi;
+    - la famiglia di un attore o di un'attrice parte con probabilità 8 su 1000 a settimana;
+    - chi parte resta nel salvataggio con `moved_away`: non vive più in paese e la scheda dice "trasferito/a".
+  - **Arrivi:** per ogni posto vacante che il datore può pagare con la riserva di D-077 arriva una famiglia nuova, con probabilità 15% × richiamo. Il richiamo è lo stipendio diviso per 3 affitti settimanali, tra 0 e 2: case care, meno arrivi.
+    - Serve un appartamento libero.
+    - La famiglia nuova va in affitto e porta 10 settimane di stipendio di risparmi da fuori.
+    - Nel 55% dei casi arriva una coppia, con 0-2 figli.
+    - Ogni persona nuova ha corpo, carattere, aspetto, genoma e abilità sociali come chi è nato in paese (`PopulationGenerator.newcomer`).
+- **Prova:**
+  - Test 353 su 353 (3 nuovi), autotest OK.
+  - Simulazione di 104 settimane:
+    - 4 famiglie partite (14 persone) e 1 arrivata;
+    - abitanti da 150 a 136;
+    - lavoratori 55, con 7 posti vacanti che i datori non possono pagare;
+    - l'affitto scende da 111 a 87 € a settimana man mano che le case si svuotano.
+  - Una prima versione portava famiglie nuove per posti che il datore non poteva pagare: venivano licenziate e ripartivano. Ora si controlla prima la cassa del datore.
+- **Cosa manca:**
+  - famiglie attirate dal paese anche senza un posto vacante;
+  - ritorni di chi è partito;
+  - contatti con chi è partito e con i turisti (nota del proprietario nella roadmap, Fase 5).

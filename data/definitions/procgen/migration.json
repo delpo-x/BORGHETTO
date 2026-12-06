@@ -1,0 +1,15 @@
+{
+	"schema_version": 1,
+	"_doc": "People who leave and people who come (D-090). Leaving: a household with nobody at work, nobody retired and less than poor_cents left, or a household living as a guest after an eviction with nobody at work, counts a hard week; after leave_weeks hard weeks in a row it leaves town, taking its money out ('fuori'). Actors and actresses work out of town: each week their household leaves with chance actor_leave_per_mille / 1000. People who left stay in the saves marked moved_away (and out of the living). Coming: each week, for each vacant job, a newcomer household arrives with chance arrive_pct % x pull, pull = market weekly wage of the job / (rent x wage_rent_ref), within 0..pull_max, if a free dwelling is left. The newcomer takes the job; with couple_pct % a partner comes too, with 0..max_children children. They rent, bring savings_weeks weekly wages of savings from outside, and get a full body, character and look like anybody born in town.",
+	"poor_cents": 50000,
+	"leave_weeks": 6,
+	"actor_leave_per_mille": 8,
+	"arrive_pct": 15,
+	"wage_rent_ref": 3.0,
+	"pull_max": 2.0,
+	"couple_pct": 55,
+	"max_children": 2,
+	"age_min": 24,
+	"age_max": 48,
+	"savings_weeks": 10
+}

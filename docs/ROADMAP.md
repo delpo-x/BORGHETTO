@@ -104,7 +104,7 @@ Proceduralità: generatore delle relazioni iniziali, strutturali e sociali (§17
 
 ## Fase 4 — Economia · 🟡
 
-**Già pronto (2026-12-06):** soldi in centesimi con registro e nessuna creazione di denaro (D-055); lavoro del giocatore e stipendi (D-056, D-058); conti di famiglie e attività con la settimana del paese (D-057); eredità (D-061); bottega dell'alimentari con scorte, consegna settimanale pagata ai grossisti, inventario del giocatore, mangiare e regalare (D-074); prezzi di mercato con la forbice di Marshall, nessun prezzo fisso (D-075); stipendi dal mercato del lavoro (D-076); posti vacanti, assunzioni e licenziamenti (D-077); nuove attività del giocatore (D-078); candidature ai posti vacanti (D-079); pensioni, assegni, tasse e bollette legati ai prezzi (D-080); PNG che aprono attività (D-081); affitti delle case e prestiti in banca (D-082); prestiti alle famiglie e sfratti (D-083); banca come conto del paese, compravendita di appartamenti e ritorno in affitto degli sfrattati (D-084). PNG che comprano dagli scaffali (D-085); utili, spesa dai risparmi e domanda legata alla spesa (D-086..D-088); export e turisti (D-089). Manca: altri negozi, produzione, PNG che comprano case, stipendi del personale della banca pagati dalla banca.
+**Già pronto (2026-12-06):** soldi in centesimi con registro e nessuna creazione di denaro (D-055); lavoro del giocatore e stipendi (D-056, D-058); conti di famiglie e attività con la settimana del paese (D-057); eredità (D-061); bottega dell'alimentari con scorte, consegna settimanale pagata ai grossisti, inventario del giocatore, mangiare e regalare (D-074); prezzi di mercato con la forbice di Marshall, nessun prezzo fisso (D-075); stipendi dal mercato del lavoro (D-076); posti vacanti, assunzioni e licenziamenti (D-077); nuove attività del giocatore (D-078); candidature ai posti vacanti (D-079); pensioni, assegni, tasse e bollette legati ai prezzi (D-080); PNG che aprono attività (D-081); affitti delle case e prestiti in banca (D-082); prestiti alle famiglie e sfratti (D-083); banca come conto del paese, compravendita di appartamenti e ritorno in affitto degli sfrattati (D-084). PNG che comprano dagli scaffali (D-085); utili, spesa dai risparmi e domanda legata alla spesa (D-086..D-088); export e turisti (D-089); emigrazione e immigrazione (D-090). Manca: altri negozi, produzione, PNG che comprano case, stipendi del personale della banca pagati dalla banca.
 
 Inventari; denaro; negozio; transazioni atomiche; produzione e consumo; event log economico.
 
@@ -113,6 +113,8 @@ Proceduralità: parametri economici iniziali generati entro intervalli bilanciat
 **Accettazione:** nessuna transazione può generare duplicazioni o saldi negativi non consentiti.
 
 ## Fase 5 — Autonomia sociale · ⬜
+
+**Da fare, nota del proprietario (2026-12-06):** i turisti diventeranno visibili in paese. Il giocatore potrà stringere rapporti anche con loro, restare in contatto dopo la partenza (telefono, ritorni negli anni successivi) e fare con loro le cose che fa con gli abitanti. Lo stesso vale per chi emigra (D-090): resta nel salvataggio e potrà essere ricontattato.
 
 Obiettivi individuali; Utility AI; conflitti; collaborazioni; pettegolezzi; eventi emergenti. Mattoni sociali (GDD §18.2): gruppi, idee, istituzioni e ruoli, patti, progetti, usati sia dal giocatore (da menu) sia dai PNG.
 

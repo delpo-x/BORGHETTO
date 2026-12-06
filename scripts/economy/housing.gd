@@ -20,6 +20,8 @@ func load_default() -> bool:
 
 ## Does household `h` rent? Fixed per world.
 func renter(h: Dictionary, seed: int) -> bool:
+	if h.has("renter"):
+		return bool(h["renter"])
 	var share := int(data["renter_share_elderly"] if h.get("kind", "") == "elderly" else data["renter_share"])
 	return absi(hash([seed, h["id"], "affitto"])) % 100 < share
 

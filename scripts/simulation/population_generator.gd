@@ -573,6 +573,70 @@ func newborn(people: Array, mother: Dictionary, father: Dictionary, world_seed: 
 	return p
 
 
+## D-090: someone who moves into town. Same pieces as a generated villager;
+## no parents in town. `people` is the whole town (for unique ids and names).
+## The caller adds the person and sets household, home and unit.
+func newcomer(people: Array, age: int, gender: String, surname: String, job_id: String, world_seed: int, extra: int = 0) -> Dictionary:
+	var pid := "npc_%03d" % (people.size() + 1 + extra)
+	var r := Genetics.make_rng(world_seed, "newcomer", pid)
+	if gender == "":
+		gender = "M" if r.randf() < 0.5 else "F"
+	if surname == "":
+		var a: Array = names_cat["surname_start"]
+		var b: Array = names_cat["surname_end"]
+		surname = str(a[r.randi_range(0, a.size() - 1)]) + str(b[r.randi_range(0, b.size() - 1)])
+	var adult := age >= int(pop_cat["adult_age"])
+	var p := {"id": pid, "age": age, "gender": gender, "surname": surname, "household": "", "home": "", "unit": -1,
+		"role": "member" if adult else "child", "parents": [], "partner": "", "job": job_id,
+		"status": "worker" if job_id != "" else ("unemployed" if adult else ("student" if age >= 6 else "child"))}
+	var used := {}
+	for o: Dictionary in people:
+		used[str(o.get("first_name", "")) + " " + str(o.get("surname", ""))] = true
+	var list: Array = names_cat["male"] if gender == "M" else names_cat["female"]
+	p["first_name"] = list[0]
+	for tries in 50:
+		var first: String = list[r.randi_range(0, list.size() - 1)]
+		if not used.has(first + " " + surname):
+			p["first_name"] = first
+			break
+	var t: Dictionary = {}
+	for tr: Dictionary in traits_cat["traits"]:
+		t[tr["id"]] = int(clampf(round(r.randfn(float(tr["mean"]), float(tr["sd"]))), float(tr["min"]), float(tr["max"])))
+	p["traits"] = t
+	p["appearance"] = appearance.generate(p, [], Genetics.make_rng(world_seed, "appearance", pid))
+	p["attraction"] = attraction.generate(Genetics.make_rng(world_seed, "attraction", pid))
+	var g := Genetics.random_genome(physical, Genetics.make_rng(world_seed, "founders", pid))
+	p["genome"] = g.hex_encode()
+	p["luck"] = Genetics.random_luck(physical, Genetics.make_rng(world_seed, "luck", pid))
+	var base := 0.74 if adult else float(physical.development["newborn"])
+	var focus: Dictionary = {}
+	if job_id != "":
+		var cls: Dictionary = jobs_cat["physical_classes"][_job(job_id)["physical_class"]]
+		base = float(cls["development"])
+		focus = cls["focus"]
+	var pot: Dictionary = {}
+	var dev: Dictionary = {}
+	for a in physical.ids:
+		pot[a] = snappedf(Genetics.potential(physical, g, a, p["luck"][a]), 0.1)
+		dev[a] = snappedf(clampf(base + float(focus.get(a, 0.0)) + r.randf_range(-0.04, 0.04), float(physical.development["min"]), float(physical.development["max"])), 0.001)
+	p["potential"] = pot
+	p["development"] = dev
+	refresh_body(p)
+	var bonus: Dictionary = _job(job_id).get("social_bonus", {}) if job_id != "" else {}
+	var soc: Dictionary = {}
+	var sbase := _interp(social_cat["age_base"], float(age))
+	var share := float(social_cat["personality_share_max"])
+	for ab: Dictionary in social_cat["abilities"]:
+		var push := 0.0
+		for tk: String in ab["personality"]:
+			push += (float(t[tk]) - 50.0) * float(ab["personality"][tk])
+		var v := sbase + float(bonus.get(ab["id"], 0)) + r.randfn(0.0, float(social_cat["noise_sd"]))
+		push = clampf(push, -absf(v) * share, absf(v) * share)
+		soc[ab["id"]] = int(clampf(round(v + push), 0.0, 100.0))
+	p["social"] = soc
+	return p
+
+
 ## Physical values for the current age (after a birthday, D-051).
 func refresh_body(p: Dictionary) -> void:
 	var cur: Dictionary = {}
