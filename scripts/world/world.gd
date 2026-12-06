@@ -44,6 +44,7 @@ const Funerals := preload("res://scripts/simulation/funerals.gd")
 const PlayerProfile := preload("res://scripts/simulation/player_profile.gd")
 const NpcMemory := preload("res://scripts/social/npc_memory.gd")
 const LineVoice := preload("res://scripts/ai/line_voice.gd")
+const OllamaProvider := preload("res://scripts/ai/ollama_provider.gd")
 const Hearing := preload("res://scripts/social/hearing.gd")
 const GameClock := preload("res://scripts/simulation/game_clock.gd")
 const WorldSave := preload("res://scripts/persistence/world_save.gd")
@@ -132,6 +133,7 @@ var player: Dictionary = {}
 var _memory := NpcMemory.new()
 ## AI voice for villagers' lines (GDD §8.3); off unless ai.dialogue_voice is set.
 var _voice := LineVoice.new()
+var _voice_task := -1
 var _voice_busy := false
 var _hearing := Hearing.new()
 ## What each villager remembers of the player (scripts/social/npc_memory.gd).
@@ -230,9 +232,22 @@ func _ready() -> void:
 	if not _hearing.load_default():
 		for e in _hearing.errors:
 			Log.error("World", e)
-	var why := _voice.setup(Config.get_string("ai.dialogue_voice", "none"), Config.get_string("ai.dialogue_model", ""),
-		Config.get_float("ai.dialogue_timeout_seconds", 8.0), Config.get_value("ai.compat_services", []))
+	var voice_service := Config.get_string("ai.dialogue_voice", "none")
+	var why := _voice.setup(voice_service, Config.get_string("ai.dialogue_model", ""),
+		Config.get_float("ai.shadow_timeout_seconds" if voice_service == "ollama" else "ai.dialogue_timeout_seconds", 8.0),
+		Config.get_value("ai.compat_services", []),
+		Config.get_string("ai.ollama_url", ""), Config.get_string("ai.shadow_model", ""))
 	Log.info("World", "voce dei dialoghi: %s" % ("attiva" if why.is_empty() else why))
+	if why.is_empty() and _voice.provider.has_method("warm_up"):
+		# local model (D-070): load it now, without a thread, so the first line is quick
+		var warm := HTTPRequest.new()
+		warm.timeout = 300.0
+		add_child(warm)
+		warm.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, _b: PackedByteArray) -> void:
+			Log.info("World", "modello locale %s" % ("pronto" if code == 200 else "non caricato (%d)" % code))
+			warm.queue_free())
+		warm.request(_voice.provider.base_url + "/api/generate", PackedStringArray(["Content-Type: application/json"]),
+			HTTPClient.METHOD_POST, JSON.stringify(_voice.provider.warm_body()))
 	data = WorldData.new()
 	if not data.load_all():
 		for e in data.errors:
@@ -1931,12 +1946,23 @@ func _say(npc_id: String, p: Dictionary, title: String, line: String, rel: Dicti
 		"social": p.get("social", {}), "warmth": rel.get("warmth", 0),
 		"familiarity": rel.get("familiarity", 0), "last": last}
 	_voice_busy = true
-	WorkerThreadPool.add_task(func() -> void:
+	_voice_task = WorkerThreadPool.add_task(func() -> void:
 		var r: Dictionary = _voice.rephrase(sheet, line)
 		_voice_done.call_deferred(npc_id, label, title, r))
 
 
+## Closing: stop the AI request still running and let its thread end first.
+func _exit_tree() -> void:
+	if _voice_task >= 0:
+		OllamaProvider.abort_all = true
+		WorkerThreadPool.wait_for_task_completion(_voice_task)
+		_voice_task = -1
+
+
 func _voice_done(npc_id: String, label: Label, title: String, r: Dictionary) -> void:
+	if _voice_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_voice_task)
+	_voice_task = -1
 	_voice_busy = false
 	_hud.dialogue_panel.set_line_text(label, title, r["text"])
 	if r["ai"]:

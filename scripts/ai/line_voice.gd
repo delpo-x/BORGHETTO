@@ -11,8 +11,12 @@ extends RefCounted
 ## environment variable, read by the provider at call time.
 
 const OpenAICompatProvider := preload("res://scripts/ai/openai_compat_provider.gd")
+const OllamaProvider := preload("res://scripts/ai/ollama_provider.gd")
+const ContentGuard := preload("res://scripts/ai/content_guard.gd")
 const PROMPT_PATH := "res://data/definitions/ai/dialogue_voice_prompt.txt"
 const MAX_CHARS := 280
+## Local models answer in plain text (see OllamaProvider.call_text).
+const PLAIN_TEXT := "\nRispondi solo con la battuta riscritta, su una riga, senza virgolette."
 const TEMPERATURE := 0.8
 ## Numbers the model may write as words: "3" is kept by "tre".
 const NUMBER_WORDS := ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci",
@@ -23,10 +27,25 @@ var system_prompt := ""
 
 
 ## Builds the voice from config values; returns "" when ready, else why not.
-func setup(service: String, model: String, timeout_s: float, services: Array) -> String:
+## "ollama" is the local model (D-070): `model` from ai.dialogue_model or,
+## when empty, ai.shadow_model; `ollama_url` from ai.ollama_url.
+func setup(service: String, model: String, timeout_s: float, services: Array, ollama_url := "", shadow_model := "") -> String:
 	provider = null
 	if service.is_empty() or service == "none":
 		return "voce dei dialoghi spenta"
+	if service == "ollama":
+		# a local model on a small graphics card needs ~5 s once warm
+		var o := OllamaProvider.new(ollama_url, model if not model.is_empty() else shadow_model, maxf(timeout_s, 20.0))
+		o.temperature = TEMPERATURE
+		o.num_ctx = 4096
+		var why_local := o.availability()
+		if not why_local.is_empty():
+			return why_local
+		system_prompt = FileAccess.get_file_as_string(PROMPT_PATH)
+		if system_prompt.is_empty():
+			return "prompt della voce mancante"
+		provider = o
+		return ""
 	for cfg: Dictionary in services:
 		if str(cfg.get("name", "")) == service:
 			var c := cfg.duplicate()
@@ -100,6 +119,9 @@ static func validate(template: String, rewrite: String) -> String:
 		return "più righe"
 	if r.length() > maxi(MAX_CHARS, template.length() * 2):
 		return "troppo lunga"
+	var limit := ContentGuard.check(r)
+	if not limit.is_empty():
+		return "limite: " + limit
 	for a in anchors(template):
 		var word: String = NUMBER_WORDS[int(a)] if a.is_valid_int() and int(a) < NUMBER_WORDS.size() else ""
 		if not r.to_lower().contains(a.to_lower()) and (word.is_empty() or not r.to_lower().contains(word)):
@@ -112,7 +134,11 @@ static func validate(template: String, rewrite: String) -> String:
 func rephrase(sheet: Dictionary, line: String) -> Dictionary:
 	if provider == null:
 		return {"text": line, "ai": false, "why": "voce non pronta"}
-	var res: Dictionary = provider.call_json(system_prompt, user_prompt(sheet, line), schema())
+	var res: Dictionary
+	if provider.has_method("call_text"):
+		res = provider.call_text(system_prompt + PLAIN_TEXT, user_prompt(sheet, line))
+	else:
+		res = provider.call_json(system_prompt, user_prompt(sheet, line), schema())
 	if not res.get("ok", false):
 		return {"text": line, "ai": false, "why": "%s: %s" % [res.get("error_kind", ""), str(res.get("error", "")).left(120)]}
 	var text := str((res["value"] as Dictionary).get("line", "")).strip_edges().trim_prefix("\"").trim_suffix("\"")

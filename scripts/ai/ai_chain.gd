@@ -12,6 +12,7 @@ const Interpreter := preload("res://scripts/ai/interpreter.gd")
 const RecipeBook := preload("res://scripts/ai/recipe_book.gd")
 const UsageMeter := preload("res://scripts/ai/usage_meter.gd")
 const WorldSnapshot := preload("res://scripts/ai/world_snapshot.gd")
+const ContentGuard := preload("res://scripts/ai/content_guard.gd")
 
 var interpreter: Interpreter
 var gemini: RefCounted = null
@@ -19,6 +20,9 @@ var gemini: RefCounted = null
 var extra: Array = []
 var claude: RefCounted = null
 var local: RefCounted = null
+## Local model without refusals (D-070): the only route for shadow intents,
+## and the next try after the remote services when none gave a valid plan.
+var shadow: RefCounted = null
 ## Max requests one provider serves at the same time.
 var per_provider_concurrency := 1
 var _busy: Dictionary = {}
@@ -37,8 +41,24 @@ func _init(p_interpreter: Interpreter) -> void:
 
 ## Result: the winning provider result (with plan and validation) plus
 ## "route" (provider name | "recipes" | "menu"), "attempts" and "learned".
-func interpret(world: WorldSnapshot, text: String, channel: String = "intenzione", priority: int = 1) -> Dictionary:
+## shadow_only: the player's "act in the shadows" (D-070), the local model
+## only, nothing leaves the computer. Text or plans over the two hard limits
+## (ContentGuard) are refused, whatever route wrote them.
+func interpret(world: WorldSnapshot, text: String, channel: String = "intenzione", priority: int = 1, shadow_only := false) -> Dictionary:
 	var attempts: Array = []
+	var limit := ContentGuard.check(text)
+	if not limit.is_empty():
+		return _blocked(limit, attempts)
+	if shadow_only:
+		if shadow == null:
+			return _blocked("nessun modello locale", attempts)
+		var s := interpreter.interpret(shadow, world, text, channel)
+		s["route"] = "shadow"
+		attempts.append(_attempt(s))
+		if s["ok"] and s["validation"]["ok"]:
+			var bad := ContentGuard.check(JSON.stringify(s["plan"]))
+			return _finish(s, attempts, false) if bad.is_empty() else _blocked(bad, attempts)
+		return _menu(attempts)
 	for slot in remotes():
 		var pname: String = slot[0]
 		var provider: RefCounted = slot[1]
@@ -51,17 +71,41 @@ func interpret(world: WorldSnapshot, text: String, channel: String = "intenzione
 		_release(pname, now, c)
 		attempts.append(_attempt(c))
 		if c["ok"] and c["validation"]["ok"]:
+			var over := ContentGuard.check(JSON.stringify(c["plan"]))
+			if not over.is_empty():
+				return _blocked(over, attempts)
 			var learned := false
 			if learn and c["validation"]["kind"] == "plan":
 				_lock.lock()
 				learned = book.add(RecipeBook.from_plan(c["plan"], text, world))
 				_lock.unlock()
 			return _finish(c, attempts, learned)
+	# remote services refused or failed: the local model has no refusals
+	if shadow != null:
+		var s := interpreter.interpret(shadow, world, text, channel)
+		s["route"] = "shadow"
+		attempts.append(_attempt(s))
+		if s["ok"] and s["validation"]["ok"]:
+			var bad := ContentGuard.check(JSON.stringify(s["plan"]))
+			return _finish(s, attempts, false) if bad.is_empty() else _blocked(bad, attempts)
 	if local != null and not book.recipes.is_empty():
 		var r := interpreter.match_recipe(local, book, world, text, min_confidence)
 		attempts.append(_attempt(r))
 		if r["ok"] and r["validation"]["ok"]:
 			return _finish(r, attempts, false)
+	return _menu(attempts)
+
+
+static func _blocked(why: String, attempts: Array) -> Dictionary:
+	return {
+		"ok": false, "route": "blocked", "plan": null,
+		"validation": {"ok": false, "kind": "", "errors": PackedStringArray([why])},
+		"error": "Azione non ammessa nel gioco (%s)." % why,
+		"error_kind": "limit", "attempts": attempts, "learned": false, "latency_ms": _total_latency(attempts),
+	}
+
+
+static func _menu(attempts: Array) -> Dictionary:
 	return {
 		"ok": false, "route": "menu", "plan": null,
 		"validation": {"ok": false, "kind": "", "errors": PackedStringArray()},

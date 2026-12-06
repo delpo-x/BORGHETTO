@@ -12,6 +12,49 @@ var model := "qwen2.5:7b"
 var timeout_s := 120.0
 ## Ollama defaults to a 4096-token context, too small for catalog + world.
 var num_ctx := 16384
+## 0 for plans; the dialogue voice asks for some variety.
+var temperature := 0.0
+## Models that reason aloud (Gemma 4, Qwen3) answer directly with think off.
+var think := false
+## How long Ollama keeps the model in memory after a call: loading it cold
+## takes more than a minute on a small graphics card.
+var keep_alive := "30m"
+
+
+## Body of an empty /api/generate request: it only loads the model in memory.
+## Same context size as the calls, or Ollama loads the model again.
+func warm_body() -> Dictionary:
+	return {"model": model, "prompt": "", "keep_alive": keep_alive, "stream": false, "options": {"num_ctx": num_ctx}}
+
+
+## Plain text answer, for short lines (D-070): a JSON schema makes some local
+## models pad the answer with hundreds of blank tokens. Returns an AIResult
+## whose value is {"line": text}.
+func call_text(system_prompt: String, user_prompt: String, max_tokens := 120) -> Dictionary:
+	var body := {
+		"model": model,
+		"messages": [
+			{"role": "system", "content": system_prompt},
+			{"role": "user", "content": user_prompt},
+		],
+		"stream": false,
+		"think": think,
+		"keep_alive": keep_alive,
+		"options": {"temperature": temperature, "num_ctx": num_ctx, "num_predict": max_tokens},
+	}
+	var r := http_request(base_url + "/api/chat", HTTPClient.METHOD_POST, JSON.stringify(body), timeout_s)
+	if not r["ok"]:
+		return AIResult.fail(NAME, r["error"], "timeout" if r.get("timed_out", false) else "unavailable", r["elapsed_ms"])
+	var data: Variant = JSON.parse_string(r["body"])
+	if typeof(data) != TYPE_DICTIONARY or data.has("error"):
+		return AIResult.fail(NAME, "risposta non valida", "parse", r["elapsed_ms"])
+	var text := str(data.get("message", {}).get("content", "")).strip_edges()
+	return AIResult.ok(NAME, {"line": text}, r["elapsed_ms"], {"output_tokens": data.get("eval_count", 0), "model": model})
+
+
+## Same, blocking (tools and worker threads).
+func warm_up() -> bool:
+	return http_request(base_url + "/api/generate", HTTPClient.METHOD_POST, JSON.stringify(warm_body()), 300.0)["ok"]
 
 
 func _init(url: String = "", model_name: String = "", timeout: float = 120.0) -> void:
@@ -43,7 +86,9 @@ func call_json(system_prompt: String, user_prompt: String, schema: Dictionary) -
 		],
 		"format": schema,
 		"stream": false,
-		"options": {"temperature": 0, "num_ctx": num_ctx},
+		"think": think,
+		"keep_alive": keep_alive,
+		"options": {"temperature": temperature, "num_ctx": num_ctx},
 	}
 	var r := http_request(base_url + "/api/chat", HTTPClient.METHOD_POST, JSON.stringify(body), timeout_s)
 	if not r["ok"]:
@@ -63,6 +108,11 @@ func call_json(system_prompt: String, user_prompt: String, schema: Dictionary) -
 	if typeof(value) != TYPE_DICTIONARY:
 		return AIResult.fail(NAME, "contenuto non JSON: %s" % content.left(200), "parse", r["elapsed_ms"], meta)
 	return AIResult.ok(NAME, value, r["elapsed_ms"], meta)
+
+
+## Set when the game closes: requests still running stop at once, so their
+## worker threads end before the engine does.
+static var abort_all := false
 
 
 ## Minimal blocking HTTP(S). Also used by the Gemini provider (https).
@@ -87,7 +137,7 @@ static func http_request(url: String, method: int, body: String, timeout_s: floa
 		return _http(false, 0, "", "connessione non avviata", false, t0)
 	while c.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING]:
 		c.poll()
-		if Time.get_ticks_msec() > deadline:
+		if abort_all or Time.get_ticks_msec() > deadline:
 			return _http(false, 0, "", "tempo scaduto in connessione", true, t0)
 		OS.delay_msec(5)
 	if c.get_status() != HTTPClient.STATUS_CONNECTED:
@@ -98,7 +148,7 @@ static func http_request(url: String, method: int, body: String, timeout_s: floa
 		return _http(false, 0, "", "richiesta non inviata", false, t0)
 	while c.get_status() == HTTPClient.STATUS_REQUESTING:
 		c.poll()
-		if Time.get_ticks_msec() > deadline:
+		if abort_all or Time.get_ticks_msec() > deadline:
 			return _http(false, 0, "", "tempo scaduto in attesa della risposta", true, t0)
 		OS.delay_msec(5)
 	if not c.has_response():
@@ -108,7 +158,7 @@ static func http_request(url: String, method: int, body: String, timeout_s: floa
 		c.poll()
 		var chunk := c.read_response_body_chunk()
 		if chunk.is_empty():
-			if Time.get_ticks_msec() > deadline:
+			if abort_all or Time.get_ticks_msec() > deadline:
 				return _http(false, c.get_response_code(), "", "tempo scaduto leggendo la risposta", true, t0)
 			OS.delay_msec(5)
 		else:

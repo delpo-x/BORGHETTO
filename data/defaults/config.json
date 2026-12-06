@@ -41,6 +41,8 @@
 		"ollama_model": "qwen2.5:7b",
 		"recipe_min_confidence": 0.75,
 		"low_priority_calls_per_window": 10,
+		"shadow_model": "hf.co/llmfan46/gemma-4-E4B-it-ultra-uncensored-heretic-GGUF:Q4_K_M",
+		"shadow_timeout_seconds": 90,
 		"dialogue_voice": "none",
 		"dialogue_model": "",
 		"dialogue_timeout_seconds": 8,
