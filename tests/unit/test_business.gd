@@ -52,3 +52,33 @@ func test_missed_rent_closes() -> void:
 	out = b.rent_result(r, {"loc_portici_sud": true})
 	assert_eq(int(out["records"][0]["missed"]), 0)
 	assert_eq(Business.from_saved(JSON.parse_string(JSON.stringify(r))), r)
+
+
+func test_founders_pick_the_least_served_type() -> void:
+	var base: Dictionary = b.data["existing"]
+	var first: String = b.pick_type([], base)
+	var r: Array = b.open([], "loc_portici_nord", first, 1, "p1")
+	r = b.open(r, "loc_portici_sud", first, 1, "p2")
+	r = b.open(r, "loc_via_roma_1", first, 1, "p3")
+	assert_ne(b.pick_type(r, base), first, "con tante aperture uguali si sceglie altro")
+	assert_eq(r[0]["owner"], "p1")
+
+
+func test_founders_need_ambition_and_savings() -> void:
+	var rich := func(_p: Dictionary) -> int: return 100000000
+	var poor := func(_p: Dictionary) -> int: return 1000
+	var bold := {"id": "a", "age": 40, "status": "worker", "traits": {"ambition": 95, "prudence": 30}}
+	var shy := {"id": "b", "age": 40, "status": "worker", "traits": {"ambition": 20, "prudence": 30}}
+	var old := {"id": "c", "age": 70, "status": "retired", "traits": {"ambition": 99, "prudence": 10}}
+	b.data["founders"]["town_chance"] = 100
+	var picked := 0
+	for day in range(1, 60):
+		var f: Dictionary = b.pick_founder([bold, shy, old], rich, 500000, 1, day)
+		if not f.is_empty():
+			assert_eq(f["id"], "a")
+			picked += 1
+		assert_true(b.pick_founder([bold], poor, 500000, 1, day).is_empty(), "senza risparmi no")
+	assert_true(picked > 0 and picked < 59, "non ogni settimana")
+	var owned: Array = b.open([], "loc_portici_nord", "cafe", 1, "a")
+	for day in range(1, 60):
+		assert_true(b.pick_founder([bold], rich, 500000, 1, day, owned).is_empty(), "un'attività a testa")

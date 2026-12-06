@@ -1148,6 +1148,8 @@ func open_business_menu() -> void:
 	var options: Array = []
 	var lines := PackedStringArray()
 	for r: Dictionary in businesses:
+		if r["owner"] != "player":
+			continue
 		var t := _biz.type_of(r["type"])
 		options.append({"id": "m:" + r["id"], "label": "Gestisci: %s (%s)" % [t.get("label", r["type"]), _biz.premises_of(r["id"]).get("label", "")]})
 		lines.append("%s: in cassa %s" % [t.get("label", ""), Purse.money(Purse.balance(economy, r["id"]))])
@@ -1202,14 +1204,50 @@ func _open_business(type_id: String, premises: String) -> void:
 	if not economy.is_empty() and Purse.balance(economy, Purse.PLAYER) < equip + rent + cap:
 		_hud.show_message("Attività", "Servono %s, hai %s." % [Purse.money(equip + rent + cap), Purse.money(Purse.balance(economy, Purse.PLAYER))])
 		return
-	if not economy.is_empty():
-		economy = _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, equip + rent, "apertura " + type_id, clock.day(), clock.minute_of_day())["state"]
-		economy = _purse.pay(economy, Purse.PLAYER, premises, cap, "capitale " + type_id, clock.day(), clock.minute_of_day())["state"]
-	businesses = _biz.open(businesses, premises, type_id, clock.day())
-	_apply_businesses()
+	_start_business(type_id, premises, Purse.PLAYER, "player")
 	_player_deed("apre_attivita")
 	Log.info("World", "attività aperta: %s in %s" % [type_id, premises])
 	_hud.show_message("Attività", "Hai aperto: %s, %s. I dipendenti arrivano con le assunzioni della settimana, se la cassa basta." % [t["label"], _biz.premises_of(premises)["label"]])
+
+
+## Money from `from_acc`: equipment and first rent to outside, capital to
+## the business's account; then the business joins the town.
+func _start_business(type_id: String, premises: String, from_acc: String, owner: String) -> void:
+	var t := _biz.type_of(type_id)
+	var equip := _biz.equipment(t, businesses, clock.day())
+	var rent := _biz.rent(businesses)
+	var cap := _biz.capital(t, _type_wage(t))
+	if not economy.is_empty():
+		economy = _purse.pay(economy, from_acc, Business.OUTSIDE, equip + rent, "apertura " + type_id, clock.day(), clock.minute_of_day())["state"]
+		economy = _purse.pay(economy, from_acc, premises, cap, "capitale " + type_id, clock.day(), clock.minute_of_day())["state"]
+	businesses = _biz.open(businesses, premises, type_id, clock.day(), owner)
+	_apply_businesses()
+
+
+func _opening_cost(t: Dictionary) -> int:
+	return _biz.equipment(t, businesses, clock.day()) + _biz.rent(businesses) + _biz.capital(t, _type_wage(t))
+
+
+## A villager may open a business in a free unit (D-081).
+func _npc_founders() -> void:
+	if _biz.data.is_empty() or not _biz.data.has("founders") or economy.is_empty():
+		return
+	for k in int(_biz.data["founders"]["per_week"]):
+		var free := _biz.free_premises(businesses)
+		if free.size() <= int(_biz.data["founders"].get("keep_free", 0)):
+			return
+		var type_id := _biz.pick_type(businesses, _biz.data.get("existing", {}))
+		var cost := _opening_cost(_biz.type_of(type_id))
+		var f := _biz.pick_founder(living(), func(p: Dictionary) -> int: return Purse.balance(economy, str(p.get("household", ""))),
+			cost, int(population.get("seed", 0)) + k, clock.day(), businesses)
+		if f.is_empty():
+			return
+		var premises: String = free[absi(hash([f["id"], clock.day()])) % free.size()]["id"]
+		_start_business(type_id, premises, str(f["household"]), f["id"])
+		f["job"] = "%s_staff" % premises
+		f["status"] = "worker"
+		f["hired_day"] = clock.day()
+		Log.info("World", "%s apre %s in %s" % [f["id"], type_id, premises])
 
 
 func _manage_business(id: String, action: String) -> void:
@@ -1242,8 +1280,12 @@ func _close_business(id: String) -> void:
 			p["job"] = ""
 			p["status"] = "unemployed"
 	var left := Purse.balance(economy, id)
+	var r := _business(id)
+	var to := Purse.PLAYER
+	if not r.is_empty() and r["owner"] != "player":
+		to = str(people_by_id.get(r["owner"], {}).get("household", Business.OUTSIDE))
 	if left > 0:
-		economy = _purse.pay(economy, id, Purse.PLAYER, left, "chiusura", clock.day(), clock.minute_of_day())["state"]
+		economy = _purse.pay(economy, id, to, left, "chiusura", clock.day(), clock.minute_of_day())["state"]
 	businesses = Business.close(businesses, id)
 	_apply_businesses()
 	Log.info("World", "attività chiusa: %s" % id)
@@ -1261,10 +1303,26 @@ func _business_rents() -> void:
 		economy = res["state"]
 	var out := _biz.rent_result(businesses, paid)
 	businesses = out["records"]
-	for id: String in out["closing"]:
+	var closing: Array = out["closing"]
+	for r: Dictionary in businesses:
+		if r["owner"] == "player" or r["id"] in closing:
+			continue
+		var owner: Dictionary = people_by_id.get(r["owner"], {})
+		if owner.is_empty() or not Lifecycle.is_alive(owner):
+			closing.append(r["id"])  # the owner died: the family closes it
+			continue
+		# the owner takes part of the profit home (D-081)
+		var t := _biz.type_of(r["type"])
+		var extra := Purse.balance(economy, r["id"]) - _type_wage(t) * int(t["slots"]) - rent
+		var draw := int(float(extra) * float(_biz.data["founders"]["draw_share"]))
+		if draw > 0:
+			economy = _purse.pay(economy, r["id"], str(owner["household"]), draw, "utile", clock.day(), 0)["state"]
+	for id: String in closing:
+		var mine: bool = _business(id).get("owner", "") == "player"
 		_close_business(id)
-		_message_cell = player_cell()
-		_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
+		if mine:
+			_message_cell = player_cell()
+			_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
 
 
 ## Employers fill vacancies with the unemployed and let people go when they
@@ -1765,6 +1823,7 @@ func live_week() -> Dictionary:
 	if not economy.is_empty() and not _vmoney.data.is_empty():
 		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
 		_labour_week()
+		_npc_founders()
 		_hiring_week()
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
 			_market.food_index(market) if not _market.data.is_empty() else 1.0,

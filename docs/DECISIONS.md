@@ -840,3 +840,14 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Stipendi:** il carovita che spinge gli stipendi (D-076) ora usa questo indice al posto della sola spesa.
 - **Prova:** test 334 su 334 (2 nuovi: la pensione rivalutata copre di più, l'energia cara pesa sulle famiglie, nessun soldo creato), autotest 54 su 54.
 - **Cosa manca:** affitti delle case; il Comune che sceglie la tassa in base ai suoi conti; ritardo della rivalutazione (oggi è immediata).
+
+## D-081 — I PNG aprono attività
+- **Data:** 2026-12-06 · **Stato:** in vigore.
+- **Decisione** (`Business.pick_founder`, `pick_type`; blocchi `founders` ed `existing` in `business.json`):
+  - **Quando:** ogni settimana, prima delle assunzioni, con un'estrazione del paese del 12%, se restano liberi più di un locale (uno resta sempre per il giocatore).
+  - **Chi:** un adulto tra 25 e 60 anni, non pensionato né studente, con ambizione almeno 60 e prudenza al massimo 80, che non ha già un'attività, la cui famiglia può pagare tutta l'apertura (prezzi di mercato di D-078) senza spendere più dell'80% dei risparmi. Tra chi passa l'estrazione personale (25%) vince il più ambizioso.
+  - **Cosa:** il tipo meno servito per la sua domanda: meno attività per peso, contando quelle già in paese (bar, negozi di Via Roma, falegnameria e officina, uffici). È la regola d'ingresso del mercato: si entra dove l'offerta è più scarsa.
+  - **Poi:** il titolare lascia il lavoro di prima (che diventa un posto vacante) e lavora nella sua attività. Ogni settimana porta a casa metà dell'utile oltre paghe e affitto. Se muore o l'affitto non è pagato per 2 settimane, l'attività chiude e la cassa va alla famiglia.
+  - Il giocatore vede e gestisce solo le sue attività.
+- **Prova:** test 336 su 336 (2 nuovi); un anno con il seed 42: tre aperture (settimane 11, 29, 40: due caffetterie e un negozio). Autotest 54 su 54.
+- **Cosa manca:** titolare mostrato come "titolare" nella scheda; chiusure per perdite prima dell'affitto mancato; il giocatore che compra o rileva un'attività di un PNG.

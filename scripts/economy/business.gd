@@ -81,10 +81,10 @@ static func job_of(record: Dictionary, type: Dictionary) -> Dictionary:
 
 
 ## New record for the player opening `type` at `premises`.
-func open(records: Array, premises: String, type: String, day: int) -> Array:
+func open(records: Array, premises: String, type: String, day: int, owner: String = "player") -> Array:
 	var p := premises_of(premises)
 	var out := records.duplicate(true)
-	out.append({"id": premises, "type": type, "building": p["building"], "opened": day, "missed": 0, "owner": "player"})
+	out.append({"id": premises, "type": type, "building": p["building"], "opened": day, "missed": 0, "owner": owner})
 	return out
 
 
@@ -104,6 +104,52 @@ func rent_result(records: Array, paid: Dictionary) -> Dictionary:
 			closing.append(c["id"])
 		out.append(c)
 	return {"records": out, "closing": closing}
+
+
+## Type with the least supply for its demand: fewest businesses per weight
+## (existing shops in town count as `base`: {type: n}).
+func pick_type(records: Array, base: Dictionary = {}) -> String:
+	var best := ""
+	var best_v := INF
+	for t: Dictionary in data["types"]:
+		var n := float(base.get(t["id"], 0))
+		for r: Dictionary in records:
+			if r["type"] == t["id"]:
+				n += 1.0
+		var v := (n + 1.0) / float(t["weight"])
+		if v < best_v:
+			best_v = v
+			best = t["id"]
+	return best
+
+
+## A villager who opens a business this week, or {}. savings: Callable(p) ->
+## household cents; cost: cents the whole opening needs.
+func pick_founder(people: Array, savings: Callable, cost: int, seed: int, day: int, records: Array = []) -> Dictionary:
+	var f: Dictionary = data["founders"]
+	if absi(hash([seed, day, "nuove_imprese"])) % 100 + 1 > int(f.get("town_chance", 100)):
+		return {}
+	var owners := {}
+	for r: Dictionary in records:
+		owners[r["owner"]] = true
+	var best: Dictionary = {}
+	var best_amb := -1
+	for p: Dictionary in people:
+		if p.get("deceased", false) or owners.has(p["id"]) or str(p.get("status", "")) in ["retired", "student", "child"]:
+			continue
+		var age := int(p.get("age", 0))
+		var t: Dictionary = p.get("traits", {})
+		if age < int(f["min_age"]) or age > int(f["max_age"]) or int(t.get("ambition", 50)) < int(f["min_ambition"]) 				or int(t.get("prudence", 50)) > int(f["max_prudence"]):
+			continue
+		if float(cost) > float(savings.call(p)) * float(f["max_share"]):
+			continue
+		if absi(hash([seed, p["id"], day, "impresa"])) % 100 + 1 > int(f["chance"]):
+			continue
+		var amb := int(t.get("ambition", 50))
+		if amb > best_amb or (amb == best_amb and str(p["id"]) < str(best.get("id", "~"))):
+			best = p
+			best_amb = amb
+	return best
 
 
 static func from_saved(d: Variant) -> Array:

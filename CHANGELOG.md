@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- I PNG ambiziosi con risparmi aprono attività dove il paese ne ha meno; il titolare ci lavora e porta a casa parte dell'utile (D-081).
+
 - Energia a prezzo di mercato e indice dei prezzi: bollette, pensioni, assegni e tassa locale seguono il carovita (D-080).
 
 - In bacheca compaiono i posti liberi del paese: il giocatore può prenderli, con la paga del mercato (D-079).
