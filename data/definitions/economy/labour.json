@@ -1,0 +1,12 @@
+{
+	"schema_version": 1,
+	"_doc": "Wages by Marshall's scissors (D-076): the labour market works like the goods market (D-075). Segments: every physical class of jobs.json, plus each profession listed in villager_money wage_by_job (only who has that profession can do it). The wage_by_class / wage_by_job figures in villager_money.json are now anchors, not wages. Each game week, at waking: demand D = job slots of the segment (+ the player's offers of that class); supply S = living workers in it, plus, for open classes, the unemployed adults (status 'unemployed', age < retire_age) shared by slots, plus the player when they work in it; workers ask more when living costs more, so S is divided by food_index^cost_of_living. W* = A x (D/S)^(1/(ed+es)); the wage moves `adjust` of the way, within floor..ceiling x A, times a small shock per world, segment and week. The player's offers (player_jobs.json) pay their weekly_net times the class wage / class anchor.",
+	"adjust": 0.5,
+	"floor": 0.6,
+	"ceiling": 2.5,
+	"ed": 0.6,
+	"es": 0.4,
+	"cost_of_living": 0.6,
+	"shock": 0.03,
+	"retire_age": 67
+}

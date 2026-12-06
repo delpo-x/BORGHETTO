@@ -38,7 +38,15 @@ func payer_of(workplace: String) -> String:
 	return str(data["payers"].get(workplace, workplace))
 
 
+## Market wages (D-076, Labour state {segment: cents}); empty = anchors.
+var wages: Dictionary = {}
+
+
 func wage(job: Dictionary) -> int:
+	if not wages.is_empty():
+		var seg := str(job["id"]) if data["wage_by_job"].has(job["id"]) else str(job.get("physical_class", ""))
+		if wages.has(seg):
+			return int(round(float(wages[seg])))
 	if data["wage_by_job"].has(job["id"]):
 		return int(data["wage_by_job"][job["id"]])
 	return int(data["wage_by_class"].get(job.get("physical_class", ""), 0))

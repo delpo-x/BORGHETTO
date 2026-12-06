@@ -12,6 +12,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Stipendi del paese e del giocatore dal mercato del lavoro: salgono se mancano lavoratori o la vita rincara, scendono con la disoccupazione (D-076).
+
 - Prezzi di mercato da domanda e offerta (forbice di Marshall) per alimentari, bar e droghe; la spesa delle famiglie segue i prezzi (D-075).
 
 - Alimentari: si compra alla cassa, le scorte finiscono e tornano con la consegna settimanale; le cose comprate stanno in tasca, si mangiano o si regalano ai PNG (D-074).

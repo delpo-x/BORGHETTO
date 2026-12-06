@@ -34,6 +34,7 @@ const Gossip := preload("res://scripts/social/gossip.gd")
 const Phone := preload("res://scripts/social/phone.gd")
 const Shop := preload("res://scripts/economy/shop.gd")
 const Market := preload("res://scripts/economy/market.gd")
+const Labour := preload("res://scripts/economy/labour.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -103,6 +104,8 @@ var _phone := Phone.new()
 var _shop := Shop.new()
 var _market := Market.new()
 var market: Dictionary = {}  # prices by supply and demand (D-075)
+var _labour := Labour.new()
+var wages: Dictionary = {}  # weekly wages by segment, from the labour market (D-076)
 var shop_stock: Dictionary = {}  # {shop: {item: qty}} (D-074)
 var goods: Dictionary = {}  # the player's goods {item: qty} (D-074)
 var _gifted: Dictionary = {}  # "npc|day" -> true: one gift per villager and day
@@ -218,6 +221,9 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _labour.load_default():
+		for e in _labour.errors:
+			Log.error("World", e)
 	if not _market.load_default():
 		for e in _market.errors:
 			Log.error("World", e)
@@ -694,6 +700,7 @@ func _generate_population() -> void:
 		phone_log = Phone.from_saved(saved.get("phone_log", []))
 		shop_stock = Shop.from_saved(saved.get("shop_stock", {}))
 		market = Market.from_saved(saved.get("market", {}))
+		wages = Labour.from_saved(saved.get("wages", {}))
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
@@ -713,6 +720,7 @@ func _generate_population() -> void:
 	if economy.is_empty() and not _purse.data.is_empty():
 		economy = _purse.start(clock.day())
 	_quote()
+	_vmoney.wages = wages
 	if not economy.is_empty() and not _work.data.is_empty():
 		for o: Dictionary in _work.data["offers"]:
 			economy = Purse.endow(economy, o["workplace"], int(_work.data["employer_capital"]), clock.day())
@@ -743,7 +751,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "gifted": _gifted, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "gifted": _gifted, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods},
 		"households": population["households"]})
 	if not ok:
@@ -1028,6 +1036,36 @@ func _number_asked(npc_id: String, p: Dictionary) -> void:
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _phone.text(key, seed + clock.day(), npc_id), false)
 
 
+## The labour market's weekly step (D-076): wages move with jobs, workers
+## and the cost of living, before the town is paid.
+func _labour_week() -> void:
+	if _labour.data.is_empty() or _vmoney.data.is_empty():
+		return
+	var by_class: Dictionary = _vmoney.data["wage_by_class"]
+	var by_job: Dictionary = _vmoney.data["wage_by_job"]
+	var offers := {}
+	var mine := {}
+	if not _work.data.is_empty():
+		for o: Dictionary in _work.data["offers"]:
+			offers[str(o.get("class", ""))] = int(offers.get(str(o.get("class", "")), 0)) + 1
+		if work_state.get("job", "") != "":
+			mine[str(_work.offers[work_state["job"]].get("class", ""))] = 1
+	var jobs := {}
+	for j: Dictionary in _gen.jobs_cat["jobs"]:
+		jobs[j["id"]] = j
+	var c := _labour.curves(living(), jobs, by_job, _market.food_index(market) if not _market.data.is_empty() else 1.0, offers, mine)
+	wages = _labour.week(wages, Labour.anchors(by_class, by_job), c, int(population.get("seed", 0)), clock.day())
+	_vmoney.wages = wages
+	Log.info("World", "lavoro: impiegati %s, operai %s" % [Purse.money(int(wages.get("office", 0))), Purse.money(int(wages.get("heavy", 0)))])
+
+
+## What the player's offer pays a week now (D-076).
+func _offer_pay(o: Dictionary) -> int:
+	if _vmoney.data.is_empty():
+		return int(o["weekly_net"])
+	return Labour.offer_pay(wages, o, _vmoney.data["wage_by_class"])
+
+
 ## Market prices, every good present (D-075).
 func _prices() -> Dictionary:
 	if _market.data.is_empty():
@@ -1236,7 +1274,7 @@ func open_job_board() -> void:
 		var b := data.buildings.get_building(o["workplace"])
 		options.append({"id": o["id"], "label": "%s, %s
 %s a settimana, ore %s" % [o["label"], b.get("name", ""),
-			Purse.money(int(o["weekly_net"])), PlayerWork.hours_label(o)]})
+			Purse.money(_offer_pay(o)), PlayerWork.hours_label(o)]})
 	var text := "Lavori disponibili. Ogni giornata di lavoro vale %s di paga." % str(Calendar.SPAN_LABELS[Calendar.span])
 	if not _rep.data.is_empty():
 		text += "\nLa tua reputazione in paese: %s." % _rep.label(_rep.town(reputation, _alive_ids()))
@@ -1397,6 +1435,7 @@ func _payday(ended_holiday: bool) -> String:
 	var res := _work.settle(work_state, ended_holiday, _tasks.poor_day(work_state) if not _tasks.data.is_empty() else false)
 	work_state = res["state"]
 	res["cents"] = int(round(float(res["cents"]) * _span_passed / 7.0))  # weekly_net per week of town time (D-062)
+	res["cents"] = int(round(float(res["cents"]) * float(_offer_pay(o)) / maxf(float(o["weekly_net"]), 1.0)))  # market wage (D-076)
 	if res["fired"]:
 		_player_deed("licenziato", o["workplace"], _staff_of(o["workplace"]))
 	elif praised:
@@ -1469,6 +1508,7 @@ func live_week() -> Dictionary:
 		reputation = _rep.fade(reputation, _span_passed / 7.0)
 	if not economy.is_empty() and not _vmoney.data.is_empty():
 		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
+		_labour_week()
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
 			_market.food_index(market) if not _market.data.is_empty() else 1.0)
 		economy = m["state"]

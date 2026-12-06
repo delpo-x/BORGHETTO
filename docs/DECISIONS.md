@@ -773,3 +773,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Restano fisse solo le multe, che sono di legge.
 - **Prova:** test 320 su 320 (6 nuovi sul mercato), autotest 54 su 54.
 - **Cosa manca:** stipendi e affitti dal mercato del lavoro e delle case; i PNG che comprano dalle scorte (oggi la loro domanda viene dal numero di adulti); taratura delle elasticità sul campo.
+
+## D-076 — Stipendi dal mercato del lavoro
+- **Data:** 2026-12-06 · **Stato:** in vigore, sulla linea di D-075 ("tutto con la forbice di Marshall").
+- **Decisione** (`scripts/economy/labour.gd`, `data/definitions/economy/labour.json`): gli stipendi seguono domanda e offerta di lavoro, con la stessa formula delle merci.
+  - **Segmenti:** ogni classe di mestieri (ufficio, banco, fatica…) e ogni professione chiusa (medico, notaio, prete…), che solo chi la esercita può fare. Le cifre di `wage_by_class` e `wage_by_job` ora sono punti di riferimento, non stipendi.
+  - **Domanda:** posti di lavoro del segmento, più le offerte della bacheca per il giocatore. **Offerta:** lavoratori vivi del segmento; per le classi aperte anche i disoccupati adulti sotto i 67 anni, divisi per posti; il giocatore quando lavora lì. Quando la vita costa di più i lavoratori chiedono di più: l'offerta si divide per l'indice della spesa^0,6.
+  - Ogni settimana, prima delle paghe, lo stipendio fa metà strada verso l'equilibrio, tra 0,6 e 2,5 volte il riferimento, con uno scarto dell'1-3% per segmento e settimana. Sono più rigidi dei prezzi (ed 0,6, es 0,4).
+  - Le paghe del giocatore seguono la classe del lavoro (nuovo campo `class` nelle offerte): la bacheca mostra la paga del momento.
+- **Prova:** test 324 su 324 (4 nuovi); con il paese del seed 42, dopo 8 settimane gli stipendi aperti scendono del 4-8% (ci sono disoccupati), le professioni restano vicine al riferimento. Autotest 54 su 54.
+- **Cosa manca:** posti vacanti e assunzioni (oggi i posti sono quelli del catalogo); affitti; pensioni e bollette ancora fisse.
