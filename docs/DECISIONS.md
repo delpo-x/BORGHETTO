@@ -691,3 +691,14 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - **Correzione:** la regola dei capelli lunghi per le donne (D-066) non era entrata nello script del foglio; ora c'è, e le punte dei capelli femminili si ricolorano.
 - **Prova:** test 292 su 292 (casi nuovi per bambino, bambina, ragazzo e ragazza), autotest 51 su 51. Anteprima della ricolorazione controllata; nel fotogramma di prova in strada non c'erano bambini.
 - **Cosa manca:** i bambini sono un solo corpo per sesso; la testa da dietro e di lato del bambino viene dal master adulto rimpicciolito.
+
+## D-068 — Acconciature come strato sopra il corpo
+- **Data:** 2026-12-06 · **Stato:** in vigore a metà: codice e strumenti pronti, mancano le teste rasate (estende D-066)
+- **Contesto:** fare ogni acconciatura per ogni corpo moltiplica le immagini (acconciature × 12 corpi × 4 viste).
+- **Decisione:** i capelli delle donne diventano uno strato a parte, disegnato sopra un corpo con la testa rasata. Le immagini diventano acconciature + corpi.
+  - **Corpi rasati:** 	ools/sprites/make_hair_layers.py prende la testa rasata della donna media (3 immagini Gemini in rt_ref/body_master/calvo/) e la attacca al collo di ogni corporatura (righe tenute dalla testa: 42 media, 36 robusta e atletica, 34 magra), poi fa le tre altezze.
+  - **Strati:** dalle viste Gemini di ogni acconciatura (rt_ref/body_master/capelli/f001_<stile>*_gemini.png) tiene solo i pixel che non sono nella testa rasata. I capelli lunghi di oggi diventano lo stile lunghi. Uno stile senza tutte e tre le viste viene saltato.
+  - **Foglio:** una riga per stile dopo i 26 corpi; ssets/sprites/villager/hair.json dà la riga di ogni stile e, per ogni corpo e vista, lo spostamento della testa rispetto alla donna media. Lo shader ricolora lo strato come i capelli.
+  - **Scelta:** Appearance.hairstyle(): donne e ragazze dai 12 anni, a pesi da ppearance.json; dai 60 anni pesi diversi (più chignon). Fissa per persona, calcolata dall'aspetto salvato: nessun cambio ai salvataggi. Uomini e bambini tengono i capelli del corpo.
+- **Prova:** test 293 su 293. Catena provata con una finta testa rasata: lo strato si allinea su corpi medi, bassi e alti nelle 4 viste; poi tolta, il foglio in gioco resta quello di D-067.
+- **Cosa manca:** le 3 teste rasate; chignon di spalle e di lato. Poi: stessa idea per uomini e per occhi, naso, bocca e mento.

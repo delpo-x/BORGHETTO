@@ -28,6 +28,7 @@ var _skin := SKIN
 var _hair := Color(0, 0, 0, 0)
 var _beard := false
 var _body := 0               # row of the body sheet (D-065)
+var _hairstyle := ""         # hair layer over the body (D-068)
 var _bubble: PanelContainer
 var _bubble_left := 0.0
 ## Street manners (D-044): the body shifts sideways from the path line and
@@ -54,6 +55,7 @@ func setup(person: Dictionary, looks: RefCounted = null) -> void:
 		_hair = looks.hair_color(a, float(person["age"]))
 		_beard = str(a.get("beard", "none")) in ["short", "full"] and int(person["age"]) >= 17
 		_body = looks.body_sprite(person)
+		_hairstyle = looks.hairstyle(person)
 	var pants: Color = VillagerSprite.PANTS[absi(hash(npc_id + "p")) % VillagerSprite.PANTS.size()]
 	material = VillagerSprite.material(_clothes, _hair if _hair.a > 0.0 else Color("#3a2a20"), _skin, pants, _beard)
 	queue_redraw()
@@ -198,4 +200,4 @@ func _draw() -> void:
 	var k := 0.7 if _small else 1.0
 	var at := _side + (Vector2(sin(_wobble_t * 2.0) * 1.5, 0.0) if drunk else Vector2.ZERO)
 	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_step_t, is_walking() and not waiting)
-	VillagerSprite.draw(self, _view, at, k, m.x, m.y, _body)
+	VillagerSprite.draw(self, _view, at, k, m.x, m.y, _body, _hairstyle)

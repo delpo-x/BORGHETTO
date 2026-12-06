@@ -1,0 +1,32 @@
+{
+ "_doc": "Written by tools/sprites/build_villager_sheet.py (D-068): sheet row of each hairstyle layer and, per body and view, the shift of its head from the bald average woman (body 12); null = the body keeps its own hair.",
+ "rows": {},
+ "heads": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ]
+}

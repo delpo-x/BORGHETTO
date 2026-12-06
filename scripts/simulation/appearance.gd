@@ -148,6 +148,33 @@ func body_sprite(p: Dictionary) -> int:
 	return (12 if str(a.get("sex", "M")) == "F" else 0) + build * 3 + stature
 
 
+## Hairstyle drawn over the body (D-068), "" when the body keeps its own
+## hair (men, children, catalogs without hairstyles). The pick comes from a
+## fixed roll of the stored appearance, so it never changes from day to day;
+## older women draw from F_old.
+func hairstyle(p: Dictionary) -> String:
+	var a: Dictionary = p.get("appearance", {})
+	var age := float(p.get("age", 30))
+	if a.is_empty() or str(a.get("sex", "M")) != "F" or not cat.has("hairstyle"):
+		return ""
+	if age < float(cat["body_sprite"]["child_age"]):
+		return ""
+	var hs: Dictionary = cat["hairstyle"]
+	var w: Dictionary = hs["F_old"] if age >= float(hs["old_age"]) else hs["F"]
+	var roll := float(absi(hash([a.get("hair"), a.get("skin"), a.get("eyes"), a.get("adult_height_cm"), a.get("grey_age")])) % 10000) / 10000.0
+	var keys: Array = w.keys()
+	keys.sort()
+	var total := 0.0
+	for k in keys:
+		total += float(w[k])
+	var x := roll * total
+	for k in keys:
+		x -= float(w[k])
+		if x < 0.0:
+			return str(k)
+	return str(keys[-1])
+
+
 ## Muscle tone 0-100 from current strength and endurance.
 static func muscle_tone(p: Dictionary) -> int:
 	var ph: Dictionary = p.get("physical", {})

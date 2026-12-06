@@ -12,6 +12,8 @@ beard_front.png, made once from the D-064 mask): the head of every body is the
 master's, so the same pixels work for all of them, front view only.
 Also writes art_ref/body_master/recolor_preview.png."""
 import colorsys
+import json
+import os
 import numpy as np
 from PIL import Image
 
@@ -46,12 +48,25 @@ def zone_of(r, g, b, y, hair_rows=HEAD_ROWS):
 	return 5                                       # shoes, eye whites
 
 
-sheet = Image.new('RGBA', (FW * len(VIEWS), FH * len(BODIES)), (0, 0, 0, 0))
+# D-068: with bald women's bodies (make_hair_layers.py) the women's hair is a
+# separate layer, one sheet row per hairstyle after the bodies.
+BALD = 'art_ref/body_master/calvo/altezze/'
+LAYERS = 'art_ref/body_master/capelli/strati/'
+STYLES = []
+if os.path.isdir(BALD) and os.path.isdir(LAYERS):
+	STYLES = sorted({f[:-4].split('_')[0] for f in os.listdir(LAYERS) if f.endswith('.png')})
+
+
+def src_of(build):
+	return BALD if STYLES and build.startswith('body_f') else SRC
+
+
+sheet = Image.new('RGBA', (FW * len(VIEWS), FH * (len(BODIES) + len(STYLES))), (0, 0, 0, 0))
 zones = np.zeros((sheet.height, sheet.width), np.uint8)
 value = np.zeros((sheet.height, sheet.width), float)
 for row, (build, height) in enumerate(BODIES):
 	for col, view in enumerate(VIEWS):
-		im = Image.open('%s%s%s_%s.png' % (SRC, build, view, height)).convert('RGBA')
+		im = Image.open('%s%s%s_%s.png' % (src_of(build), build, view, height)).convert('RGBA')
 		im = im.crop(im.getbbox())
 		ox = col * FW + (FW - im.width) // 2
 		oy = row * FH + FH - FEET_GAP - im.height
@@ -73,6 +88,43 @@ for row, (build, height) in enumerate(BODIES):
 						z = 6
 				zones[oy + y, ox + x] = z
 				value[oy + y, ox + x] = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[2]
+
+# hairstyle layers: frames as they are (they sit where the bald average
+# woman's head is); dark = outline, skin-like = skin, anything else = hair
+for k, style in enumerate(STYLES):
+	row = len(BODIES) + k
+	for col, view in enumerate(VIEWS):
+		im = Image.open('%s%s%s.png' % (LAYERS, style, view)).convert('RGBA')
+		sheet.alpha_composite(im, (col * FW, row * FH))
+		a = np.asarray(im)
+		for y, x in zip(*np.where(a[..., 3] >= 128)):
+			r, g, b = (int(c) for c in a[y, x, :3])
+			h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+			z = 5 if v < 0.13 else (3 if (h <= 0.14 or h >= 0.95) and v >= 0.5 and s <= 0.5 else 2)
+			zones[row * FH + y, col * FW + x] = z
+			value[row * FH + y, col * FW + x] = v
+
+
+def head_of(row, col):
+	"""Top row and centre x of the head in a frame."""
+	f = sheet.crop((col * FW, row * FH, col * FW + FW, row * FH + FH))
+	al = np.asarray(f)[..., 3] >= 128
+	top = int(np.where(al.any(axis=1))[0][0])
+	xs = np.where(al[top:top + 6].any(axis=0))[0]
+	return (xs.min() + xs.max()) / 2.0, top
+
+
+heads = [None] * len(BODIES)
+if STYLES:
+	for row, (build, _) in enumerate(BODIES):
+		if build.startswith('body_f'):
+			heads[row] = []
+			for col in range(len(VIEWS)):
+				(cx, top), (rx, rtop) = head_of(row, col), head_of(12, col)
+				heads[row].append([int(round(cx - rx)), int(top - rtop)])
+with open('assets/sprites/villager/hair.json', 'w') as f:
+	json.dump({'_doc': 'Written by tools/sprites/build_villager_sheet.py (D-068): sheet row of each hairstyle layer and, per body and view, the shift of its head from the bald average woman (body 12); null = the body keeps its own hair.',
+	           'rows': {s: len(BODIES) + k for k, s in enumerate(STYLES)}, 'heads': heads}, f, indent=1)
 
 # light streaks inside the hair look like skin: back to hair. Then hair pixels
 # inside the face (shaded cheeks, jaw) become skin. Two passes each.

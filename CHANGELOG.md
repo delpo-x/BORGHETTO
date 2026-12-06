@@ -10,6 +10,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Acconciature femminili come strato sopra il corpo (D-068): codice, scelta per persona e strumenti pronti; si attivano quando ci sono le teste rasate.
+
 - Corpi da bambino (D-067): sotto i 12 anni bambini e bambine hanno un corpo loro, con testa e viso da bambino, nelle quattro viste; dai 12 ai 17 anni il corpo medio adulto. Corrette anche le punte dei capelli lunghi delle donne, che non cambiavano colore. Test: 292 su 292.
 - Corpi femminili (D-066): le abitanti e le giocatrici hanno ora un corpo da donna, con i capelli alle spalle, in quattro corporature (media, robusta, magra, atletica) e tre altezze, con tutte e quattro le viste. Test: 292 su 292.
 - Corporature e altezze (D-065): gli abitanti non hanno più tutti lo stesso corpo. Ci sono quattro corporature (media, robusta, magra, spalle larghe) e tre altezze, scelte da peso, muscoli e statura di ciascuno; anche il giocatore. Il viso nuovo ha naso e bocca. Test: 291 su 291.

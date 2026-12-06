@@ -1673,7 +1673,7 @@ func _dress_player() -> void:
 	var age := float(player.get("age", 25))
 	var beard := str(a.get("beard", "none")) in ["short", "full"]
 	_player.set_look(Color("#2b4c7e"), _gen.appearance.hair_color(a, age), _gen.appearance.skin_color(a), beard,
-		_gen.appearance.body_sprite(player))
+		_gen.appearance.body_sprite(player), _gen.appearance.hairstyle(player))
 
 
 func _on_player_created(choice: Dictionary) -> void:

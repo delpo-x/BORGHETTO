@@ -172,6 +172,34 @@ func test_body_sprite_women() -> void:
 	assert_eq(ap.body_sprite(_body_case(24.0, 172.0, 50, "F")), 14, "donna alta")
 
 
+## D-068: women get a hairstyle layer, fixed for life within an age band;
+## men and children keep the hair of their body.
+func test_hairstyle() -> void:
+	var styles := ["lunghi", "corti", "coda", "chignon"]
+	var seen := {}
+	for i in 60:
+		var w := _body_case(24.0, 163.0, 50, "F")
+		w["appearance"] = ap.generate({"gender": "F"}, [], _rng(500 + i))
+		var s: String = ap.hairstyle(w)
+		assert_true(s in styles, s)
+		assert_eq(ap.hairstyle(w), s, "sempre la stessa")
+		seen[s] = true
+	assert_true(seen.size() >= 3, "acconciature diverse: %s" % [seen.keys()])
+	var old := {}
+	for i in 200:
+		var w := _body_case(24.0, 163.0, 50, "F")
+		w["appearance"] = ap.generate({"gender": "F"}, [], _rng(900 + i))
+		w["age"] = 75
+		var s: String = ap.hairstyle(w)
+		old[s] = int(old.get(s, 0)) + 1
+	assert_true(int(old.get("chignon", 0)) > int(old.get("lunghi", 0)), "le anziane: più chignon %s" % [old])
+	assert_eq(ap.hairstyle(_body_case(24.0, 176.0, 50)), "", "uomini: capelli del corpo")
+	var girl := _body_case(18.0, 150.0, 20, "F")
+	girl["age"] = 8
+	assert_eq(ap.hairstyle(girl), "", "bambine: capelli del corpo")
+	assert_eq(ap.hairstyle({"age": 40}), "")
+
+
 func test_body_sprite_minors_and_missing() -> void:
 	var kid := _body_case(32.0, 188.0, 90)
 	kid["age"] = 10
