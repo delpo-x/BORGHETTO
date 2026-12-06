@@ -821,3 +821,13 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - prestiti per aprire;
   - concorrenza più fine fra negozi dello stesso tipo;
   - taratura dei margini, forse generosi.
+
+## D-079 — Il giocatore si candida ai posti vacanti
+- **Data:** 2026-12-06 · **Stato:** in vigore.
+- **Decisione:** la bacheca del Municipio mostra, sotto gli annunci fissi, i posti liberi del paese (D-077): solo i mestieri aperti (non le professioni chiuse), con età e genere giusti per il giocatore. Ogni posto diventa un'offerta come le altre (`PlayerWork`):
+  - orari del suo edificio, e lavoro anche nei festivi se l'edificio apre;
+  - paga della sua classe al mercato del lavoro (D-076);
+  - pagata da chi paga quel posto (`payer`), comprese le nuove attività (D-078).
+  - Preso il posto, il giocatore occupa uno dei suoi slot: le assunzioni del paese non lo danno ad altri. Se il datore non riesce più a pagare, il giocatore può essere lasciato a casa come un PNG (l'ultimo assunto esce per primo). Restano valide le regole di presenza, richiami e licenziamento (D-056) e il rifiuto per cattiva reputazione.
+- **Prova:** test 332 su 332 (1 nuovo), autotest 54 su 54.
+- **Cosa manca:** colloquio o scelta del titolare tra il giocatore e altri candidati; compiti specifici dei mestieri del paese (oggi solo quelli dei cinque annunci fissi).

@@ -49,3 +49,12 @@ func test_a_poor_employer_does_not_hire_and_lets_go() -> void:
 	r = h.week(_people(), jobs, _eco(mid), vm, 18, 1, 5)
 	assert_eq(r["let_go"], [], "paga questa settimana")
 	assert_eq(r["hired"], [], "ma non ha la riserva per assumere")
+
+
+func test_the_player_holds_a_slot_and_can_be_let_go() -> void:
+	var people := _people()
+	people.append({"id": "player", "job": "clerk", "status": "worker", "age": 30, "hired_day": 9})
+	var r: Dictionary = h.week(people, jobs, _eco(100000000), vm, 18, 1, 10)
+	assert_eq(r["hired"], [], "il giocatore occupa il secondo posto")
+	r = h.week(people, jobs, _eco(1000), vm, 18, 1, 10)
+	assert_eq(r["let_go"], ["player"], "l'ultimo assunto è il primo a uscire")

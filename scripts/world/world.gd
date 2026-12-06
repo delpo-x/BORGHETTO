@@ -112,6 +112,7 @@ var _biz := Business.new()
 var businesses: Array = []  # businesses opened in the game (D-078)
 var _biz_type := ""
 var _biz_sel := ""
+var _pending_vacancy_job := ""  # a vacancy job to register once jobs are known
 var vacancies: Dictionary = {}  # open job slots after the last week (D-077)
 var wages: Dictionary = {}  # weekly wages by segment, from the labour market (D-076)
 var shop_stock: Dictionary = {}  # {shop: {item: qty}} (D-074)
@@ -722,6 +723,7 @@ func _generate_population() -> void:
 		economy = Purse.from_saved(saved.get("economy", {}))
 		player = PlayerProfile.from_saved(saved.get("player", {}), _gen.appearance)
 		work_state = PlayerWork.from_saved(saved.get("player", {}).get("work", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
+		_pending_vacancy_job = str(work_state.get("job", ""))
 		use_state = Substances.from_saved(saved.get("player", {}).get("use", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		reputation = Reputation.from_saved(saved.get("player", {}).get("reputation", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		_saved_spot = saved.get("player", {}).get("spot", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {}
@@ -735,6 +737,8 @@ func _generate_population() -> void:
 	if economy.is_empty() and not _purse.data.is_empty():
 		economy = _purse.start(clock.day())
 	_apply_businesses()
+	if _pending_vacancy_job.begins_with("vac:"):
+		_vacancy_offer(_pending_vacancy_job.substr(4))
 	_quote()
 	_vmoney.wages = wages
 	if not economy.is_empty() and not _work.data.is_empty():
@@ -1075,6 +1079,46 @@ func _labour_week() -> void:
 	Log.info("World", "lavoro: impiegati %s, operai %s" % [Purse.money(int(wages.get("office", 0))), Purse.money(int(wages.get("heavy", 0)))])
 
 
+## Vacant jobs of the town that the player can take (D-079): open jobs
+## only (not closed professions), right age and gender.
+func _vacancy_offers() -> Array:
+	var out: Array = []
+	if _vmoney.data.is_empty():
+		return out
+	for j: Dictionary in _gen.jobs_cat["jobs"]:
+		if int(vacancies.get(j["id"], 0)) <= 0 or _vmoney.data["wage_by_job"].has(j["id"]):
+			continue
+		var age := int(player.get("age", 18))
+		if age < int(j.get("age_min", 18)) or age > int(j.get("age_max", 99)):
+			continue
+		if j.has("gender") and str(player.get("gender", "")) != str(j["gender"]):
+			continue
+		var o := _vacancy_offer(j["id"])
+		if not o.is_empty():
+			out.append(o)
+	return out
+
+
+## The offer for a town job, registered with PlayerWork: hours of its
+## building, the class wage at the market, paid by its payer.
+func _vacancy_offer(job_id: String) -> Dictionary:
+	var j: Dictionary = {}
+	for x: Dictionary in _gen.jobs_cat["jobs"]:
+		if x["id"] == job_id:
+			j = x
+	if j.is_empty():
+		return {}
+	var b := data.buildings.get_building(str(j.get("workplace", "")))
+	if b.is_empty() or not b.has("hours"):
+		return {}
+	var c := str(j.get("physical_class", ""))
+	var o := {"id": "vac:" + job_id, "label": str(j.get("name", job_id)), "workplace": j["workplace"], "hours": b["hours"],
+		"holiday": b.has("holiday_hours"), "class": c, "weekly_net": int(_vmoney.data["wage_by_class"].get(c, 30000)),
+		"payer": _vmoney.payer_for(j), "town_job": job_id}
+	_work.offers[o["id"]] = o
+	return o
+
+
 ## New businesses become part of the town (D-078): their staff jobs join the
 ## catalog, households shop there by weight.
 func _apply_businesses() -> void:
@@ -1231,13 +1275,22 @@ func _hiring_week() -> void:
 	var jobs := {}
 	for j: Dictionary in _gen.jobs_cat["jobs"]:
 		jobs[j["id"]] = j
-	var r := _hiring.week(living(), jobs, economy, _vmoney, int(_gen.pop_cat["adult_age"]), int(population.get("seed", 0)), clock.day())
+	var staff := living()
+	var mine := str(work_state.get("job", ""))
+	if mine.begins_with("vac:"):
+		staff = staff + [{"id": PLAYER_ID, "job": mine.substr(4), "status": "worker", "age": int(player.get("age", 30)), "hired_day": int(work_state.get("since_day", 0))}]
+	var r := _hiring.week(staff, jobs, economy, _vmoney, int(_gen.pop_cat["adult_age"]), int(population.get("seed", 0)), clock.day())
 	for pair: Array in r["hired"]:
 		var p: Dictionary = people_by_id[pair[0]]
 		p["job"] = pair[1]
 		p["status"] = "worker"
 		p["hired_day"] = clock.day()
 	for id: String in r["let_go"]:
+		if id == PLAYER_ID:
+			work_state = PlayerWork.empty()
+			_message_cell = player_cell()
+			_hud.show_message("Lavoro", "Il datore di lavoro non riesce più a pagarti: sei rimast%s a casa." % ("a" if player.get("gender", "M") == "F" else "o"))
+			continue
 		var p: Dictionary = people_by_id[id]
 		p["job"] = ""
 		p["status"] = "unemployed"
@@ -1473,6 +1526,11 @@ func open_job_board() -> void:
 		text = "Ora lavori come %s, e %s. Puoi cambiare o lasciare." % [str(_work.offers[work_state["job"]]["label"]).to_lower(),
 			WorkTasks.rating_label(int(work_state.get("rating", 60)))]
 		options.append({"id": "quit", "label": "Lascia il lavoro"})
+	for o: Dictionary in _vacancy_offers():
+		if o["id"] != work_state["job"]:
+			options.append({"id": o["id"], "label": "Posto libero: %s, %s
+%s a settimana, ore %s" % [o["label"],
+				data.buildings.get_building(o["workplace"]).get("name", ""), Purse.money(_offer_pay(o)), PlayerWork.hours_label(o)]})
 	if not _biz.data.is_empty():
 		options.append({"id": "biz", "label": "Attività in proprio"})
 	_ask("jobs", "Annunci di lavoro", text, options)
@@ -1591,6 +1649,8 @@ func _choose_job(id: String) -> void:
 		return
 	work_state = res["state"]
 	var o: Dictionary = _work.offers[id]
+	if o.has("town_job"):
+		vacancies[o["town_job"]] = maxi(0, int(vacancies.get(o["town_job"], 0)) - 1)
 	_player_deed("assunto", o["workplace"], _staff_of(o["workplace"]))
 	var b := data.buildings.get_building(o["workplace"])
 	_hud.show_message("Assunto", "Lavori come %s a %s, ore %s. Presentati in orario: la paga arriva al risveglio." % [
@@ -1638,7 +1698,7 @@ func _payday(ended_holiday: bool) -> String:
 		_player_deed("lavora_bene", o["workplace"], _staff_of(o["workplace"]))
 	var out := ""
 	if int(res["cents"]) > 0 and not economy.is_empty():
-		var paid := _purse.pay(economy, o["workplace"], Purse.PLAYER, int(res["cents"]), "paga: " + str(o["id"]), clock.day(), clock.minute_of_day())
+		var paid := _purse.pay(economy, str(o.get("payer", o["workplace"])), Purse.PLAYER, int(res["cents"]), "paga: " + str(o["id"]), clock.day(), clock.minute_of_day())
 		if paid["ok"]:
 			economy = paid["state"]
 			out = "Paga: %s (%d%% del turno, per %s di lavoro)." % [Purse.money(int(res["cents"])), int(round(float(res["share"]) * 100.0)),
