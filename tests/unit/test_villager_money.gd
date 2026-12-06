@@ -42,6 +42,16 @@ func test_money_is_conserved_over_a_year() -> void:
 		var m: Dictionary = v.week(st, pop["people"], pop["households"], gen.jobs_cat, w + 2, 200)
 		st = m["state"]
 		rep = m["report"]
+		# money from outside comes through export and tourists (D-089)
+		var tr: RefCounted = load("res://scripts/economy/trade.gd").new()
+		tr.load_default()
+		var purse: RefCounted = Purse.new()
+		purse.load_default()
+		for part: Dictionary in [tr.export_week(tr.carriers(pop["people"]), 1.0, 1, w), tr.tourist_spend(tr.tourists(w % 12, 1.0, 1, w), 1.0)]:
+			for acc: String in part:
+				var r: Dictionary = purse.pay(st, "fuori", acc, int(part[acc]), "da fuori", w + 2, 0)
+				if r["ok"]:
+					st = r["state"]
 	assert_eq(Purse.total(st), before, "il denaro non si crea né si perde")
 	print("  settimana 52: ", rep)
 	assert_true(int(rep["wages"]) > 0 and int(rep["pensions"]) > 0)

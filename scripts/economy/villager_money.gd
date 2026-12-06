@@ -40,7 +40,11 @@ func payer_of(workplace: String) -> String:
 
 ## Who pays a job: its own payer (a new business, D-078) or its workplace's.
 func payer_for(job: Dictionary) -> String:
-	return str(job["payer"]) if job.has("payer") else payer_of(str(job.get("workplace", "")))
+	if job.has("payer"):
+		return str(job["payer"])
+	if data.get("job_payers", {}).has(job.get("id", "")):
+		return str(data["job_payers"][job["id"]])
+	return payer_of(str(job.get("workplace", "")))
 
 
 ## Market wages (D-076, Labour state {segment: cents}); empty = anchors.
@@ -198,7 +202,7 @@ func _draw_profits(acc: Dictionary, people: Array, jobs: Dictionary, payroll: Di
 			owner[b] = str(p["household"])
 	var total := 0
 	for b: String in acc.keys():
-		if not b.begins_with("bld_"):
+		if not (b.begins_with("bld_") or b in ["cantina", "servizi"]):
 			continue
 		var keep := int(float(data["business_capital"]) * float(data["profit"]["keep_capital"])) + int(payroll.get(b, 0)) * int(data["profit"]["keep_weeks"])
 		var extra := int(acc[b]) - keep

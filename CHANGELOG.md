@@ -21,6 +21,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 - La banca ha una cassa sua: presta i propri soldi e incassa le rate. In banca si comprano e vendono appartamenti al prezzo di mercato, e gli affitti degli appartamenti del giocatore vanno al giocatore. Le famiglie sfrattate tornano in affitto quando possono permetterselo (D-084).
 - Gli abitanti comprano dagli scaffali dell'alimentari dopo la consegna: il giocatore trova quello che resta, a prezzi più alti se è rimasto poco (D-085).
 - La domanda del mercato segue quello che le famiglie spendono davvero: con più soldi in giro i prezzi salgono (D-088).
+- Gli abitanti lavorano in paese. I soldi da fuori arrivano solo con l'export portato da camionista e corriere, con i turisti (più d'estate, meno se il paese è caro) e con chi lavora per fuori: attori, sviluppatore di videogiochi, tassista. I servizi (badante, idraulico, elettricista, muratore, personal trainer, maestro di tennis) li pagano le famiglie (D-089).
 
 - I PNG ambiziosi con risparmi aprono attività dove il paese ne ha meno; il titolare ci lavora e porta a casa parte dell'utile (D-081).
 

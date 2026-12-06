@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"_doc": "Money of villagers, v1 (D-057). Each household has one shared account (its id, hh_001...), each business one account (its building id). Once a week, at the wake-up (a played day is a week since D-050), the town settles: 1) employers pay the weekly net wage of each living worker into their household; 2) retired people get a pension from 'fuori'; 3) each household pays food for every living member to the grocery, a fixed weekly bill to 'fuori' (power, gas, phone) and a local tax to the Comune; 4) it spends other_share of what came in this week across the shops by weight; 5) every business in town also sells outside: it gets outside_sales times its weekly wage bill from 'fuori', then pays supply_share of all this week's takings to 'fuori' (wholesalers); 6) households get the national child benefit (child_benefit per minor) and, when nobody brought money in that week, the minimum income support (income_support), both from 'fuori'. 'fuori' is everything outside the town: out-of-town customers of people with no workplace in town, the national pension and health system, wholesalers and utilities. The Comune pays its staff with the local tax plus a weekly transfer from the State (state_transfer times its wage bill, from 'fuori'); the priest and sexton are paid from outside (the diocese), the parish only collects offerings. payers maps a workplace to the account that pays its wages (public places are paid by the Comune or by 'fuori'). Nobody pays what they do not have: an unpaid wage or bill is counted, not forced. Wages are net, in cents a week, close to Italian levels for 2026: wage_by_class is the default, wage_by_job overrides it. Starting money: savings per household by kind, capital per business, comune and fuori. These moves do not go line by line into the ledger: one summary line per week. Values are defaults to tune.",
+	"_doc": "Money of villagers, v1 (D-057). Each household has one shared account (its id, hh_001...), each business one account (its building id). Once a week, at the wake-up (a played day is a week since D-050), the town settles: 1) employers pay the weekly net wage of each living worker into their household; 2) retired people get a pension from 'fuori'; 3) each household pays food for every living member to the grocery, a fixed weekly bill to 'fuori' (power, gas, phone) and a local tax to the Comune; 4) it spends other_share of what came in this week across the shops by weight; 5) every business in town also sells outside: it gets outside_sales times its weekly wage bill from 'fuori', then pays supply_share of all this week's takings to 'fuori' (wholesalers); 6) households get the national child benefit (child_benefit per minor) and, when nobody brought money in that week, the minimum income support (income_support), both from 'fuori'. 'fuori' is everything outside the town: out-of-town customers of people with no workplace in town, the national pension and health system, wholesalers and utilities. The Comune pays its staff with the local tax plus a weekly transfer from the State (state_transfer times its wage bill, from 'fuori'); the priest and sexton are paid from outside (the diocese), the parish only collects offerings. payers maps a workplace to the account that pays its wages (public places are paid by the Comune or by 'fuori'). Nobody pays what they do not have: an unpaid wage or bill is counted, not forced. Wages are net, in cents a week, close to Italian levels for 2026: wage_by_class is the default, wage_by_job overrides it. Starting money: savings per household by kind, capital per business, comune and fuori. These moves do not go line by line into the ledger: one summary line per week. Values are defaults to tune. D-089: outside_sales is 0, villagers work in town; money from outside comes through export and tourists (trade.json). job_payers maps a job to the account that pays it: services are paid by 'servizi', one of the shops households spend in.",
 	"wage_by_class": {
 		"office": 38000,
 		"fine": 36000,
@@ -48,7 +48,8 @@
 		"bld_casa_media": 1,
 		"bld_palazzo_uffici": 1,
 		"bld_rifugio": 1,
-		"cantina": 1
+		"cantina": 1,
+		"servizi": 3
 	},
 	"supply_share": 0.5,
 	"savings": {
@@ -59,7 +60,7 @@
 	"business_capital": 1000000,
 	"comune_capital": 5000000,
 	"fuori_capital": 100000000000,
-	"outside_sales": 2.0,
+	"outside_sales": 0.0,
 	"child_benefit": 4600,
 	"income_support": 11500,
 	"state_transfer": 0.85,
@@ -71,5 +72,13 @@
 	"wealth": {
 		"_doc": "D-087: households spend from savings too. Each week, after bills and other_share of income, a household spends wealth_share of what it holds above its buffer (its starting savings by kind, times the cpi) across the shops by weight. Money that comes into town (outside sales, pensions, benefits) so goes round the shops and out to wholesalers instead of piling up in households.",
 		"wealth_share": 0.1
+	},
+	"job_payers": {
+		"caregiver": "servizi",
+		"plumber": "servizi",
+		"electrician": "servizi",
+		"bricklayer": "servizi",
+		"personal_trainer": "servizi",
+		"tennis_coach": "servizi"
 	}
 }

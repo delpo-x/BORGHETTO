@@ -38,6 +38,7 @@ const Labour := preload("res://scripts/economy/labour.gd")
 const Hiring := preload("res://scripts/economy/hiring.gd")
 const Business := preload("res://scripts/economy/business.gd")
 const Housing := preload("res://scripts/economy/housing.gd")
+const Trade := preload("res://scripts/economy/trade.gd")
 const Credit := preload("res://scripts/economy/credit.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
@@ -112,6 +113,8 @@ var _labour := Labour.new()
 var _hiring := Hiring.new()
 var _biz := Business.new()
 var _housing := Housing.new()
+var _trade := Trade.new()
+var tourists_week := 0  # visitors last week (D-089)
 var _credit := Credit.new()
 var home_rent := 0.0  # weekly rent of a home now, cents (D-082)
 var arrears: Dictionary = {}  # household -> weeks of rent unpaid
@@ -241,6 +244,9 @@ func _ready() -> void:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
 	_hud.phone_pressed.connect(open_phone)
+	if not _trade.load_default():
+		for e in _trade.errors:
+			Log.error("World", e)
 	if not _housing.load_default():
 		for e in _housing.errors:
 			Log.error("World", e)
@@ -1360,6 +1366,26 @@ func _business_rents() -> void:
 			_hud.show_message("Attività", "Senza affitto pagato per settimane, la tua attività ha chiuso.")
 
 
+## Export and tourists bring money from outside (D-089).
+func _trade_week() -> void:
+	if _trade.data.is_empty() or economy.is_empty():
+		return
+	var cpi := _market.cpi(market) if not _market.data.is_empty() else 1.0
+	var seed := int(population.get("seed", 0))
+	var f := _span_passed / 7.0
+	var ex := _trade.export_week(_trade.carriers(living()), cpi, seed, clock.day(), f)
+	tourists_week = _trade.tourists(Trade.month_of(Calendar.date_of(clock.day())), cpi, seed, clock.day(), f)
+	var tour := _trade.tourist_spend(tourists_week, cpi)
+	var total := 0
+	for part: Dictionary in [ex, tour]:
+		for acc: String in part:
+			var r := _purse.pay(economy, Business.OUTSIDE, acc, int(part[acc]), "export" if part == ex else "turisti", clock.day(), 0)
+			if r["ok"]:
+				economy = r["state"]
+				total += int(part[acc])
+	Log.info("World", "da fuori: %s (export e %d turisti)" % [Purse.money(total), tourists_week])
+
+
 ## Tenants pay the week's rent, set by the housing market (D-082).
 func _housing_week() -> void:
 	if _housing.data.is_empty() or economy.is_empty():
@@ -2142,6 +2168,7 @@ func live_week() -> Dictionary:
 			_market.index_of(market, "energy") if not _market.data.is_empty() else 1.0,
 			_market.cpi(market) if not _market.data.is_empty() else 1.0)
 		economy = m["state"]
+		_trade_week()
 		if not _shop.data.is_empty():
 			var rs := _shop.restock(_purse, shop_stock, economy, clock.day(), _market, _prices())
 			shop_stock = rs["stock"]

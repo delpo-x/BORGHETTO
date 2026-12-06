@@ -947,3 +947,31 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Simulazione di 104 settimane: l'indice dei prezzi sale a 1,15 nel primo anno e a 1,19 nel secondo, rallentando; il pane passa da 2,50 a 3,33 €. I risparmi delle famiglie salgono a 990.000 € e rallentano.
   - Con `spend_weight` a 0,5 l'inflazione era del 27% il primo anno: troppa.
 - **Nota:** l'inflazione nasce dai soldi che entrano da fuori (`outside_sales`, pensioni, assegni). Export, turisti e immigrazione sono il prossimo passo.
+
+## D-089 — Export, turisti e lavori in paese
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** ogni attività riceveva ogni settimana da "fuori" il doppio dei suoi stipendi (`outside_sales` = 2), qualunque cosa succedesse. Il proprietario ha deciso questa regola: chi abita nel borgo lavora nel borgo, e i ponti verso fuori sono pochi e precisi.
+- **Decisione:**
+  - **Vendite fisse fuori paese:** `outside_sales` vale 0.
+  - **Export (`trade.json`):** lo portano fuori solo camionista e corriere. Ogni settimana cantina, falegnameria, officina e forni dei portici nord ricevono 24.000 € × (trasportatori al lavoro / 2) × indice dei prezzi^-1,5, più una variazione casuale del ±15%. Un paese caro vende meno fuori: è il freno all'inflazione.
+  - **Turisti:** 60 a settimana, moltiplicati per la stagione (0,4 a gennaio, 2,2 ad agosto) e per indice dei prezzi^-1,5. Ognuno spende 45 € (rivalutati con l'indice dei prezzi) tra bar, ristorante e sarto dei portici sud, alimentari, forni, cantina e rifugio.
+  - **Lavori pagati da fuori:**
+    - attore e attrice: lavorano fuori paese e portano soldi; in futuro potranno emigrare;
+    - sviluppatore di videogiochi: lavora da casa per clienti di fuori;
+    - camionista, corriere, tassista: import ed export; il tassista porta anche persone dentro e fuori il paese.
+  - **Lavori pagati in paese:** badante (per gli anziani), idraulico, elettricista, muratore, personal trainer e maestro di tennis li paga il conto "servizi", che le famiglie alimentano con la spesa. Il nuovo campo `job_payers` lega il lavoro a chi lo paga.
+  - Il prelievo degli utili (D-086) vale anche per cantina e servizi.
+- **Prova:**
+  - Test 350 su 350 (3 nuovi). Il test sul denaro di un anno ora aggiunge export e turisti, perché senza i soldi di fuori le attività non pagano più gli stipendi.
+  - Autotest OK.
+  - Simulazione di 104 settimane con il calendario che avanza:
+    - lavoratori da 57 a 49 nel primo trimestre, poi di nuovo 55-56;
+    - turisti tra 16 d'inverno e 96 d'estate;
+    - indice dei prezzi a 1,28 dopo un anno, poi fermo intorno a 1,25-1,31;
+    - risparmi delle famiglie da 523.000 a 1.050.000 € il primo anno, poi fermi intorno a 1.080.000 €;
+    - casse delle attività stabili.
+- **Cosa manca:**
+  - emigrazione di attori e altri, immigrazione;
+  - corse del taxi per il giocatore;
+  - turisti visibili in paese e che comprano dagli scaffali;
+  - turisti legati alla reputazione del paese e agli eventi.
