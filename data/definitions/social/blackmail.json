@@ -30,5 +30,10 @@
 		"divisor": 3,
 		"fine_share": 0.5,
 		"hours": 24
+	},
+	"threat": {
+		"_doc": "D-109: a villager the player threatened (D-071) may report it too, with the same weekly chance and window as blackmail (revenge): fine fine_cents x cpi to 'fuori' and `hours` real hours in the cells.",
+		"fine_cents": 20000,
+		"hours": 12
 	}
 }

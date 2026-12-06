@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Chi viene minacciato dal giocatore può denunciarlo: multa e cella (D-109).
+
 - Il giocatore denunciato per ricatto passa qualche ora in cella al Municipio (D-108).
 
 - Il giocatore può prendere malattie diverse e farsi curare al poliambulatorio (D-107).
@@ -34,6 +36,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 - Filtro degli intenti malevoli: 239 voci nuove di gergo, modi di dire e minacce indirette, parole ambigue che contano solo in coppia, varianti ortografiche come fr3g4re o ammaz zare (D-100).
 
 ### Corretto
+
+- Il ricatto ignorava quanto è deciso il villico ricattato.
 
 - La scheda di un villico svelava il padre segreto.
 

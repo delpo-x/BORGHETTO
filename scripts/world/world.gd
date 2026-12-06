@@ -3340,6 +3340,15 @@ func _blackmail_revenge() -> void:
 		if not _blackmail.reports(p, absi(hash([int(population.get("seed", 0)), b["npc"], clock.day(), "denuncia"])) % 100):
 			keep.append(b)
 			continue
+		if str(b.get("kind", "ricatto")) == "minaccia":
+			var th: Dictionary = _blackmail.data["threat"]
+			var tf := mini(int(float(th["fine_cents"]) * _market.cpi(market)), Purse.balance(economy, Purse.PLAYER))
+			if tf > 0:
+				economy = _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, tf, "multa per minacce", clock.day(), 0)["state"]
+			arrest_hours = maxi(arrest_hours, int(th["hours"]))
+			_message_cell = player_cell()
+			_hud.show_message("Denuncia", "%s ti ha denunciato per le minacce: multa di %s." % [p["first_name"], Purse.money(tf)])
+			continue
 		var cents := int(b["cents"])
 		var back := mini(cents, Purse.balance(economy, Purse.PLAYER))
 		if back > 0:
@@ -3348,7 +3357,7 @@ func _blackmail_revenge() -> void:
 		if fine > 0:
 			economy = _purse.pay(economy, Purse.PLAYER, Business.OUTSIDE, fine, "multa per ricatto", clock.day(), 0)["state"]
 		_player_deed("ricatto", "", [p["id"]])
-		arrest_hours = int(_blackmail.data["revenge"].get("hours", 0))
+		arrest_hours = maxi(arrest_hours, int(_blackmail.data["revenge"].get("hours", 0)))
 		_message_cell = player_cell()
 		_hud.show_message("Denuncia", "%s ti ha denunciato per il ricatto. Restituisci %s e paghi una multa di %s. Ora lo sa tutto il paese." % [p["first_name"], Purse.money(back), Purse.money(fine)])
 		Log.info("World", "denuncia per ricatto da %s" % p["id"])
@@ -3607,6 +3616,7 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		match r["pressure"]:
 			"threat":
 				_remember(npc_id, "threatened", 3, "", target_id)
+				blackmails.append({"npc": npc_id, "cents": 0, "day": clock.day(), "kind": "minaccia"})  # D-109
 			"promise":
 				if r["ok"]:
 					_remember(npc_id, "promised", 2, "", target_id)

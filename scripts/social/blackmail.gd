@@ -20,7 +20,7 @@ func demand(cents: int) -> int:
 
 ## Percent chance that `npc` pays; attachment: their warmth toward their partner.
 func chance(npc: Dictionary, attachment: int) -> int:
-	var assertive := int((npc.get("social", {}) as Dictionary).get("assertiveness", 50))
+	var assertive := int((npc.get("traits", {}) as Dictionary).get("assertiveness", 50))
 	return clampi(int(data["base"]) + (50 - assertive) / 2 + attachment / 4, int(data["min"]), int(data["max"]))
 
 
@@ -37,7 +37,7 @@ func resolve(npc: Dictionary, attachment: int, can_pay: bool, roll: int) -> Dict
 ## D-101: does the victim report it this week? roll 0..99.
 func reports(npc: Dictionary, roll: int) -> bool:
 	var r: Dictionary = data["revenge"]
-	return roll < int((npc.get("social", {}) as Dictionary).get("assertiveness", 50)) / int(r["divisor"])
+	return roll < int((npc.get("traits", {}) as Dictionary).get("assertiveness", 50)) / int(r["divisor"])
 
 
 ## Fine for `cents` taken.

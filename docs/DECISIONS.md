@@ -1166,3 +1166,9 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Decisione:** con la denuncia per ricatto (D-101) il giocatore finisce anche in cella al Municipio, per 24 ore reali. Come per i villici, le ore reali diventano tempo di gioco attraverso la durata di un giorno giocato (D-062): con una settimana per giorno sono circa 3 ore e mezza. Il mattino dopo il tempo avanza di quella durata, il giocatore esce davanti al Municipio e il messaggio lo racconta. L'arresto in sospeso è nel salvataggio.
 - **Prova:** 384 test superati. Prova dal vivo: risveglio, circa 3 ore e mezza in cella, uscita davanti al Municipio alle 10:26.
 - **Cosa manca:** arresto per altri reati del giocatore; vedere la cella da dentro.
+
+## D-109 — Denuncia per minacce
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** un villico minacciato dal giocatore (D-071) può denunciarlo, con la stessa probabilità settimanale e la stessa finestra di 4 settimane del ricatto (D-101). La pena è una multa di 200 € × cpi, che esce dal paese, e 12 ore reali in cella (D-108). Con più denunce vale la pena di cella più lunga.
+- **Corretto:** il ricatto (D-100, D-101) leggeva l'assertività tra le abilità sociali, dove non c'è, e la trovava sempre a 50. Ora la legge nei tratti del carattere.
+- **Prova:** 384 test superati. Prova dal vivo con 17 villici decisi minacciati: 13 denunciano entro 4 settimane, il giocatore paga le multe finché ha soldi (300 €) e va in cella per 12 ore.

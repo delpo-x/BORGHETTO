@@ -17,8 +17,8 @@ func test_demand_is_bounded() -> void:
 
 
 func test_timid_and_attached_pay_more_often() -> void:
-	var timid := {"social": {"assertiveness": 10}}
-	var bold := {"social": {"assertiveness": 90}}
+	var timid := {"traits": {"assertiveness": 10}}
+	var bold := {"traits": {"assertiveness": 90}}
 	assert_true(b.chance(timid, 80) > b.chance(bold, 0))
 
 
@@ -30,8 +30,8 @@ func test_honest_who_refuses_confesses() -> void:
 
 
 func test_bold_victims_report_more() -> void:
-	var bold := {"social": {"assertiveness": 90}}
-	var timid := {"social": {"assertiveness": 3}}
+	var bold := {"traits": {"assertiveness": 90}}
+	var timid := {"traits": {"assertiveness": 3}}
 	assert_true(b.reports(bold, 20))
 	assert_false(b.reports(timid, 20))
 	assert_eq(b.fine(40000), 20000)
