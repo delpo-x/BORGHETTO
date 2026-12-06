@@ -65,7 +65,10 @@ static func ongoing(funerals: Array, place: String, day: int, minute: int) -> Di
 
 ## Households that inherit from `id`: [] when their own household still has
 ## someone (the money stays), ["fuori"] when there is no heir.
-static func heirs(id: String, by_id: Dictionary, households: Array) -> Array:
+## D-110: `spouse` (the player's account, when married to `id`) shares with
+## the first group of heirs; a parent missing from by_id under `player_id` is
+## the player, who inherits as a parent.
+static func heirs(id: String, by_id: Dictionary, households: Array, spouse := "", player_id := "player") -> Array:
 	var p: Dictionary = by_id[id]
 	for h: Dictionary in households:
 		if h["id"] == p.get("household", "") and not (h["members"] as Array).is_empty():
@@ -86,21 +89,25 @@ static func heirs(id: String, by_id: Dictionary, households: Array) -> Array:
 	for par: String in p.get("parents", []):
 		if by_id.has(par) and Lifecycle.is_alive(by_id[par]):
 			parents.append(by_id[par])
+		elif par == player_id:
+			parents.append({"household": player_id})
 	for group: Array in [children, parents, siblings]:
 		if not group.is_empty():
 			var out := {}
 			for o: Dictionary in group:
 				out[str(o["household"])] = true
+			if spouse != "":
+				out[spouse] = true
 			var ids: Array = out.keys()
 			ids.sort()
 			return ids
-	return ["fuori"]
+	return [spouse] if spouse != "" else ["fuori"]
 
 
 ## Money after the death of `id`: the family pays the funeral, then the
 ## inheritance moves. Returns {state, paid, inherited: {account: cents}}.
 ## `state` is the economy (see purse.gd); ledger lines are added.
-func settle(state: Dictionary, id: String, by_id: Dictionary, households: Array, day: int) -> Dictionary:
+func settle(state: Dictionary, id: String, by_id: Dictionary, households: Array, day: int, spouse := "") -> Dictionary:
 	var st := state.duplicate(true)
 	var acc: Dictionary = st["accounts"]
 	var hh := str(by_id[id].get("household", ""))
@@ -115,7 +122,7 @@ func settle(state: Dictionary, id: String, by_id: Dictionary, households: Array,
 			acc[bill[0]] = int(acc.get(bill[0], 0)) + c
 			out["paid"] += c
 			ledger.append({"day": day, "minute": 0, "from": hh, "to": bill[0], "cents": c, "reason": bill[2]})
-	var to := heirs(id, by_id, households)
+	var to := heirs(id, by_id, households, spouse)
 	var left := int(acc[hh])
 	if to.is_empty() or left <= 0:
 		return out

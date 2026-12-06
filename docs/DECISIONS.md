@@ -1172,3 +1172,10 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Decisione:** un villico minacciato dal giocatore (D-071) può denunciarlo, con la stessa probabilità settimanale e la stessa finestra di 4 settimane del ricatto (D-101). La pena è una multa di 200 € × cpi, che esce dal paese, e 12 ore reali in cella (D-108). Con più denunce vale la pena di cella più lunga.
 - **Corretto:** il ricatto (D-100, D-101) leggeva l'assertività tra le abilità sociali, dove non c'è, e la trovava sempre a 50. Ora la legge nei tratti del carattere.
 - **Prova:** 384 test superati. Prova dal vivo con 17 villici decisi minacciati: 13 denunciano entro 4 settimane, il giocatore paga le multe finché ha soldi (300 €) e va in cella per 12 ore.
+
+## D-110 — Il giocatore erede
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Contesto:** con D-102 e D-103 il giocatore può avere figli e sposarsi con un villico, ma l'eredità (D-061) guardava solo le famiglie dei villici: alla morte del coniuge o di un figlio rimasto solo i soldi andavano ad altri o allo Stato.
+- **Decisione:** `Funerals.heirs` accetta il conto del coniuge: se il morto era sposato con il giocatore (relazione "married"), il giocatore divide l'eredità con il primo gruppo di eredi (figli, poi genitori, poi fratelli), o la prende tutta se non ce ne sono. Un genitore che non è tra i villici ed è il giocatore conta come genitore: un figlio del giocatore morto senza casa propria lascia a lui. L'eredità resta a chi vive ancora nella casa, come prima.
+- **Prova:** test 385 su 385 (uno nuovo per il giocatore genitore e coniuge).
+- **Cosa manca:** il giocatore non muore, quindi nessuno eredita da lui; i figli segreti (D-097) non ereditano dal padre naturale.

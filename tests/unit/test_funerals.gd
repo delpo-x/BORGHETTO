@@ -57,3 +57,12 @@ func test_money_stays_with_whoever_is_left_or_goes_to_the_state() -> void:
 	by_id.erase("marco")
 	by_id.erase("anna")
 	assert_eq(Funerals.heirs("rosa", by_id, households), ["fuori"], "senza eredi: allo Stato")
+	assert_eq(Funerals.heirs("rosa", by_id, households, "player"), ["player"], "il coniuge giocatore eredita")
+
+
+func test_player_inherits_as_parent_and_spouse() -> void:
+	households[0]["members"] = []
+	var kid := {"id": "kid", "household": "hh_1", "parents": ["player", "anna"], "alive": true}
+	var solo := {"kid": kid}
+	assert_eq(Funerals.heirs("kid", solo, households), ["player"], "figlio del giocatore senza altri: al giocatore")
+	assert_true(Funerals.heirs("rosa", by_id, households, "player").has("player"), "il coniuge divide con i figli")

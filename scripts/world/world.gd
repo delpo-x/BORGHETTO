@@ -2732,7 +2732,8 @@ func live_week() -> Dictionary:
 		for id: String in out["deaths"]:
 			funerals.append(_funerals.plan(id, people_by_id, clock.day(), _workplaces))
 			if not economy.is_empty():
-				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day())
+				var wed := str((relations.get(id, {}) as Dictionary).get("romance", "")) == "married"
+				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day(), Purse.PLAYER if wed else "")
 				economy = res["state"]
 				Log.info("World", "funerale di %s: pagati %s, eredità %s" % [id, Purse.money(int(res["paid"])), str(res["inherited"])])
 	if not _rep.data.is_empty():

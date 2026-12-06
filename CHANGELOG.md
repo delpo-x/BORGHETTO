@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il giocatore eredita dal coniuge e dai figli rimasti senza famiglia (D-110).
+
 - Chi viene minacciato dal giocatore può denunciarlo: multa e cella (D-109).
 
 - Il giocatore denunciato per ricatto passa qualche ora in cella al Municipio (D-108).
