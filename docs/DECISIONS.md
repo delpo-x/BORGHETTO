@@ -1102,3 +1102,9 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Decisione:** nel corteggiamento c'è "Passate la notte insieme", dalla frequentazione in poi (anche con un ex). Servono simpatia 30, confidenza 25 e attrazione 60, più il sovrappiù per chi ha un partner. Chi è fedele rifiuta e i minori sono esclusi (D-032). La notte è raccontata, mai descritta. Se il villico ha un partner, nasce una relazione segreta (D-097): il partner può scoprirla, e allora perde simpatia verso il giocatore e il paese ne parla ("…se la intendeva con te"). Se il villico è una donna fino a 45 anni e il giocatore un uomo, c'è il 4 % che nasca un figlio: porta il cognome del partner di lei e il giocatore resta il padre segreto.
 - **Prova:** 376 test superati.
 - **Cosa manca:** la gravidanza della giocatrice; i figli del giocatore nella sua famiglia e nell'eredità.
+
+## D-099 — Il segreto gira e il giocatore può svelarlo
+- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Decisione:** chi inizia una relazione segreta si confida con l'amico più caro: la persona con cui ha più simpatia, che non sia il partner né l'amante. L'amico impara una storia di "tradimento" che poi gira come ogni pettegolezzo (D-049), e così il giocatore può sentirla. Se il giocatore la racconta al partner tradito (operazione "Racconta quello che sai") e la relazione c'è davvero, il partner lo scopre subito, con gli stessi effetti di D-097, e appare un messaggio. Finché la relazione dura, il partner perde 2 di simpatia a settimana verso chi tradisce: qualcosa si nota.
+- **Prova:** 376 test superati. Prova dal vivo: dopo il racconto la relazione si chiude e la simpatia del partner scende a −60. A inizio partita nessuno raccoglie la confidenza, perché i legami tra villici sono ancora vuoti.
+- **Cosa manca:** il ricatto con il segreto; il giocatore come amico a cui ci si confida.

@@ -1508,25 +1508,16 @@ func _affairs_week(events: Array) -> void:
 			lovers.erase(k)
 	for pair: Array in _couples.affairs_started(links, people_by_id, _gen.attraction, seed, week, lovers):
 		lovers[NpcInteractions.key(pair[0], pair[1])] = week
+		_confide(pair)
 	var f: Dictionary = _couples.data.get("affairs", {})
+	for k: String in lovers.keys():
+		for id: String in k.split("|"):
+			var c: Dictionary = people_by_id.get(id, {})
+			var mate := str(c.get("partner", ""))
+			if mate != "" and people_by_id.has(mate):
+				_think_less(mate, id, int(f.get("suspicion", 0)))  # D-099: it shows
 	for d: Dictionary in _couples.discovered(lovers, people_by_id, seed, week):
-		for pair: Array in [[d["partner"], d["cheater"], int(f["betrayal_warmth"])], [d["partner"], d["lover"], int(f["lover_warmth"])]]:
-			if pair[1] == PLAYER_ID:
-				var pr: Dictionary = relations.get(pair[0], PlayerRelations.empty())
-				pr["warmth"] = clampi(int(pr["warmth"]) + int(pair[2]), -100, 100)
-				relations[pair[0]] = pr
-				continue
-			var lk := NpcInteractions.key(pair[0], pair[1])
-			var l: Dictionary = links.get(lk, {"familiarity": 10, "warmth": {}})
-			var wm: Dictionary = l.get("warmth", {})
-			wm[pair[0]] = clampi(int(wm.get(pair[0], 0)) + int(pair[2]), -100, 100)
-			l["warmth"] = wm
-			links[lk] = l
-		for p: Dictionary in population["people"]:
-			if p.get("secret_father", "") == d["lover"] and (p.get("parents", []) as Array).has(d["cheater"]):
-				p.erase("secret_father")
-		lovers.erase(d["key"])
-		events.append({"kind": "tradimento scoperto", "who": [d["partner"], d["cheater"]], "extra": [d["lover"]]})
+		_affair_found(d, events)
 	for k: String in _couples.affairs_ended(lovers, seed, week):
 		lovers.erase(k)
 	for k: String in lovers.keys():
@@ -1547,6 +1538,53 @@ func _affairs_week(events: Array) -> void:
 		if not h.is_empty():
 			(h["members"] as Array).append(baby["id"])
 		events.append({"kind": "nascita", "who": [mid, mate["id"] if not mate.is_empty() else dad["id"]], "extra": [baby["id"]]})
+
+
+## D-097, D-099: the betrayed partner finds out.
+func _affair_found(d: Dictionary, events: Array) -> void:
+	var f: Dictionary = _couples.data.get("affairs", {})
+	for pair: Array in [[d["partner"], d["cheater"], int(f["betrayal_warmth"])], [d["partner"], d["lover"], int(f["lover_warmth"])]]:
+		if pair[1] == PLAYER_ID:
+			var pr: Dictionary = relations.get(pair[0], PlayerRelations.empty())
+			pr["warmth"] = clampi(int(pr["warmth"]) + int(pair[2]), -100, 100)
+			relations[pair[0]] = pr
+			continue
+		var lk := NpcInteractions.key(pair[0], pair[1])
+		var l: Dictionary = links.get(lk, {"familiarity": 10, "warmth": {}})
+		var wm: Dictionary = l.get("warmth", {})
+		wm[pair[0]] = clampi(int(wm.get(pair[0], 0)) + int(pair[2]), -100, 100)
+		l["warmth"] = wm
+		links[lk] = l
+	for p: Dictionary in population["people"]:
+		if p.get("secret_father", "") == d["lover"] and (p.get("parents", []) as Array).has(d["cheater"]):
+			p.erase("secret_father")
+	lovers.erase(d["key"])
+	events.append({"kind": "tradimento scoperto", "who": [d["partner"], d["cheater"]], "extra": [d["lover"]]})
+
+
+## D-099: who starts an affair tells their closest friend, and the secret
+## travels like any story from there.
+func _confide(pair: Array) -> void:
+	if _gossip.data.is_empty():
+		return
+	for i in 2:
+		var c: Dictionary = people_by_id.get(pair[i], {})
+		var mate := str(c.get("partner", ""))
+		if mate == "":
+			continue
+		var best := ""
+		var top := 0
+		for k: String in links:
+			var ids := k.split("|")
+			if not pair[i] in ids:
+				continue
+			var o: String = ids[1] if ids[0] == pair[i] else ids[0]
+			var wm := int((links[k].get("warmth", {}) as Dictionary).get(pair[i], 0))
+			if o != mate and o != pair[1 - i] and wm > top and people_by_id.has(o) and Lifecycle.is_alive(people_by_id[o]):
+				best = o
+				top = wm
+		if best != "":
+			gossip = Gossip.learn(gossip, best, {"day": clock.day(), "minute": 0, "kind": "tradimento", "who": [pair[i], pair[1 - i]], "extra": [], "place": "", "outcome": ""}, clock.day(), false)
 
 
 func _household(id: String) -> Dictionary:
@@ -3214,6 +3252,24 @@ func _promises_due(day: int) -> void:
 	promises = keep
 
 
+## D-099: the player tells someone their partner cheats on them: if there
+## really is an affair, it is found out now.
+func _told_betrayal(listener: String, who: Array) -> void:
+	if who.size() < 2:
+		return
+	var k := NpcInteractions.key(str(who[0]), str(who[1]))
+	if not lovers.has(k):
+		return
+	for i in 2:
+		if str(people_by_id.get(str(who[i]), {}).get("partner", "")) == listener:
+			var events: Array = []
+			_affair_found({"key": k, "partner": listener, "cheater": str(who[i]), "lover": str(who[1 - i])}, events)
+			_family_news(events)
+			_message_cell = player_cell()
+			_hud.show_message("Un segreto svelato", "Hai aperto gli occhi a %s." % people_by_id[listener]["first_name"])
+			return
+
+
 ## A social operation from the composer (GDD §18.4, §18.5).
 func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 	var npc_id: String = _hud.dialogue_panel.npc_id
@@ -3257,6 +3313,8 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 	if r["tell"]:
 		gossip = Gossip.pass_on(gossip, PLAYER_ID, npc_id, story, clock.day())
 		var told: Dictionary = gossip[npc_id][story]
+		if str(told["kind"]) == "tradimento":
+			_told_betrayal(npc_id, told["who"])
 		if (told["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty():
 			reputation = _rep.learned(reputation, npc_id, str(told["kind"]), false)
 		if _gossip.blames(str(told["kind"])):

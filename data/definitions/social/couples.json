@@ -12,7 +12,7 @@
 	"move_in_min": 1,
 	"move_in_max": 156,
 	"affairs": {
-		"_doc": "D-097: intimacy and betrayal between consenting adults (18+, never close family, never sexual violence: only pairs where both want it). Each week a person with a partner may start an affair with someone else they know if familiarity >= min_familiarity, warmth both ways >= min_warmth, attraction both ways >= min_attraction; weekly chance = pct x (100 - honesty) / 50 %. Tourists count (summer flings). An affair ends by itself with end_pct % a week. Each week each partner of a cheater discovers it with discover_pct % (+ curiosity / 10): the partner's warmth toward the cheater drops by betrayal_warmth and toward the lover by lover_warmth, which usually ends the couple (D-092); the town hears it. A woman of 18..max_mother_age in an affair has birth_permille per thousand a week to have a baby: the baby carries the surname of her partner if she has one, and the real father stays a secret (secret_father) until the affair is discovered. The scene is told, never described.",
+		"_doc": "D-097: intimacy and betrayal between consenting adults (18+, never close family, never sexual violence: only pairs where both want it). Each week a person with a partner may start an affair with someone else they know if familiarity >= min_familiarity, warmth both ways >= min_warmth, attraction both ways >= min_attraction; weekly chance = pct x (100 - honesty) / 50 %. Tourists count (summer flings). An affair ends by itself with end_pct % a week. Each week each partner of a cheater discovers it with discover_pct % (+ curiosity / 10): the partner's warmth toward the cheater drops by betrayal_warmth and toward the lover by lover_warmth, which usually ends the couple (D-092); the town hears it. A woman of 18..max_mother_age in an affair has birth_permille per thousand a week to have a baby: the baby carries the surname of her partner if she has one, and the real father stays a secret (secret_father) until the affair is discovered. The scene is told, never described. D-099: who starts an affair confides in their closest friend (highest warmth, not the partner nor the lover), who learns a 'tradimento' story that then spreads like any gossip, so the player can hear of it; telling the betrayed partner (operation 'inform') makes them find out at once. While the affair lasts, the partner's warmth toward the cheater drops by suspicion a week: something shows.",
 		"min_familiarity": 30,
 		"min_warmth": 30,
 		"min_attraction": 55,
@@ -22,6 +22,7 @@
 		"betrayal_warmth": -60,
 		"lover_warmth": -40,
 		"birth_permille": 8,
-		"max_mother_age": 45
+		"max_mother_age": 45,
+		"suspicion": 2
 	}
 }
