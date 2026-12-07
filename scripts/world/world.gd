@@ -143,6 +143,8 @@ var _attack_wait := 0.0
 var _foes := {}              # villager id -> seconds to their next move
 var _npc_hp := {}            # villagers hurt in this fight
 var _offended := {}          # villager id -> hours already reported for them
+var _service_npc := ""       # whose service the player is buying (D-136)
+var lesson_day := -1         # the day of the last speaking lesson
 var _groups := Groups.new()
 var groups: Dictionary = Groups.empty()  # clubs and clans (D-135)
 var _politics := Politics.new()
@@ -844,11 +846,15 @@ func _at_home(home: String, household: String) -> Array:
 		return str(p["household"]) == household and str(p["home"]) == home and npc_where(p, minute) == home)
 
 
-func _ring(household: String) -> void:
+## Who receives customers in that home now (D-132), "" if nobody.
+func _shopkeeper(household: String) -> String:
 	var m := clock.minute_of_day()
 	var shop := _home_business(household)
-	var open := not shop.is_empty() and not holiday() and m >= int(_biz.data["home_from"]) and m < int(_biz.data["home_to"])
-	var r := _visits.answer(_at_home(_bell_home, household), relations, m, str(shop["owner"]) if open else "")
+	return str(shop["owner"]) if not shop.is_empty() and not holiday() and m >= int(_biz.data["home_from"]) and m < int(_biz.data["home_to"]) else ""
+
+
+func _ring(household: String) -> void:
+	var r := _visits.answer(_at_home(_bell_home, household), relations, clock.minute_of_day(), _shopkeeper(household))
 	var line := _visits.text(r["why"])
 	if r["host"] != "":
 		var host: Dictionary = people_by_id[r["host"]]
@@ -879,7 +885,7 @@ func _visit_exit() -> Vector2i:
 func _visit_tick() -> void:
 	if visit.is_empty() or _transitioning or _choice_mode != "" or not _player.input_enabled:
 		return
-	if _visits.answer(_at_home(visit["home"], visit["household"]), relations, clock.minute_of_day())["host"] != "":
+	if _visits.answer(_at_home(visit["home"], visit["household"]), relations, clock.minute_of_day(), _shopkeeper(visit["household"]))["host"] != "":
 		return
 	await _end_visit()
 	_message_cell = player_cell()
@@ -1037,6 +1043,7 @@ func _generate_population() -> void:
 		politics = Politics.from_saved(saved.get("politics"))
 		fight = _combat.from_saved(saved.get("fight"))
 		groups = Groups.from_saved(saved.get("groups"))
+		lesson_day = int(saved.get("lesson_day", -1))
 		town_last = saved.get("town_last", {}) if typeof(saved.get("town_last")) == TYPE_DICTIONARY else {}
 		dream_state = _dreams.from_saved(saved.get("player", {}).get("dream") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
@@ -1099,7 +1106,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
 		"households": population["households"]})
 	if not ok:
@@ -1707,6 +1714,66 @@ func _work_at_home(id: String) -> void:
 		_apply_businesses()
 		save_world()
 		_hud.show_message(label, "Hai lavorato %d ore. L'incasso arriva in cassa al risveglio; l'utile si preleva in Municipio." % (mins / 60))
+
+
+## What `p` sells at home right now (D-136): the business type, {} if none.
+func _service_of(p: Dictionary) -> Dictionary:
+	var r := _business(Business.HOME + str(p["id"]))
+	var m := clock.minute_of_day()
+	if r.is_empty() or _on_call != "" or economy.is_empty() or holiday() or m < int(_biz.data["home_from"]) or m >= int(_biz.data["home_to"]) or str(visit.get("home", "")) != r["building"]:
+		return {}
+	return _biz.type_of(r["type"])
+
+
+func _service_cents(t: Dictionary) -> int:
+	return int(float(t["service"]["cents"]) * _market.cpi(market))
+
+
+func _service_asked(npc_id: String, t: Dictionary) -> void:
+	var s: Dictionary = t["service"]
+	if t["id"] == "home_cards" and _card_about().is_empty():
+		_hud.dialogue_panel.add_line(NpcCard.title_of(people_by_id[npc_id], knows(npc_id, "name")), "Oggi le carte tacciono. Non ti faccio pagare.", false)
+		return
+	_service_npc = npc_id
+	var options: Array = []
+	for k: String in s.get("options", {"ok": "Paga"}):
+		options.append({"id": k, "label": s.get("options", {"ok": "Paga"})[k]})
+	_ask("service", t["label"], "%s: %s." % [s["label"], Purse.money(_service_cents(t))], options)
+
+
+## Someone whose dream the player does not know yet: adults only.
+func _card_about() -> Dictionary:
+	var pool := living().filter(func(p: Dictionary) -> bool: return int(p["age"]) >= 18 and not Goals.of(p).is_empty() and not Goals.of(p).get("known", false) and p["id"] != _service_npc)
+	return {} if _goals.data.is_empty() or pool.is_empty() else pool[absi(hash([int(population.get("seed", 0)), clock.day(), "carte"])) % pool.size()]
+
+
+func _service_bought(id: String) -> void:
+	var t := _service_of(people_by_id[_service_npc])
+	if t.is_empty():
+		return
+	_hud.dialogue_panel.hide_dialogue()
+	if not _charge(Business.HOME + _service_npc, _service_cents(t), "servizio: " + str(t["id"])):
+		return
+	var s: Dictionary = t["service"]
+	var told := str(s["done"])
+	match str(t["id"]):
+		"home_tailor", "home_hair":
+			var choice: Dictionary = player["choice"]
+			choice["clothes" if t["id"] == "home_tailor" else "hair"] = id
+			player = PlayerProfile.build(choice)
+			_dress_player()
+		"home_lessons":
+			lesson_day = clock.day()
+		"home_sweets":
+			goods = Shop.add(goods, str(s["good"]), 1)
+		"home_cards":
+			var who := _card_about()
+			Goals.of(who)["known"] = true
+			told = told.format({"name": _mayor_name(who["id"]), "dream": _goals.say(who, "label", _foe_name(who))})
+	fast_forward(clock.total_minutes + int(s["minutes"]))
+	_message_cell = player_cell()
+	_hud.show_message(t["label"], told)
+	save_world()
 
 
 ## A villager who owns their home may start working there.
@@ -4683,6 +4750,9 @@ func _on_choice(id: String) -> void:
 	if mode.begins_with("biz"):
 		_business_choice(mode, id)
 		return
+	if mode == "service":
+		_service_bought(id)
+		return
 	if mode == "gift":
 		_give(id)
 		return
@@ -4877,6 +4947,8 @@ func _alive_ids() -> Dictionary:
 ## Personal warmth plus what the villager heard about the player.
 func _with_fame(id: String, rel: Dictionary) -> Dictionary:
 	var fame := Reputation.opinion(reputation, id)
+	if lesson_day == clock.day():
+		fame += int(_biz.type_of("home_lessons")["service"]["warmth"])
 	if fame == 0:
 		return rel
 	var out := rel.duplicate()
@@ -5261,6 +5333,8 @@ func open_dialogue(npc_id: String) -> void:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "dream", "label": _goals.text("topic"), "keywords": []})
 	if politics["running"]:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "vote", "label": _politics.text("topic"), "keywords": []})
+	if not _service_of(p).is_empty():
+		topics.insert(maxi(topics.size() - 1, 0), {"id": "service", "label": _service_of(p)["service"]["label"], "keywords": []})
 	for gt: String in _group_topics(p):
 		topics.insert(maxi(topics.size() - 1, 0), {"id": gt, "label": _groups.text(gt), "keywords": []})
 	var pr := _project_gathering()
@@ -5625,7 +5699,7 @@ func _dress_player() -> void:
 		return
 	var age := float(player.get("age", 25))
 	var beard := str(a.get("beard", "none")) in ["short", "full"]
-	_player.set_look(Color("#2b4c7e"), _gen.appearance.hair_color(a, age), _gen.appearance.skin_color(a), beard,
+	_player.set_look(Color(str(player.get("choice", {}).get("clothes", "#2b4c7e"))), _gen.appearance.hair_color(a, age), _gen.appearance.skin_color(a), beard,
 		_gen.appearance.body_sprite(player), _gen.appearance.hairstyle(player))
 
 
@@ -5988,6 +6062,10 @@ func _on_line_sent(topic: String, text: String) -> void:
 		return
 	if not _goals.data.is_empty() and (topic == "dream" or (_goals.data["texts"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k))):
 		_dream_asked(npc_id, p)
+		return
+	if topic == "service":
+		if not _service_of(p).is_empty():
+			_service_asked(npc_id, _service_of(p))
 		return
 	if topic.begins_with("topic_"):
 		if topic in _group_topics(p):

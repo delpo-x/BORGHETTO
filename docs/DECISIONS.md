@@ -1424,3 +1424,12 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 **Verifica.** Un anno simulato: il totale dei soldi resta uguale e un abitante fonda un circolo, che arriva a dodici iscritti.
 
 **Manca.** Ritrovi visibili dei gruppi, ruoli e gerarchia, rapporti tra gruppi. Il nome del gruppo non si sceglie. La somma chiesta ai negozi è fissa.
+
+## D-136 — Comprare i servizi delle attività in casa
+
+- **Come:** si suona, si entra negli orari di lavoro e si parla con chi gestisce l'attività. Il prezzo segue i prezzi del paese e va in cassa all'attività. Il servizio fa passare il tempo.
+- **Sartoria:** vestito nuovo in cinque colori. **Parrucchiere:** nuovo colore di capelli. Sono visibili sul personaggio e restano nel salvataggio.
+- **Lezioni:** per quel giorno la gente ascolta più volentieri (10 punti di simpatia in più per richieste, inviti e voti).
+- **Dolci:** un vassoio da mangiare o regalare. **Cartomante:** rivela il sogno vero di un adulto del paese.
+- **Errore corretto:** una persona sconosciuta che entrava come cliente veniva accompagnata alla porta subito dopo.
+- **Manca:** clienti visibili nelle case. Gli abitanti spendono già in queste attività con la spesa settimanale (D-132).

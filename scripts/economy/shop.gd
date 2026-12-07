@@ -36,12 +36,12 @@ func load_text(text: String) -> bool:
 	return errors.is_empty()
 
 
-## Item definition by id, from any shop ({} if unknown).
+## Item definition by id, from any shop or homemade ({} if unknown).
 func item(id: String) -> Dictionary:
 	for s: String in data.get("shops", {}):
 		if data["shops"][s]["items"].has(id):
 			return data["shops"][s]["items"][id]
-	return {}
+	return data.get("homemade", {}).get(id, {})
 
 
 ## Full stock for every shop not yet in `stock`.

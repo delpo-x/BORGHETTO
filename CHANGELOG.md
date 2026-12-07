@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Servizi comprabili da chi lavora in casa: vestiti, capelli, lezioni, dolci, carte (D-136). Chi entra come cliente non viene più accompagnato subito alla porta.
 - Gruppi: circoli aperti, clan segreti con il pizzo ai negozi, circoli fondati dagli abitanti (D-135).
 - Combattimento: pulsante Attacca (tasto F), pugni, coltello e fucile, mira automatica con scelta del bersaglio, tiro di dado per gli spari (50%, polizia 62,5%), arresto e multa (D-133).
 - Le undici auto disegnate sono nel parcheggio, nell'autosalone e in officina (D-134).
