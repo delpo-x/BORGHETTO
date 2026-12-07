@@ -11,8 +11,8 @@ La beta è il gioco per un solo giocatore, senza intelligenza artificiale e senz
 1. **Chiudere la Fase 2:** interni dei luoghi di lavoro, PNG che si evitano. Fatto il 2026-12-04: la posizione del giocatore si salva; bisogni e scelte del tempo libero dei PNG (D-041); chiesa e piazza in uso (D-042).
 2. **Chiudere la Fase 3:** voci di paese con fonti e credenze, testimoni, reputazione, le operazioni sociali (minacciare e pagare con D-071, informare e promettere con D-072), il telefono (v1 con D-073).
 3. **Fase 4, economia:** denaro, inventari, negozi, stipendi, transazioni senza duplicazioni.
-4. **Il nucleo della Fase 5:** obiettivi dei PNG, pettegolezzi, coppie che si formano tra PNG, un regista degli eventi con eventi rari.
-5. **Lo scopo del giocatore:** cosa si fa in una partita e come la si "vince" o la si vive. Va deciso con il committente prima del punto 3.
+4. **Il nucleo della Fase 5:** obiettivi dei PNG, pettegolezzi, coppie che si formano tra PNG, un regista degli eventi con eventi rari. Prima versione del regista fatta, con otto eventi in piazza (D-120). Gli adulti hanno sogni propri (D-121).
+5. **Lo scopo del giocatore:** cosa si fa in una partita e come la si "vince" o la si vive. Prima versione fatta: il giocatore sceglie un sogno e ne segue i passi, senza poter perdere (D-119). Il diario raccoglie missioni, resoconto, persone e piani (D-122).
 
 Restano fuori dalla beta, rimandati alla versione 1.0: interprete IA integrato (Fase 6), multiplayer LAN (Fase 7), ottimizzazione su smartphone (Fase 8). La voce delle battute con l'IA (spenta di serie) resta com'è.
 

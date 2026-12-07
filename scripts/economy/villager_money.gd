@@ -91,7 +91,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	var jobs := {}
 	for j: Dictionary in jobs_cat.get("jobs", []):
 		jobs[j["id"]] = j
-	var rep := {"wages": 0, "unpaid_wages": 0, "pensions": 0, "support": 0, "short": [], "moved": 0, "spent": 0}
+	var rep := {"wages": 0, "unpaid_wages": 0, "pensions": 0, "support": 0, "short": [], "moved": 0, "spent": 0, "spent_by": {}, "billed_by": {}}
 	var payroll := {}
 	for p: Dictionary in people:
 		if not p.get("deceased", false) and jobs.has(str(p.get("job", ""))):
@@ -158,6 +158,9 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 				takings[bill[0]] = int(takings.get(bill[0], 0)) + int(bill[1])
 				if bill[0] == data["food_to"]:
 					rep["spent"] += int(bill[1])
+					rep["spent_by"][hh] = int(bill[1])
+				elif bill[0] != "parrocchia":
+					rep["billed_by"][hh] = int(rep["billed_by"].get(hh, 0)) + int(bill[1])
 			else:
 				short = true
 		if short:
@@ -173,6 +176,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			if part > 0 and _move(acc, hh, s, part, rep):
 				takings[s] = int(takings.get(s, 0)) + part
 				rep["spent"] += part
+				rep["spent_by"][hh] = int(rep["spent_by"].get(hh, 0)) + part
 	for b: String in takings:
 		if b == OUT or b == "comune" or b == "parrocchia":
 			continue

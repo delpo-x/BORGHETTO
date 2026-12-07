@@ -2,7 +2,7 @@
 	"schema_version": 1,
 	"_doc": "Crimes and arrests among villagers, v1 (D-048, principle D-036: the town is law-abiding, crime is a rare exception). Only adults commit crimes, never minors. A brawl can follow a serious quarrel (the rare 'feud' encounter): brawl_from_feud percent, times the higher impulsiveness of the two /50. Shoplifting can happen while someone is shopping (activities in theft_activities): theft_per_10000 per quarter hour, times (100 - honesty)/50 and impulsiveness/50. Whoever does it is caught with caught_base percent, plus caught_per_officer for each police officer on duty in the Municipio, at most caught_max. Caught: held in the cells (D-043) for 'hours' of that crime, real hours (D-062); with the cells full, reported and released. log_keep = how many crimes the town remembers. Values are defaults to tune.",
 	"min_age": 18,
-	"brawl_from_feud": 30,
+	"brawl_from_feud": 3,
 	"theft_per_10000": 6,
 	"theft_activities": ["shopping", "shops"],
 	"caught_base": 30,

@@ -44,6 +44,15 @@ func test_services_paid_in_town() -> void:
 	assert_eq(vm.payer_for({"id": "truck_driver", "workplace": ""}), "fuori")
 
 
+func test_outside_clients_pay_only_for_filled_jobs() -> void:
+	var notary := {"job": "notary", "status": "worker"}
+	var fees: Dictionary = tr.client_fees([notary, {"job": "baker", "status": "worker"}], 1, 7)
+	assert_eq(fees.keys(), ["notary"], "solo i mestieri con clienti fuori")
+	assert_true(int(fees["notary"]) > 0)
+	assert_true(int(tr.client_fees([notary], 1, 7, 0.5)["notary"]) < int(fees["notary"]), "mezza settimana, meno parcelle")
+	assert_eq(tr.client_fees([{"job": "notary", "status": "worker", "deceased": true}], 1, 7), {})
+
+
 func test_visible_tourists() -> void:
 	assert_eq(tr.visible_count(0), 0)
 	assert_eq(tr.visible_count(30), 3)

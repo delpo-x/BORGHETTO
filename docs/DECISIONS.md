@@ -1179,3 +1179,156 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Decisione:** `Funerals.heirs` accetta il conto del coniuge: se il morto era sposato con il giocatore (relazione "married"), il giocatore divide l'eredità con il primo gruppo di eredi (figli, poi genitori, poi fratelli), o la prende tutta se non ce ne sono. Un genitore che non è tra i villici ed è il giocatore conta come genitore: un figlio del giocatore morto senza casa propria lascia a lui. L'eredità resta a chi vive ancora nella casa, come prima.
 - **Prova:** test 385 su 385 (uno nuovo per il giocatore genitore e coniuge).
 - **Cosa manca:** il giocatore non muore, quindi nessuno eredita da lui; i figli segreti (D-097) non ereditano dal padre naturale.
+
+## D-111 — Chi paga la banca, i professionisti e i media
+- **Data:** 2026-12-07 · **Stato:** in vigore per notaio, agente immobiliare e media; superata da D-112 per direttore di banca e avvocato
+- **Contesto:** con D-089 le vendite fisse fuori paese sono andate a zero. Palazzo degli uffici e casa dei media vivevano solo della spesa delle famiglie, che non copre i loro stipendi. Un anno simulato sul mondo 20261202: 10 licenziamenti in paese tra le settimane 4 e 10. A fine anno mancavano direttore di banca, avvocato, notaio, speaker radiofonico e conduttore del TG. Senza direttore lo sportello è chiuso: niente prestiti né appartamenti (D-082, D-084). Lo stipendio delle tre professioni chiuse vacanti era salito al tetto, e il datore non poteva più permettersele.
+- **Decisione:**
+  - Il direttore di banca è pagato dalla sede centrale, cioè da "fuori" (`job_payers`). Pagarlo dalla cassa della filiale l'avrebbe svuotata di circa 40.000 € l'anno.
+  - Avvocato (500 €), notaio (800 €), agente immobiliare e i quattro mestieri dei media (300 € ciascuno) portano ogni settimana soldi di clienti e inserzionisti di fuori al loro datore, ±15%. Se il posto è vuoto i soldi non arrivano. Conta anche il giocatore, se occupa uno di quei posti.
+  - Le cifre non seguono i prezzi del paese. Una prima versione indicizzata faceva crescere troppo le casse.
+  - Dati in `trade.json` → `clients`; logica in `Trade.client_fees` e `world.gd` `_client_fees`.
+- **Prova:** test 387 su 387 (2 nuovi). Simulazione di 104 settimane sullo stesso mondo, dormendo ogni sera:
+  - gli otto posti restano coperti per tutti i due anni;
+  - licenziamenti in paese da 10 a 3, lavoratori da 57 a 60;
+  - indice dei prezzi a 1,32 dopo un anno (1,33 prima della correzione) e 1,32 dopo due;
+  - casse stabili nel secondo anno: uffici circa 30.500 €, media circa 26.500 €.
+- **Cosa manca:** un solo mondo provato; gli stipendi delle professioni chiuse salgono ancora fino al tetto quando il posto è vacante; le schede dei turisti passati restano nel salvataggio e lo fanno crescere (circa 200 in un anno).
+
+## D-112 — Direttore di banca e avvocato vivono dei soldi del paese
+- **Data:** 2026-12-07 · **Stato:** in vigore, su indicazione del committente ("direttore e avvocato pagati da dentro il paese"; l'avvocato guadagna su multe, nuove società, licenziamenti e cause col Comune).
+- **Banca** (`credit.json` → `bank`): la banca paga il suo direttore. Ogni settimana riceve un canone per il conto: 4 € da ogni famiglia, 35 € da ogni attività e dal Comune, per l'indice dei prezzi.
+- **Avvocato** (`legal.json`, `scripts/economy/legal.gd`): le parcelle vanno al conto che gli paga lo stipendio, il palazzo degli uffici, e solo se in paese c'è un avvocato al lavoro.
+  - **Multe:** 20% della multa, oltre alla multa, finché ci sono soldi. Vale per il giocatore e per gli abitanti.
+  - **Nuove attività:** 2% del costo di apertura, compreso nella cifra mostrata alla bacheca.
+  - **Licenziamenti per mancanza di soldi (D-077):** il 50% dei licenziati fa causa, il giocatore sempre. Se il datore ha i soldi si accorda per 2 settimane di stipendio e l'avvocato ne tiene il 20%. Senza accordo non prende nulla.
+  - **Cause col Comune:** ogni settimana, con probabilità del 15%, un adulto fa causa per una tassa, una buca o un permesso. Vince nel 45% dei casi: il Comune paga 400, 900 o 1.500 € per l'indice dei prezzi e l'avvocato ne tiene il 20%. Se perde paga 150 € all'avvocato. L'esito è tra le notizie del risveglio.
+  - **Ricorso del giocatore:** quando il Comune lo multa può fare ricorso. Al risveglio dopo lo sa: 35% di vincerlo e riavere la multa meno il 20%, altrimenti 30 € all'avvocato.
+  - **Consulenze:** 35 € a settimana, per l'indice dei prezzi, da ogni attività e dal Comune. Le altre entrate da sole non coprono uno stipendio.
+- **Multe agli abitanti:** chi è arrestato o denunciato paga anche una multa, 300 € per rissa e 150 € per furto, che esce dal paese. Prima andava solo in cella.
+- **Prova:** test 393 su 393. Simulazione di 104 settimane sul mondo 20261202:
+  - direttore, avvocato e gli altri sei posti sempre coperti, 60 lavoratori, 3 licenziamenti in tutto;
+  - indice dei prezzi 1,31 dopo un anno e 1,32 dopo due;
+  - cassa della banca da 60.000 a 77.800 €, Comune da 50.000 a 76.900 €;
+  - 173 multe, 11 cause col Comune (5 vinte), 3 cause di lavoro, nessun soldo creato.
+  - Parcella su multa, apertura, accordo e ricorsi provati anche con il giocatore, chiamando le funzioni del gioco. Il pannello del ricorso non è stato visto dal vivo.
+- **Cosa manca:** nessuna causa se il giocatore è licenziato per assenze o se un'attività chiude; i turisti non pagano multe.
+
+## D-113 — Meno risse
+- **Data:** 2026-12-07 · **Stato:** in vigore, su richiesta del committente.
+- **Contesto:** le simulazioni di D-111 e D-112 contavano 49 risse l'anno, quasi una per ogni giornata giocata. D-036 vuole i reati come eccezione rara.
+- **Decisione:** `brawl_from_feud` in `crimes.json` passa da 30 a 3: un litigio serio diventa rissa dieci volte meno spesso. Litigi e furti restano come prima.
+- **Prova:** test 393 su 393. Un anno sul mondo 20261202: 4 risse e 5 furti. Con meno multe l'avvocato resta al lavoro: cassa del palazzo degli uffici mai sotto 9.700 € nei controlli ogni 8 settimane, 30.600 € a fine anno.
+
+## D-114 — La banca come azienda
+- **Data:** 2026-12-07 · **Stato:** in vigore, su indicazione del committente (percentuale sui prelievi, mutui e prestiti con tassi propri, multe pagate in banca con commissione, canone del conto).
+- **Entrate** (`credit.json`):
+  - canone settimanale, per l'indice dei prezzi: 2 € da ogni famiglia e dal giocatore, 20 € da ogni attività e dal Comune (prima 4 e 35 €);
+  - 1% di quanto le famiglie spendono nei negozi, come costo dei prelievi, e 1% degli utili che i titolari prelevano dalla loro attività, giocatore compreso;
+  - 2% su bollette e tassa locale, 3% sulle multe;
+  - interessi dei prestiti e margine sui mutui.
+- **Direttore:** alla sua famiglia va il 20% dell'utile della settimana, tolto il suo stipendio.
+- **Tassi:** prestiti personali al tasso di mercato più 2 punti, mutui al tasso di mercato meno 1,5 punti, mai sotto il 2%.
+- **Mutui:** acconto del 20%, 10 anni, rata entro il 40% dello stipendio. I soldi sono della sede centrale ("fuori"); la filiale tiene 1,5 punti l'anno sul debito. Ogni settimana una famiglia in affitto che ha stipendio e risparmi compra la sua casa con probabilità dell'1%. Dopo 3 rate saltate la banca vende la casa al 90% del valore e rende quanto avanza dal debito; la famiglia resta in affitto. Il giocatore può avere un mutuo alla volta.
+- **Multe del giocatore:** ubriachezza, minacce e ricatto non si pagano più subito. Si pagano allo sportello entro due risvegli; dopo vengono prese con il 10% di mora, anche a debito. Senza un direttore in paese non c'è mora. Le multe per minacce e ricatto sono ora intere: prima si fermavano ai soldi che il giocatore aveva. Il ricorso (D-112) sospende la multa: se vinto la annulla, se perso va pagata.
+- **Sportello:** tre voci (multe, prestiti, case e mutui) al posto di un solo elenco.
+- **Corretti intanto:** il pannello delle scelte si apriva schiacciato la prima volta; un tradimento scoperto salvava un rapporto a metà e bloccava gli incontri di quel quarto d'ora.
+- **Prova:** test 397 su 397. Simulazione di 104 settimane sul mondo 20261202, prima della correzione sui tradimenti: banca da 60.000 a 106.200 €, utile tra 220 e 910 € nelle settimane controllate, 4 famiglie con il mutuo, 2 che non hanno ripagato un prestito, 60 lavoratori, indice dei prezzi 1,30. Nessun soldo creato. Pagamento delle multe, mora, ricorsi, mutuo e pignoramento del giocatore provati chiamando le funzioni del gioco; i tre menu visti a schermo.
+- **Cosa manca:** il giocatore ha un solo portafoglio, senza contanti e conto separati, quindi sulla sua spesa non paga prelievi; la cassa della banca cresce e l'utile non ha altra destinazione; un solo mondo provato.
+
+## D-115 — Primi arredi disegnati
+- **Data:** 2026-12-07 · **Stato:** in vigore, approvato dal committente.
+- **Decisione:** letto, armadio e frigorifero della casa del giocatore, generati con Gemini e riportati a pixel reali, sostituiscono i rettangoli colorati. Una zona elenca i suoi arredi in `furniture` (immagine, celle, pavimento sotto); le celle devono essere già solide, quindi urti e interazioni non cambiano. L'armadio e il frigorifero sono accorciati per stare in proporzione con le persone e il muro. Tolto il pezzo d'armadio isolato a destra.
+- **Profondità:** persone e arredi si disegnano in ordine di altezza sullo schermo, in tutte le zone: chi sta dietro è coperto.
+- **Prova:** test 398 su 398, autotest 54 su 54, casa vista a schermo con il giocatore davanti al letto e dietro il frigorifero.
+- **Cosa manca:** tavolo, sedia, tappeto, pianta, cucina, muri e pavimento della casa; tutti gli altri interni, che usano ancora i rettangoli. I pixel degli arredi sono circa il doppio di quelli dei personaggi.
+
+## D-116 — Casa del giocatore tutta disegnata
+- **Data:** 2026-12-07 · **Stato:** in vigore, richiesto dal committente.
+- **Decisione:** anche tavolo, sedia, pianta, cucina, tappeto, parquet e pareti della casa del giocatore sono disegni fatti con Gemini. Un arredo può avere una larghezza propria (`width`), per stare in proporzione con gli altri. Il tappeto è un arredo piatto (`flat`): sta sotto le persone e solo su celle calpestabili. `surfaces` dà alla zona le immagini di pavimento e muri; il muro mostra la parete dove sotto c'è la stanza, altrove un colore pieno. Urti e interazioni non cambiano.
+- **Prova:** test 400 su 400, autotest 54 su 54, casa vista a schermo.
+- **Cosa manca:** la porta di casa è ancora un rettangolo; tutti gli altri interni usano ancora i rettangoli. Lavello, sedia, tavolo e pianta non si usano.
+
+## D-117 — Bar Al Campanile disegnato
+- **Data:** 2026-12-07 · **Stato:** in vigore, richiesto dal committente.
+- **Decisione:** scaffale delle bottiglie, bancone con macchina del caffè e vetrinetta, tavolini e sedie del bar sono disegni fatti con Gemini; piante, parquet e pareti sono quelli della casa. Un arredo si può specchiare (`flip`). `surfaces` può avere anche una porta (`door`): la usano il bar e la casa del giocatore, e se ne vede solo la metà alta. La pianta del locale, gli urti e le interazioni non cambiano.
+- **Prova:** test 400 su 400, autotest 54 su 54, bar visto a schermo con il giocatore davanti e dietro il bancone.
+- **Cosa manca:** gli altri interni usano ancora i rettangoli. Nessuno si siede sulle sedie. I due tavolini sono uguali. La metà bassa della sala è vuota. I pixel di scaffale e bancone sono più fini di quelli degli altri arredi.
+
+## D-118 — Visite nelle case degli abitanti, con arredi riusati
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha chiesto le case e di lavorare in ottica lean: meno sprite possibile, riusando quelli che ci sono. La regola per entrare è una scelta di Claude.
+- **Decisione:** le 14 case private hanno un solo interno, `int_casa_abitanti`, fatto tutto con immagini già esistenti. Chi bussa sceglie il campanello di una famiglia. Apre un adulto che è in casa, tra le 8 e le 22, se conosce il giocatore abbastanza e non lo vede male (stesse soglie del numero di telefono). Dentro c'è solo chi di quella famiglia è in casa. Quando non c'è più nessuno che aprirebbe, o alle 22, la visita finisce davanti alla porta. Il salvataggio durante una visita riporta alla porta. Soglie e testi in `visits.json`.
+- **Prova:** test 404 su 404, autotest 54 su 54; provati a schermo campanelli, rifiuto a uno sconosciuto, ingresso, uscita dalla porta e fine visita alle 22.
+- **Cosa manca:** entrare di nascosto; gli appartamenti sopra Portici e Via Roma; case diverse tra loro. Chi è in casa si vede ancora in strada davanti alla porta, come prima.
+
+## D-119 — I sogni del giocatore
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha scelto i sogni come scopo della partita; i quattro sogni, i passi e le soglie sono una scelta di Claude.
+- **Decisione:** dopo aver creato il personaggio il giocatore può scegliere un sogno: una casa sua, la persona giusta, un'attività che regge, farsi benvolere. Ogni sogno ha tre o quattro passi, letti da soldi, lavoro, case, attività, relazioni e reputazione che il gioco ha già. L'ultimo passo è il sogno: chi eredita una casa senza avere un lavoro l'ha realizzato lo stesso. Dalla tasca si vede a che punto si è e cosa aiuta, e si cambia o si lascia il sogno senza perdere nulla. Il risveglio ricorda il passo attuale. Quando un sogno si realizza la partita continua e se ne può scegliere un altro. Passi, soglie e testi in `dreams.json`.
+- **Salvataggi vecchi:** partono senza sogno; si sceglie dalla tasca.
+- **Prova:** test 408 su 408, autotest 54 su 54; visti a schermo scelta, passi, tasca, risveglio e sogno realizzato (la casa, aggiunta a mano per la prova).
+- **Cosa manca:** i sogni non sono stati giocati dall'inizio alla fine, quindi le soglie sono da tarare. Un sogno realizzato si scopre al risveglio o aprendolo dalla tasca, non sul momento. Gli abitanti non ne parlano e non hanno sogni loro.
+
+## D-120 — Eventi del paese
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha detto di procedere con gli eventi; il catalogo e i numeri sono una scelta di Claude.
+- **Decisione:** al risveglio un regista decide se quel giorno succede qualcosa in piazza, al massimo un evento. Quattro feste tornano ogni anno: Carnevale, festa del paese, vendemmia, auguri di Natale. Gli altri nascono dallo stato del paese: una colletta se una famiglia è in difficoltà, un'assemblea dopo almeno due reati in due mesi, le pulizie in un giorno festivo, più di rado un guasto all'acquedotto. Tra un evento e il successivo passano almeno due settimane, feste escluse. Ci va chi è libero a quell'ora; i minori solo con un adulto di casa. Le famiglie con qualche risparmio spendono alla festa o danno alla colletta; il Comune paga la riparazione.
+- **Il giocatore:** il messaggio del risveglio dice che cosa c'è e a che ora. Vicino alla fontanella il pulsante diventa "Partecipa", una volta per evento: passa del tempo, conosce alcuni dei presenti e a volte se ne parla in paese. Dati in `town_events.json`. Nessun disegno nuovo.
+- **Testimoni:** all'aperto ogni gesto del giocatore era visto da tutte le persone presenti sulla mappa, anche lontane. Ora solo da chi è entro 10 celle (`sight_cells`).
+- **Prova:** test 413 su 413, autotest 54 su 54; festa provata a schermo. Simulazione di circa un anno e mezzo: 15 eventi, tutti i tipi visti, totale dei soldi invariato. Il guasto, uscito due volte, è stato poi reso più raro.
+- **Cosa manca:** la piazza non cambia aspetto durante le feste; gli abitanti non parlano dell'evento, solo di quello che ci ha fatto il giocatore; niente maltempo; i turisti non partecipano.
+
+## D-121 — I sogni degli abitanti
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha chiesto i sogni degli abitanti; i cinque sogni, gli aiuti e i numeri sono una scelta di Claude.
+- **Decisione:** gli adulti del paese possono avere un sogno, uno alla volta, legato alla loro vita: trovare lavoro, comprare casa, trovare l'amore, aprire un'attività, fare pace con qualcuno. Il sogno spinge un po' le regole che c'erano già (assunzioni, acquisto della casa, coppie, nuove attività) e chi vuole fare pace si ammorbidisce ogni settimana. I minori e i turisti non ne hanno.
+- **Il giocatore:** nel dialogo può chiedere "Che cosa sogni?". Chi lo conosce abbastanza risponde, e il giocatore può dare una mano una volta al giorno: soldi, una buona parola, una presentazione, fare da paciere. Il sogno confidato resta nella scheda; quando si avvera, il risveglio lo racconta. Dati in `goals.json`.
+- **Prova:** test e autotest passati; i cinque aiuti e i rifiuti provati con uno script. Simulazione di 53 settimane senza l'intervento del giocatore: nessun errore, totale dei soldi invariato, 83 sogni avverati (76 paci, 3 attività, 2 amori, 1 casa, 1 lavoro).
+- **Cosa manca:** fare pace è troppo comune: a fine anno era il sogno di 45 persone su 86. Il pannello dell'aiuto copre la frase dell'abitante. Gli abitanti non parlano tra loro dei sogni.
+
+## D-122 — Il diario
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha chiesto un diario con le missioni, un resoconto di tutto, una parte in stile Pokédex e un posto dove sviluppare i piani. La forma delle quattro pagine è una scelta di Claude.
+- **Missioni:** il sogno del giocatore con i passi, l'evento di oggi, il lavoro, le multe, le promesse e i sogni che gli abitanti gli hanno confidato.
+- **Resoconto:** quello che è successo, giorno per giorno, dal più recente: notizie del risveglio, soldi e persone conosciute, lavoro, banca, eventi, aiuti, amori. Si tengono le ultime 400 righe.
+- **Persone:** un riquadro numerato per ogni abitante. Chi non è stato incontrato è "???"; gli altri mostrano la figura, il nome se lo si sa e quante notizie si hanno su quattro. Toccandoli si apre la scheda. Nessun disegno nuovo.
+- **Piani:** il giocatore scrive un titolo e dei passi e li spunta. Al massimo 12 piani da 12 passi. Il gioco non li legge e non li controlla.
+- **Comandi:** pulsante "Diario" o tasto J. Mentre è aperto il tempo di gioco è fermo.
+- **Salvataggi vecchi:** partono con il diario vuoto; il resoconto comincia da adesso.
+- **Prova:** test 425 su 425, autotest 54 su 54; le quattro pagine viste a schermo con testo normale e al 200%.
+- **Cosa manca:** i piani interpretati dall'IA previsti dal GDD. Non c'è una ricerca per nome. I turisti non compaiono tra le persone. Il resoconto non registra acquisti, chiacchiere e regali.
+
+## D-123 — Paese e interni disegnati, passo e seduti
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha chiesto di controllare i disegni nuovi e inserirli.
+- **Interni:** i 14 rimasti hanno pavimento, pareti e arredi. Un arredo può ripetersi (`repeat`), stare appoggiato su un altro (`lift`) e fare da posto a sedere (`seat`). Una zona può avere due pavimenti (`floors`).
+- **Esterno:** `street_view.gd` disegna terreno, tetti, facciate, porte, alberi, siepi, filari e cartelli partendo dalle caselle della mappa. Mappa, collisioni e porte non cambiano. Le facciate guardano in basso; una porta su un altro lato si vede come un piccolo ingresso sul tetto.
+- **Passo:** due pose che si alternano, ferme con il movimento ridotto. Le ricava `build_villager_sheet.py` dai corpi già nel foglio, perché le immagini in `persone/passo/` hanno le donne con i capelli e nel gioco i capelli sono uno strato a parte.
+- **Seduti:** chi è in un edificio senza una postazione di lavoro prende il posto libero più vicino. Oggi succede in chiesa e su una sedia del bar.
+- **Prova:** test 427 su 427, autotest 54 su 54; 15 interni e 8 punti del paese visti a schermo, 60 fotogrammi al secondo sul PC. La chiesa piena è stata provata mettendo le persone a mano.
+- **Cosa manca:** in chiesa si siedono dando le spalle all'altare, perché panca e posa esistono solo di fronte. Il giocatore non può sedersi. Alla panca della piazza, a scuola e in sala d'attesa non si siede nessuno. Il parcheggio è senza auto: le caselle sono calpestabili. Non provato su telefono.
+
+## D-124 — Secondo gruppo di disegni
+- **Data:** 2026-12-07 · **Stato:** in vigore. Completa D-123: risolve la chiesa di spalle, la scuola senza posti e il parcheggio vuoto.
+- **Seduti:** un posto ha un verso (`front`, `back`, `right`, `left`) e la persona usa la posa corrispondente. In chiesa guardano l'altare e la panca li copre fino alla testa. A scuola ci sono 6 posti, al bar 4.
+- **Interni:** altare e crocifisso in chiesa, lavagna a scuola, letti singoli in ambulatorio e rifugio, sbarre di lato nelle celle, vetrina per panificio e macelleria.
+- **Strada:** cinque mezzi fermi nel parcheggio (due auto colorate, una bianca, taxi, camion) e 11 lampioni, tutti solidi. Filari con l'uva, porte laterali sulle case, portone ad arco alla cantina.
+- **Bancarelle:** due, in piazza, solo durante le feste. Se il giocatore è sul posto, aspettano che si sposti.
+- **Mappa:** auto e lampioni sono stati aggiunti a mano in `ext_borghetto.json`. `tools/mapgen/borghetto_exterior.py` è rimasto indietro: se lo si lancia, li cancella.
+- **Prova:** test 427 su 427, autotest 54 su 54; interni, strada e bancarelle visti a schermo, 60 fotogrammi al secondo sul PC. Chiesa piena e festa sono state provate forzandole con uno script.
+- **Cosa manca:** i lampioni non fanno luce di notte. Taxi e camion non si muovono. Nessuno si sdraia a letto, quindi le pose sdraiate non sono usate. I posti a scuola sono pochi per gli alunni. In chiesa dei bambini piccoli si vede solo la cima della testa. Le porte sul lato alto delle case restano piccoli ingressi sul tetto. Il giocatore non può sedersi. Non provato su telefono.
+
+## D-125 — Animali
+- **Data:** 2026-12-07 · **Stato:** in vigore. Il committente ha chiesto di inserire gli animali disegnati.
+- **In strada:** tre gatti (piazza, casa del giocatore, vigna) e due cani (un cortile a sud, il rifugio). Camminano attorno al loro posto, evitano la strada e le porte e si siedono. Con il movimento ridotto restano seduti. Posti e colori sono in `animals` nel file della zona.
+- **Al chiuso:** due cani e un gatto nei box del rifugio, davanti alle sbarre perché dietro non si distinguevano; un coniglio in gabbia sul bancone del negozio di animali.
+- **Prova:** test 428 su 428, autotest passato; animali visti a schermo, tranne il gatto nero della vigna.
+- **Cosa manca:** sono solo scena. Non hanno padrone, non si accarezzano, non si adottano né si comprano, e gli abitanti non li notano. Si vedono anche di notte. Le zampe non si muovono: c'è un solo disegno in piedi.
+
+## D-126 — Contrabbando di animali protetti
+- **Data:** 2026-12-07 · **Stato:** in vigore, senza i disegni degli animali. Il committente vuole animali leggendari solo in situazioni speciali, come il contrabbando, e li ha scelti "rari ma veri". Specie e regole sono una scelta di Claude.
+- **Chi:** solo i personaggi dei giocatori possono attivarlo (regola del committente). Gli abitanti non fanno mai contrabbando.
+- **Animali:** lupo, lince, aquila reale, cervo bianco. Non si vedono mai in giro.
+- **Quando:** solo se il giocatore lo propone a voce a un abitante, con una frase che dice l'intenzione e l'animale ("Ti va di fare contrabbando di un lupo?"). Il gioco non offre mai niente da solo (regola del committente).
+- **Chi risponde:** un adulto poco onesto (fino a 35) che conosce il giocatore (familiarità da 20) passa parola e subito scrive un numero sconosciuto, al massimo una volta ogni 84 giorni del paese. Chi è molto onesto (da 65) e gli agenti si indignano e la voce gira. Gli altri non vogliono saperne. Un minore non capisce e non succede niente.
+- **Scelte:** denunciare, rifiutare o accettare. L'offerta scade al risveglio dopo. Chi accetta ha una cassa in casa e due notti per consegnarla al camion del parcheggio, dalle 21 alle 3, per 900-2.000 euro. Può sempre chiamare il rifugio e far salvare l'animale.
+- **Rischi:** a ogni risveglio i vicini possono sentire l'animale (15%). Alla consegna può denunciare un adulto entro 10 celle, secondo la sua onestà; un agente lo fa sempre. Chi è in casa non conta. Scoperti: multa di 3.000 euro, 48 ore reali di cella con la regola di D-108, voci in paese, animale al rifugio per un po'. Chi denuncia o salva l'animale guadagna stima.
+- **Minori:** non denunciano e non imparano la storia come testimoni.
+- **Prova:** test 434 su 434, autotest 54 su 54. Proposta, offerta, cassa, consegna pagata e rifugio provati a schermo con uno script; multa e scoperta dai vicini solo con lo script. Il totale dei soldi non cambia.
+- **Disegni:** lupo, lince, aquila e cervo bianco sono arrivati il 2026-12-07 (`assets/sprites/furniture/`) e il gioco li usa al posto della cassa.
+- **Limiti:** dopo le 23 le strade sono quasi vuote, quindi il rischio vero è tenere la cassa in casa. Il giocatore non si vede mentre porta la cassa.

@@ -1,0 +1,35 @@
+{
+	"schema_version": 1,
+	"_doc": "Villagers' dreams, v1 (D-121, GDD 3.3). Each week every adult in town without a dream who could have one gets one with pick_pct %, drawn among those their life allows: lavoro (unemployed), casa (the household pays rent), amore (adult, no living partner, not with the player, up to love_max_age), attivita (the founder's age, ambition and prudence, no business yet), pace (feels below foe_warmth toward someone in town). A dream changes what happens: who dreams of love forms couples `boost` times as easily, of a business opens one `boost` times as easily, of a home buys `boost` times as easily; who wants peace warms by peace_week a week toward the other. The player can ask about it (familiarity >= tell_familiarity) and then help once per played day: word (a good word: the next hiring prefers them by word_score), money (cents to the household), match (introduces a single they know and who could like them both ways: link_familiarity and link_warmth), peace (peace_help warmth on both sides). Helping gives help_warmth; when the dream comes true after the player's help, done_warmth. Never with minors. Values are defaults to tune.",
+	"pick_pct": 25,
+	"boost": 2,
+	"love_max_age": 70,
+	"foe_warmth": -15,
+	"peace_week": 2,
+	"tell_familiarity": 15,
+	"word_score": 40,
+	"link_familiarity": 15,
+	"link_warmth": 12,
+	"peace_help": 15,
+	"help_warmth": 6,
+	"done_warmth": 15,
+	"goals": {
+		"lavoro": {"label": "trovare un lavoro", "say": "Vorrei trovare un lavoro. Stare a casa mi pesa.", "help": "word", "help_label": "Metti una buona parola in giro", "thanks": "Davvero lo faresti? Grazie, è già tanto.", "true": "ha trovato lavoro"},
+		"casa": {"label": "comprare casa", "say": "Pago l'affitto da una vita. Mi piacerebbe una casa mia.", "help": "money", "cents": 5000, "help_label": "Dai {cents} per la casa", "thanks": "Non so cosa dire. Li metto da parte per la casa.", "true": "ha comprato casa"},
+		"amore": {"label": "trovare l'amore", "say": "Mi piacerebbe avere qualcuno accanto, la sera.", "help": "match", "help_label": "Presenta qualcuno che conosci", "thanks": "{other}? Va bene, un caffè insieme lo prendo volentieri.", "true": "ha trovato l'amore"},
+		"attivita": {"label": "aprire un'attività", "say": "Ho in testa un'attività tutta mia. Mi mancano i soldi e un po' di coraggio.", "help": "money", "cents": 10000, "help_label": "Dai {cents} per l'attività", "thanks": "Ci credi anche tu, allora! Non li spreco.", "true": "ha aperto un'attività"},
+		"pace": {"label": "fare pace con {other}", "say": "Con {other} ci siamo fatti male. Vorrei chiuderla lì.", "help": "peace", "help_label": "Fai da paciere con {other}", "thanks": "Se ci parli tu, forse mi ascolta. Grazie.", "true": "ha fatto pace con {other}"}
+	},
+	"texts": {
+		"topic": "Chiedi che cosa sogna",
+		"keywords": ["sogni", "sogno", "desider", "cosa vorresti"],
+		"stranger": "I miei sogni? Non ci conosciamo abbastanza.",
+		"none": "Sto bene così, non mi manca niente.",
+		"minor": "Da grande? Non lo so ancora!",
+		"again": "Oggi hai già fatto abbastanza per me.",
+		"title": "Il suo sogno",
+		"no_match": "Non conosci nessuno che faccia al caso.",
+		"news": "{name} {true}.",
+		"news_thanks": "{name} {true}, anche grazie a te."
+	}
+}

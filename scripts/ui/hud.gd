@@ -8,6 +8,8 @@ signal map_pressed
 signal settings_pressed
 signal pocket_pressed
 signal phone_pressed
+signal diary_pressed
+signal message_shown(title: String, text: String)
 
 const JoystickScript := preload("res://scripts/ui/virtual_joystick.gd")
 const MapPanelScript := preload("res://scripts/ui/map_panel.gd")
@@ -16,6 +18,7 @@ const SettingsPanelScript := preload("res://scripts/ui/settings_panel.gd")
 const NpcCardScript := preload("res://scripts/ui/npc_card.gd")
 const DialoguePanelScript := preload("res://scripts/ui/dialogue_panel.gd")
 const PlayerCreationScript := preload("res://scripts/ui/player_creation.gd")
+const DiaryPanelScript := preload("res://scripts/ui/diary_panel.gd")
 const ChoicePanelScript := preload("res://scripts/ui/choice_panel.gd")
 
 var last_message := ""
@@ -37,6 +40,7 @@ var npc_card: Control
 var dialogue_panel: Control
 var player_creation: Control
 var choice_panel: Control
+var diary_panel: Control
 var _root: Control
 var _place_panel: PanelContainer
 var _corner: Control
@@ -168,6 +172,15 @@ func _ready() -> void:
 	MapPanelScript.press_feedback(phone_button)
 	corner.add_child(phone_button)
 
+	var diary_button := Button.new()
+	diary_button.text = "Diario"
+	diary_button.custom_minimum_size = Vector2(156, 60)
+	diary_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(diary_button, 24)
+	diary_button.pressed.connect(func() -> void: diary_pressed.emit())
+	MapPanelScript.press_feedback(diary_button)
+	corner.add_child(diary_button)
+
 	map_panel = MapPanelScript.new()
 	root.add_child(map_panel)
 
@@ -181,7 +194,10 @@ func _ready() -> void:
 	choice_panel = ChoicePanelScript.new()
 	root.add_child(choice_panel)
 
-	# The card opens on top of the dialogue.
+	diary_panel = DiaryPanelScript.new()
+	root.add_child(diary_panel)
+
+	# The card opens on top of the dialogue and the diary.
 	npc_card = NpcCardScript.new()
 	root.add_child(npc_card)
 
@@ -236,6 +252,7 @@ func show_message(title: String, text: String) -> void:
 	_msg_text.text = text
 	_msg_panel.visible = true
 	last_message = text
+	message_shown.emit(title, text)
 	_place_message()
 	_place_message.call_deferred()
 

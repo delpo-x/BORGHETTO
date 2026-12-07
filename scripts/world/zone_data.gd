@@ -9,6 +9,7 @@ extends RefCounted
 const TileCatalog := preload("res://scripts/world/tile_catalog.gd")
 const SCHEMA_VERSION := 1
 const KINDS: PackedStringArray = ["exterior", "interior"]
+const SEAT_WAYS: PackedStringArray = ["front", "back", "right", "left"]   # VillagerSprite.View order
 const NEIGHBOURS_4: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 const NEIGHBOURS_DIAG: Array[Vector2i] = [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 
@@ -23,6 +24,13 @@ var spawns: Dictionary = {}                 # name -> Vector2i
 var doors: Array[Dictionary] = []           # {id, cell, to_zone, to_spawn, building}
 var interactables: Array[Dictionary] = []   # {id, cell, kind, verb, title, text, place, jobs}
 
+var furniture: Array[Dictionary] = []       # {sprite, rect: Rect2i, floor: tile index, width: px, 0 = its cells, flat, flip, repeat: copies side by side, lift: px}
+var seats: Dictionary = {}                  # cell of furniture people sit on -> the way they face (SEAT_WAYS)
+var surfaces: Dictionary = {}              # {floor, wall, wall_top: picture names, door optional, floors optional: {tile id: picture}}, empty = plain tiles
+var wall_index: int = -1
+var animals: Array[Dictionary] = []         # {kind: cat or dog, coat, cell: home, range: cells} (D-125)
+
+var _ids: PackedStringArray = PackedStringArray()   # tile id by tile index
 var _cells: PackedInt32Array = PackedInt32Array()
 var _solid: PackedByteArray = PackedByteArray()
 var _door_by_cell: Dictionary = {}
@@ -48,11 +56,16 @@ func load_text(text: String, catalog: TileCatalog) -> bool:
 		_err("kind non valido '%s'" % kind)
 	if data.get("building") != null:
 		building_id = str(data.get("building"))
+	for i in catalog.size():
+		_ids.append(str(catalog.get_tile(i)["id"]))
 	if not _load_grid(data, catalog):
 		return false
 	_load_spawns(data.get("spawns"))
 	_load_doors(data.get("doors"))
 	_load_interactables(data.get("interactables"))
+	_load_furniture(data.get("furniture", []), catalog)
+	_load_surfaces(data.get("surfaces", {}), catalog)
+	_load_animals(data.get("animals", []))
 	for spawn_name: String in spawns:
 		if _door_by_cell.has(spawns[spawn_name]):
 			_err("spawn '%s' sopra una porta" % spawn_name)
@@ -67,6 +80,15 @@ func tile_index_at(cell: Vector2i) -> int:
 	return _cells[cell.y * width + cell.x] if in_bounds(cell) else -1
 
 
+## Tile id at `cell`, "" outside the map.
+func tile_id_at(cell: Vector2i) -> String:
+	return _ids[tile_index_at(cell)] if in_bounds(cell) else ""
+
+
+func id_of(tile_index: int) -> String:
+	return _ids[tile_index]
+
+
 func is_walkable(cell: Vector2i) -> bool:
 	return in_bounds(cell) and _solid[cell.y * width + cell.x] == 0
 
@@ -77,6 +99,12 @@ func door_at(cell: Vector2i) -> Dictionary:
 
 func interactable_at(cell: Vector2i) -> Dictionary:
 	return interactables[_interactable_by_cell[cell]] if _interactable_by_cell.has(cell) else {}
+
+
+## Closes or opens floor cells for a while (the stalls of a feast, D-124).
+func set_blocked(cells: Array[Vector2i], on: bool) -> void:
+	for c in cells:
+		_solid[c.y * width + c.x] = 1 if on else 0
 
 
 ## The interactable the player at `cell` looking towards `facing` would use:
@@ -146,6 +174,54 @@ func _load_grid(data: Dictionary, catalog: TileCatalog) -> bool:
 			_cells[y * width + x] = idx
 			_solid[y * width + x] = 1 if catalog.is_solid_index(idx) else 0
 	return errors.is_empty()
+
+
+## Pictures for the floor and the walls (D-116): all three or none. The
+## door picture (D-117) is optional.
+func _load_surfaces(raw: Variant, catalog: TileCatalog) -> void:
+	if typeof(raw) == TYPE_DICTIONARY and (raw as Dictionary).is_empty():
+		return
+	if typeof(raw) != TYPE_DICTIONARY or not (raw as Dictionary).has_all(["floor", "wall", "wall_top"]):
+		_err("surfaces non valido")
+		return
+	surfaces = raw
+	wall_index = catalog.index_of("wall")
+
+
+## Furniture pictures (D-115) only cover cells that are already solid; flat
+## ones, such as rugs (D-116), only cells people can walk on.
+func _load_furniture(raw: Variant, catalog: TileCatalog) -> void:
+	for f: Variant in raw if typeof(raw) == TYPE_ARRAY else []:
+		var at: Variant = _parse_cell(f.get("at"))
+		var size: Variant = _parse_cell(f.get("size"))
+		var floor_id := str(f.get("floor", ""))
+		if at == null or size == null or size.x < 1 or size.y < 1 or not catalog.has(floor_id):
+			_err("arredo '%s' non valido" % f.get("sprite", ""))
+			continue
+		var rect := Rect2i(at, size)
+		var flat := bool(f.get("flat", false))
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				if not in_bounds(Vector2i(x, y)) or is_walkable(Vector2i(x, y)) != flat:
+					_err("arredo '%s' su una cella %s" % [f["sprite"], "non calpestabile" if flat else "calpestabile"])
+		var seat := str(f.get("seat", ""))
+		if seat != "" and not seat in SEAT_WAYS:
+			_err("arredo '%s': posto a sedere non valido" % f["sprite"])
+		elif seat != "":
+			for x in range(rect.position.x, rect.end.x):
+				seats[Vector2i(x, rect.end.y - 1)] = seat
+		furniture.append({"sprite": str(f["sprite"]), "rect": rect, "floor": catalog.index_of(floor_id),
+			"width": float(f.get("width", 0.0)), "flat": flat, "flip": bool(f.get("flip", false)),
+			"repeat": maxi(1, int(f.get("repeat", 1))), "lift": float(f.get("lift", 0.0)), "seat": seat})
+
+
+func _load_animals(raw: Variant) -> void:
+	for a: Variant in raw if typeof(raw) == TYPE_ARRAY else []:
+		var at: Variant = _parse_cell(a.get("at"))
+		if at == null or not is_walkable(at) or not str(a.get("kind", "")) in ["cat", "dog"]:
+			_err("animale non valido")
+			continue
+		animals.append({"kind": str(a["kind"]), "coat": str(a.get("coat", "")), "cell": at, "range": maxi(0, int(a.get("range", 0)))})
 
 
 func _load_spawns(raw: Variant) -> void:

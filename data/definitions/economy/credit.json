@@ -22,8 +22,30 @@
 		"bills_ref": 6000
 	},
 	"bank": {
-		"_doc": "D-084: the bank is an account of the town ('banca'), endowed once with capital like businesses. Loans are paid from it and instalments, payoffs and seizures go back to it: interest is its profit. It lends only while reserve stays in its till after the loan; its cash counts with households' money as supply of credit.",
+		"_doc": "D-084: the bank is an account of the town ('banca'), endowed once with capital like businesses. Loans are paid from it and instalments, payoffs and seizures go back to it: interest is its profit. It lends only while reserve stays in its till after the loan; its cash counts with households' money as supply of credit. D-112: the bank pays its manager; each week every household pays household_fee x cpi and every business in town and the Comune business_fee x cpi for their account, if they have the money.",
 		"capital": 6000000,
-		"reserve": 1000000
+		"reserve": 1000000,
+		"household_fee": 200,
+		"business_fee": 2000,
+		"_doc_fees": "D-114: the bank is a company. household_fee (the player pays it too) and business_fee keep the accounts. withdrawal_share of what households spend in shops, and of what owners draw from their business; bill_share of household bills and local tax; fine_share of fines paid at the counter. manager_share of the week's profit (fees + interest + mortgage margin - the manager's wage) goes to the manager's household.",
+		"withdrawal_share": 0.01,
+		"bill_share": 0.02,
+		"fine_share": 0.03,
+		"manager_share": 0.2
+	},
+	"personal_spread": 0.02,
+	"mortgage": {
+		"_doc": "D-114: rates are the market rate + personal_spread for loans and + spread for mortgages (never under floor). A mortgage covers the price less the down share, for `weeks`. The head office ('fuori') lends the money; the branch keeps `margin` a year of the debt out of each instalment and sends the rest back. A tenant household with wages that holds the down share plus npc_buffer buys its home with npc_pct % chance a week. After max_missed instalments in a row the home is sold at sell_share of its price (housing.json) and the owner gets what is left after the debt.",
+		"spread": -0.015,
+		"down": 0.2,
+		"weeks": 520,
+		"margin": 0.015,
+		"npc_pct": 1,
+		"npc_buffer": 300000
+	},
+	"fines": {
+		"_doc": "D-114: the player's fines are bills to pay at the bank within `weeks` wake-ups (a played day is a week); then they are taken with late_share on top, even into debt. No surcharge while the town has no bank manager.",
+		"weeks": 2,
+		"late_share": 0.1
 	}
 }

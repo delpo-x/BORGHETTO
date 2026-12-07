@@ -59,7 +59,8 @@ static func at_workstations(zone: ZoneData, people: Array, where: Dictionary) ->
 
 
 ## `where` maps npc id -> place id; missing ids stand by their home, ""
-## means out of sight. Without it everyone stands by their home.
+## means out of sight. Without it everyone stands by their home. Inside a
+## building, who is there without a workstation takes a free seat (D-123).
 static func place(zone: ZoneData, people: Array, where: Dictionary = {}) -> Dictionary:
 	var anchors := home_anchors(zone)
 	var blocked: Dictionary = {}
@@ -74,12 +75,22 @@ static func place(zone: ZoneData, people: Array, where: Dictionary = {}) -> Dict
 		var place_id: String = where.get(p["id"], p["home"])
 		if not anchors.has(place_id):
 			continue
-		var cell: Variant = _free_cell_near(zone, anchors[place_id], blocked)
+		var cell: Variant = _free_seat(zone, anchors[place_id], blocked) if place_id == zone.building_id else null
+		if cell == null:
+			cell = _free_cell_near(zone, anchors[place_id], blocked)
 		if cell == null:
 			continue
 		blocked[cell] = true
 		out[p["id"]] = cell
 	return out
+
+
+static func _free_seat(zone: ZoneData, start: Vector2i, blocked: Dictionary) -> Variant:
+	var best: Variant = null
+	for c: Vector2i in zone.seats:
+		if not blocked.has(c) and zone.is_walkable(c + Vector2i.DOWN) and (best == null or (c - start).length_squared() < (best - start).length_squared()):
+			best = c
+	return best
 
 
 static func _free_cell_near(zone: ZoneData, start: Vector2i, blocked: Dictionary) -> Variant:

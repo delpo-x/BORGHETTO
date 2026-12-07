@@ -28,7 +28,8 @@ func single(p: Dictionary, people: Dictionary) -> bool:
 
 
 ## Pairs that become couples this week: [[a_id, b_id]]. attraction: attraction.gd.
-func formed(links: Dictionary, people: Dictionary, attraction: RefCounted, seed: int, week: int) -> Array:
+## `love`: id -> how many times as easily they form one (D-121).
+func formed(links: Dictionary, people: Dictionary, attraction: RefCounted, seed: int, week: int, love: Dictionary = {}) -> Array:
 	var out: Array = []
 	var taken := {}
 	var keys := links.keys()
@@ -47,7 +48,7 @@ func formed(links: Dictionary, people: Dictionary, attraction: RefCounted, seed:
 			continue
 		if attraction == null or attraction.attraction(a, b) < int(data["min_attraction"]) or attraction.attraction(b, a) < int(data["min_attraction"]):
 			continue
-		if absi(hash([seed, k, week, "coppia"])) % 100 >= int(data["pct"]):
+		if absi(hash([seed, k, week, "coppia"])) % 100 >= int(data["pct"]) * maxi(int(love.get(a["id"], 1)), int(love.get(b["id"], 1))):
 			continue
 		out.append([a["id"], b["id"]])
 		taken[a["id"]] = true

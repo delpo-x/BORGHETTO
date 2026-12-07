@@ -6,6 +6,42 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Il giocatore può proporre a un abitante il contrabbando di un animale protetto, nasconderlo e consegnarlo di notte, oppure denunciare (D-126).
+
+- Tre gatti e due cani girano per il paese; altri animali nei box del rifugio e un coniglio nel negozio di animali (D-125).
+
+- Auto, taxi e camion nel parcheggio, lampioni, filari con l'uva, porte di lato, bancarelle alle feste; in chiesa ci si siede verso l'altare e a scuola ai banchi (D-124).
+
+- Disegnati il paese all'aperto e gli interni che mancavano; camminando si muovono le gambe e chi è in chiesa si siede sulle panche (D-123).
+
+- Diario con missioni, resoconto, persone in stile Pokédex e piani scritti dal giocatore (D-122).
+
+- Gli abitanti adulti hanno un sogno; il giocatore può chiederlo e dare una mano (D-121).
+
+- In piazza succedono cose: quattro feste l'anno, collette, assemblee, pulizie, un guasto all'acquedotto. Il giocatore può partecipare (D-120).
+
+- All'aperto vede quello che fa il giocatore solo chi è entro 10 celle, non più tutto il paese (D-120).
+
+- Il giocatore può scegliere un sogno, vederne i passi dalla tasca e cambiarlo quando vuole (D-119).
+
+- Si può bussare alle case degli abitanti ed entrare se qualcuno apre (D-118).
+
+- Disegnati gli arredi del Bar Al Campanile e la porta del bar e della casa del giocatore (D-117).
+
+- Disegnati anche tavolo, sedia, pianta, cucina, tappeto, parquet e pareti della casa del giocatore (D-116).
+
+- Letto, armadio e frigorifero disegnati nella casa del giocatore; chi sta dietro a un mobile o a una persona resta coperto (D-115).
+
+- La banca guadagna da canoni, prelievi, bollette, multe, prestiti e mutui; il direttore prende una parte dell'utile. Il giocatore paga le multe in banca e può comprare un appartamento con il mutuo (D-114).
+
+- Corretti l'altezza del pannello delle scelte alla prima apertura e un errore negli incontri tra abitanti dopo un tradimento scoperto (D-114).
+
+- Le risse tra abitanti sono dieci volte più rare (D-113).
+
+- La banca, lo studio legale, il notaio e i media locali non perdono più il personale nei primi mesi (D-111, D-112).
+
+- L'avvocato del paese prende una parte di multe, aperture di attività, accordi per licenziamento e cause col Comune; il giocatore può fare ricorso contro una multa del Comune; gli abitanti arrestati pagano una multa (D-112).
+
 - Il giocatore eredita dal coniuge e dai figli rimasti senza famiglia (D-110).
 
 - Chi viene minacciato dal giocatore può denunciarlo: multa e cella (D-109).

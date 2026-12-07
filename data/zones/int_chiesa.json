@@ -26,6 +26,20 @@
 		"WooooooooooooW",
 		"WWWWWWDWWWWWWW"
 	],
+	"surfaces": {"floor": "floor_wood", "wall": "wall_front", "wall_top": "wall_top", "door": "door"},
+	"furniture": [
+		{"sprite": "plant", "at": [1, 1], "size": [1, 1], "width": 13, "floor": "floor_wood"},
+		{"sprite": "altar", "at": [5, 1], "size": [4, 1], "width": 38, "floor": "floor_wood"},
+		{"sprite": "plant", "at": [12, 1], "size": [1, 1], "width": 13, "floor": "floor_wood"},
+		{"sprite": "wardrobe", "at": [12, 2], "size": [1, 1], "width": 19, "floor": "floor_wood"},
+		{"sprite": "bench_back", "at": [1, 4], "size": [4, 1], "repeat": 2, "seat": "back", "floor": "floor_wood"},
+		{"sprite": "bench_back", "at": [9, 4], "size": [4, 1], "repeat": 2, "seat": "back", "floor": "floor_wood"},
+		{"sprite": "bench_back", "at": [1, 6], "size": [4, 1], "repeat": 2, "seat": "back", "floor": "floor_wood"},
+		{"sprite": "bench_back", "at": [9, 6], "size": [4, 1], "repeat": 2, "seat": "back", "floor": "floor_wood"},
+		{"sprite": "bench_back", "at": [1, 8], "size": [4, 1], "repeat": 2, "seat": "back", "floor": "floor_wood"},
+		{"sprite": "bench_back", "at": [9, 8], "size": [4, 1], "repeat": 2, "seat": "back", "floor": "floor_wood"},
+		{"sprite": "crucifix", "at": [6, 0], "size": [2, 1], "width": 12, "lift": 7, "floor": "floor_wood"}
+	],
 	"spawns": {
 		"entrance": [
 			6,

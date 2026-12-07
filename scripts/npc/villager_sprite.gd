@@ -4,9 +4,10 @@ extends RefCounted
 ## Appearance.body_sprite)
 ## and a column per still view (front, back, right, left), built by
 ## tools/sprites/build_villager_sheet.py. A mask lets a shader give each
-## person their own clothes, hair, skin and trousers. There is no walk
-## animation: while moving the body bobs and tilts a little, nothing at all
-## with reduced motion.
+## person their own clothes, hair, skin and trousers. While
+## moving the legs alternate two step poses (D-123) and the body bobs and
+## tilts a little, nothing at all with reduced motion. The last
+## four columns are the seated pose.
 
 const SHEET := preload("res://assets/sprites/villager/villager_sheet.png")
 const MASK := preload("res://assets/sprites/villager/villager_mask.png")
@@ -25,6 +26,8 @@ const FEET_Y := 6.0
 const PANTS := [Color("#2c3731"), Color("#2b2f3a"), Color("#3d3228"), Color("#3a3a3a"), Color("#33405a")]
 
 enum View { FRONT, BACK, RIGHT, LEFT }
+## Column groups of the sheet: 4 views each.
+enum Pose { STAND, STEP_A, STEP_B, SIT }
 
 
 static func material(clothes: Color, hair: Color, skin: Color, pants: Color, beard: bool) -> ShaderMaterial:
@@ -73,7 +76,7 @@ static func hair_row(style: String, body: int) -> int:
 ## Draws one view of `body` on `item` around `offset`. `k` scales (children
 ## are smaller), `bob` lifts the body in px, `tilt` turns it in radians.
 ## `hair`, if the sheet has it, is drawn over the head (D-068).
-static func draw(item: CanvasItem, view: int, offset: Vector2, k: float = 1.0, bob: float = 0.0, tilt: float = 0.0, body: int = 0, hair: String = "") -> void:
+static func draw(item: CanvasItem, view: int, offset: Vector2, k: float = 1.0, bob: float = 0.0, tilt: float = 0.0, body: int = 0, hair: String = "", pose: int = Pose.STAND) -> void:
 	body = clampi(body, 0, BODIES - 1)
 	var s := WORLD_HEIGHT / SOURCE_HEIGHT * k
 	# Soft shadow on the ground, so the figure stands on the tiles.
@@ -81,13 +84,20 @@ static func draw(item: CanvasItem, view: int, offset: Vector2, k: float = 1.0, b
 	item.draw_circle(Vector2.ZERO, 6.0 * k, Color(0, 0, 0, 0.25))
 	item.draw_set_transform(offset + Vector2(0.0, FEET_Y - bob), tilt, Vector2(s, s))
 	item.draw_texture_rect_region(SHEET, Rect2(-FRAME_W / 2.0, -FEET_ROW, FRAME_W, FRAME_H),
-		Rect2(view * FRAME_W, body * FRAME_H, FRAME_W, FRAME_H))
+		Rect2((pose * 4 + view) * FRAME_W, body * FRAME_H, FRAME_W, FRAME_H))
 	var row := hair_row(hair, body)
 	if row >= 0:
 		var shift: Array = hair_data()["heads"][body][view]
-		item.draw_texture_rect_region(SHEET, Rect2(-FRAME_W / 2.0 + float(shift[0]), -FEET_ROW + float(shift[1]), FRAME_W, FRAME_H),
+		var down := float(hair_data()["sit"][body]) if pose == Pose.SIT else 0.0
+		item.draw_texture_rect_region(SHEET, Rect2(-FRAME_W / 2.0 + float(shift[0]), -FEET_ROW + float(shift[1]) + down, FRAME_W, FRAME_H),
 			Rect2(view * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H))
 	item.draw_set_transform(Vector2.ZERO)
+
+
+## Legs in time with step_motion: one leg, together, the other leg, together.
+static func step_pose(t: float, moving: bool) -> int:
+	var s := sin(t * 9.0) if moving else 0.0
+	return Pose.STEP_A if s > 0.5 else Pose.STEP_B if s < -0.5 else Pose.STAND
 
 
 ## Small step bounce and sway while walking; zero when still.

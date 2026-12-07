@@ -135,3 +135,10 @@ func test_view_bubble_shows_and_expires() -> void:
 	v._process(0.6)
 	assert_false(v.has_bubble(), "sparito dopo il tempo")
 	v.free()
+
+
+func test_half_stored_link_is_completed() -> void:
+	var links := {NpcInteractions.key("a", "b"): {"familiarity": 10, "warmth": {"a": -40}}}
+	var l: Dictionary = m.link(links, _p("a"), _p("b"), {}, {})
+	assert_eq(l["warmth"], {"a": -40, "b": 0})
+	assert_eq(l["log"], [])

@@ -25,6 +25,20 @@
 		"WokkooooOOOOpW",
 		"WWWWWWDWWWWWWW"
 	],
+	"surfaces": {"floor": "floor_tile", "wall": "wall_front", "wall_top": "wall_top", "door": "door", "floors": {"floor_wood": "floor_wood"}},
+	"furniture": [
+		{"sprite": "bars", "at": [1, 1], "size": [1, 1], "width": 16, "floor": "floor_wood"},
+		{"sprite": "dog_sit", "at": [1, 1], "size": [1, 1], "width": 13, "lift": 1, "floor": "floor_wood"},
+		{"sprite": "bars", "at": [3, 1], "size": [1, 1], "width": 16, "floor": "floor_wood"},
+		{"sprite": "cat_sit_grey", "at": [3, 1], "size": [1, 1], "width": 10, "lift": 1, "floor": "floor_wood"},
+		{"sprite": "bars", "at": [5, 1], "size": [1, 1], "width": 16, "floor": "floor_wood"},
+		{"sprite": "dog_sit_cream", "at": [5, 1], "size": [1, 1], "width": 13, "lift": 1, "floor": "floor_wood"},
+		{"sprite": "bed_single", "at": [8, 1], "size": [1, 1], "width": 15, "floor": "floor_tile"},
+		{"sprite": "shelf", "at": [11, 1], "size": [1, 1], "width": 19, "floor": "floor_tile"},
+		{"sprite": "fridge", "at": [12, 1], "size": [1, 1], "width": 14, "floor": "floor_tile"},
+		{"sprite": "counter", "at": [2, 5], "size": [2, 1], "floor": "floor_wood"},
+		{"sprite": "plant", "at": [12, 5], "size": [1, 1], "width": 13, "floor": "floor_tile"}
+	],
 	"spawns": {
 		"entrance": [
 			6,

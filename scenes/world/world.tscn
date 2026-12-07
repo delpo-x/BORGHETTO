@@ -6,9 +6,11 @@
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="4_hud"]
 
 [node name="World" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_world")
 
 [node name="ZoneView" type="Node2D" parent="."]
+y_sort_enabled = true
 script = ExtResource("2_zone")
 
 [node name="Player" type="CharacterBody2D" parent="."]

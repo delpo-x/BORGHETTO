@@ -47,6 +47,18 @@ func export_week(n_carriers: int, cpi: float, seed: int, week: int, factor: floa
 	return _split(total * maxf(cpi, 0.1), data["producers"])
 
 
+## D-111: what clients outside the town pay this week, {job: cents}.
+func client_fees(people: Array, seed: int, week: int, factor: float = 1.0) -> Dictionary:
+	var out := {}
+	var fees: Dictionary = data.get("clients", {}).get("weekly", {})
+	for p: Dictionary in people:
+		var j := str(p.get("job", ""))
+		if fees.has(j) and not p.get("deceased", false) and p.get("status", "") == "worker":
+			var fee := float(fees[j]) * (1.0 + Market.shock(seed, "clienti " + j, week, float(data["shock"]))) * factor
+			out[j] = int(out.get(j, 0)) + int(fee)
+	return out
+
+
 ## Visitors this week.
 func tourists(month: int, cpi: float, seed: int, week: int, factor: float = 1.0) -> int:
 	var n := float(data["tourists_ref"]) * float(data["season"][month]) * pow(maxf(cpi, 0.1), -float(data["price_elasticity"]))

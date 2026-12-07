@@ -23,6 +23,17 @@
 		"WkkkOOOOOOOW",
 		"WWWWWDWWWWWW"
 	],
+	"surfaces": {"floor": "floor_tile", "wall": "wall_front", "wall_top": "wall_top", "door": "door"},
+	"furniture": [
+		{"sprite": "shelf", "at": [1, 1], "size": [8, 1], "repeat": 4, "floor": "floor_tile"},
+		{"sprite": "fridge", "at": [9, 1], "size": [1, 1], "width": 14, "floor": "floor_tile"},
+		{"sprite": "fridge", "at": [10, 1], "size": [1, 1], "width": 14, "floor": "floor_tile"},
+		{"sprite": "shelf", "at": [2, 3], "size": [3, 1], "repeat": 2, "floor": "floor_tile"},
+		{"sprite": "shelf", "at": [7, 3], "size": [3, 1], "repeat": 2, "floor": "floor_tile"},
+		{"sprite": "shelf", "at": [2, 5], "size": [3, 1], "repeat": 2, "floor": "floor_tile"},
+		{"sprite": "shelf", "at": [7, 5], "size": [3, 1], "repeat": 2, "floor": "floor_tile"},
+		{"sprite": "counter", "at": [1, 7], "size": [3, 1], "repeat": 2, "floor": "floor_tile"}
+	],
 	"spawns": {
 		"entrance": [
 			5,

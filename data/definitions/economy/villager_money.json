@@ -74,6 +74,7 @@
 		"wealth_share": 0.1
 	},
 	"job_payers": {
+		"bank_manager": "banca",
 		"caregiver": "servizi",
 		"plumber": "servizi",
 		"electrician": "servizi",

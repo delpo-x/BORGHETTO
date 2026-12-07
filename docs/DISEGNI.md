@@ -1,0 +1,129 @@
+# Disegni da fare
+
+Elenco dei disegni che mancano al gioco, in ordine di utilità. Aggiornato al 7 dicembre 2026.
+
+Regola: meno disegni possibile. Prima si prova con quelli che ci sono, specchiati o ridimensionati. Se ne fa uno nuovo solo quando serve a più posti o quando niente gli somiglia.
+
+## Già pronti, da riusare
+
+In `assets/sprites/furniture/`:
+
+| File | Cosa può fare oltre al suo uso |
+|---|---|
+| `table` | scrivania, banco di scuola, banco da lavoro |
+| `chair`, `bistro_chair`, `bistro_chair_side` | ogni sedia; quella di lato si specchia |
+| `bistro_table` | tavoli del ristorante |
+| `bed` | lettino del medico e del veterinario, stretto |
+| `wardrobe` | armadi di scuola, sartoria, sacrestia, falegnameria |
+| `fridge` | banco frigo di alimentari, macelleria, negozio di animali |
+| `bar_shelf`, `bar_counter` | solo il bar, o un locale che serve da bere |
+| `plant`, `rug`, `kitchen`, `door` | ovunque |
+| `floor_wood`, `wall_front`, `wall_top` | stanze con il parquet |
+
+## 1. Interni: 6 disegni per 14 posti
+
+Con questi sei e quelli già pronti si arredano tutti gli interni rimasti.
+
+| Fatto | File | Disegno | Dove serve |
+|---|---|---|---|
+| [x] | `floor_tile` | pavimento di piastrelle chiare, si ripete nei due versi | tutti tranne chiesa e falegnameria |
+| [x] | `counter` | pezzo di bancone di legno chiaro, si affianca a destra e a sinistra | tutti tranne autosalone; in chiesa fa da altare |
+| [x] | `shelf` | scaffale basso con scatole e barattoli senza scritte, si affianca | alimentari, portici, Via Roma, officina, falegnameria, rifugio, farmacia |
+| [x] | `bookshelf` | scaffale con libri e faldoni, si affianca | biblioteca del Municipio, uffici, scuola |
+| [x] | `bench` | panca di legno vista di fronte | chiesa, poliambulatorio, piazza |
+| [x] | `car` | utilitaria vista di lato, grigio chiaro, senza marchi né targa | autosalone, officina; poi il parcheggio |
+
+Tutti inseriti nel gioco (D-123), sbarre comprese.
+
+## 2. Strada: 9 disegni
+
+| Fatto | File | Disegno | Note |
+|---|---|---|---|
+| [x] | `grass` | erba, si ripete | fa anche da base a campo, lotti e vigna |
+| [x] | `road` | asfalto, si ripete | anche parcheggio; le strisce le disegna il gioco |
+| [x] | `paving` | lastre di pietra, si ripete | piazza |
+| [x] | `roof` | tetto in coppi, si ripete | tutte le case, chiesa e cantina |
+| [x] | `house_wall` | facciata chiara con una finestra con persiane, si affianca | tutte le case; la porta è `door` |
+| [x] | `tree` | albero tondo | |
+| [x] | `hedge` | siepe, si affianca | anche filari della vigna |
+| [x] | `fountain` | fontanella di pietra | |
+| [x] | `church_front` | facciata della chiesa in pietra con portone e rosone | unica: è il riferimento del paese |
+
+Lo stile da seguire è in `art_ref/stile_piazza_chiesa.webp`. I cartelli li disegna il gioco.
+
+Tutti inseriti (D-123), auto nel parcheggio comprese (D-124).
+
+## 3. Persone: dopo
+
+- [x] Passo: una seconda posa con le gambe aperte, per le viste di fronte, di retro e di lato. Va fatta per 26 corpi, quindi conviene ricavarla con uno script dalle immagini che ci sono, non con Gemini.
+  Fatto: `art_ref/arredi/persone/passo/` (104 file: fronte, retro, destra, sinistra per i 26 corpi, stesse misure e stesso nome della posa ferma). Nel gioco (D-123) le pose sono ricavate da `build_villager_sheet.py` con le stesse mosse, per avere anche i corpi senza capelli.
+- [x] Seduti: una posa sola, sempre con lo script. Serve quando le sedie si potranno usare.
+  Fatto: `art_ref/arredi/persone/seduto/` (26 file, solo vista frontale, gambe accorciate). Nel gioco (D-123). Le altre viste sono arrivate con D-124.
+
+## 4. Solo se avanza tempo
+
+- [x] `computer`: schermo e tastiera da appoggiare sui tavoli (uffici, redazione, negozio di PC).
+- [x] `crucifix`: crocifisso per l'altare.
+- [x] `bars`: sbarre disegnate.
+
+## Come si chiedono a Gemini
+
+Nella stessa chat degli arredi già fatti, da tre a quattro pezzi per immagine. Inizio della richiesta, uguale ogni volta:
+
+> Create a new image in the same pixel art style and with the same large pixel size as the first furniture images (bed, table and chair), same front view seen slightly from above, same flat pure green #00FF00 background with no shadows and no text. Separate objects in a row with wide empty green space between them, all standing on the same base line. From left to right:
+
+Se la chat è nuova, si allega `art_ref/arredi/arredi_002_gemini.jpg` e si scrive "as the attached image".
+
+Prima immagine, scaffali e bancone:
+
+> a straight piece of light wood shop counter with a plain top, flat cut left and right ends so that copies can be placed side by side; a low wooden shop shelf with two rows of plain boxes and jars without labels, flat cut ends; a low wooden bookcase with two rows of books and folders, flat cut ends.
+
+Seconda immagine, panca e auto:
+
+> a simple wooden bench seen from the front, three times wider than tall; a small light grey hatchback car seen exactly from the side, no logo and no plate.
+
+Per pavimenti e tetti, che si ripetono, la frase cambia:
+
+> Three separate flat squares in a row with wide empty green space between them, every edge perfectly straight, no outline, seamless texture that repeats in both directions:
+
+Terza immagine: `light beige square floor tiles with thin grout lines; short green grass; grey asphalt.`
+
+Quarta immagine: `irregular light stone paving; terracotta roof tiles seen from the front; a cream plaster house wall with one window with green shutters in the middle.`
+
+Niente foto di Google Maps o Street View: non vanno caricate né messe nel progetto.
+
+## Dopo il disegno
+
+1. Salvare l'originale in `art_ref/arredi/` con il numero successivo (`arredi_006_gemini.jpg`).
+2. Riportarlo a pixel reali con `tools/sprites/furniture_to_native.py`; in cima al file c'è come si usa. Controllare `prev.png`.
+3. Copiare il PNG in `assets/sprites/furniture/` con il nome della tabella.
+4. Segnare la casella qui e aggiungere una riga in `art_ref/README.md`.
+
+Misure nel gioco: una cella è 16 px, una persona adulta è alta circa 24. I pezzi da affiancare sono larghi una o due celle, cioè circa 32 o 64 pixel disegnati.
+
+## 5. Secondo elenco (richiesto dopo)
+
+- [x] `bench_back`, `chair_back`, `bed_single`: panca e sedia da dietro, letto singolo.
+- [x] `door_side`, `bars_side`, `vine`: porta di casa di lato (da specchiare), sbarre di lato, filare con uva.
+- [x] `altar`, `blackboard`, `food_case`: altare, lavagna, vetrina con pane e salumi.
+- [x] `market_stall`, `lamp_post`, `winery_door`: bancarella, lampione, portone ad arco.
+- [x] `taxi`, `truck` (già fatti prima).
+- [x] Auto di altri colori con lo script: `car_red`, `car_blue`, `car_green`, `car_white`.
+- [x] Persone sedute di lato e di spalle (`persone/seduto/`), sdraiate a letto (`persone/sdraiato/`, solo testa e busto, da mettere sotto la coperta).
+
+Tutti inseriti (D-124), tranne `car_green` e le persone sdraiate: nel gioco nessuno si sdraia ancora.
+
+## 6. Animali
+
+- [x] `dog`, `dog_sit`, `cat`, `cat_sit`: cane e gatto di profilo, in piedi e seduti, rivolti a destra (in gioco si specchiano). Alti 18 e 13 pixel circa, così stanno accanto a una persona di 24.
+- [x] Varianti di pelo ricavate con lo script: `dog_black`, `dog_cream`, `cat_black`, `cat_grey` (e le versioni `_sit`). Il pelo base è marrone per il cane e rosso tigrato per il gatto.
+- [x] `pet_cage`: gabbia con coniglio grigio per il negozio di animali.
+- Inseriti (D-125).
+- [x] Rari, per il contrabbando (D-126): `wolf`, `lynx`, `eagle`, `white_deer`. Cuccioli o giovani, una posa di profilo rivolta a destra, alti 14-18 pixel. Il gioco li usa appena il file esiste.
+- Non disegnati: galline, cavalli, mucche, piccioni. Se servono, vanno chiesti.
+- [x] Fattoria, di profilo verso destra: `hen`, `rooster`, `pig`, `sheep`, `goat`, `cow`, `horse`, `donkey`. Scala ridotta in modo che la gallina sia alta 9 pixel e il cavallo 19.
+- [x] Selvatici rari (richiesti per il contrabbando, niente creature fantastiche): `wolf`, `lynx`, `eagle` (posata su un ramo), `white_deer`. Stessa scala di cane e gatto.
+- [x] Divise per mestiere, capi soli di fronte (Gemini rifiuta i prompt con persone): `outfit_doctor` (camice, anche per infermiere e farmacista), `outfit_police`, `outfit_overalls` (meccanico, idraulico, muratore), `outfit_apron` (panettiere, macellaio, barista, cuoco), `outfit_suit` (impiegato, avvocato, notaio, banca), `outfit_cassock` (prete, sagrestano). Alti 24-30 pixel: vanno sovrapposti al corpo e ridimensionati dalla sessione principale.
+- [x] Copricapi: `hat_police`, `hat_chef`, `hat_hardhat` (muratore, elettricista), `hat_nurse`, `hat_postman` (anche corriere), `hat_clergy`.
+- Mestieri senza divisa propria: usano i vestiti normali del villager.
+

@@ -62,7 +62,13 @@ static func close_family(a: Dictionary, b: Dictionary, people: Dictionary) -> bo
 func link(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, workplaces: Dictionary) -> Dictionary:
 	var k := key(a["id"], b["id"])
 	if links.has(k):
-		return links[k]
+		var l: Dictionary = links[k]
+		# A discovered affair (D-097) may have stored only one side.
+		for id: String in [a["id"], b["id"]]:
+			if not l["warmth"].has(id):
+				l["warmth"][id] = 0
+		l.get_or_add("log", [])
+		return l
 	var base: Dictionary = data["baseline"]["none"]
 	if str(a.get("partner", "")) == b["id"]:
 		base = data["baseline"]["partner"]

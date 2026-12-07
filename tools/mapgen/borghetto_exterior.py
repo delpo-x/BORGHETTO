@@ -7,6 +7,9 @@ street layout is derived from Torbiato (Adro, BS) in OpenStreetMap
 docs/MAP_REFERENCE.md. One tile = 16 px, about 5 m. Every name shown in game
 (streets, church, houses, shops) is invented.
 
+WARNING: the map has been edited by hand since (parked cars, lamps, D-124).
+Running this script overwrites those edits.
+
 Standard library only. Usage, from the project root:
     python tools/mapgen/borghetto_exterior.py
     python tools/mapgen/borghetto_exterior.py --preview map.png   (needs Pillow)

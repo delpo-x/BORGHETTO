@@ -82,6 +82,10 @@ func show_choices(title: String, text: String, options: Array, close_label: Stri
 	_scroll.custom_minimum_size = Vector2(0, minf(row * float(_list.get_child_count()), maxf(row * 2.0, room)))
 	visible = true
 	_fit.call_deferred()
+	# The first time the panel opens, wrapped text has no width yet and looks
+	# very tall: measure again once it has been laid out.
+	if not get_tree().process_frame.is_connected(_fit):
+		get_tree().process_frame.connect(_fit, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	(_list.get_child(0) as Button).grab_focus.call_deferred()
 
 

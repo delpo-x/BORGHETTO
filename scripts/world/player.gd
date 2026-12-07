@@ -70,4 +70,5 @@ func _physics_process(_delta: float) -> void:
 
 func _draw() -> void:
 	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_t, _moving)
-	VillagerSprite.draw(self, VillagerSprite.view_for(Vector2(facing), 0), Vector2.ZERO, 1.0, m.x, m.y, _body, _hairstyle)
+	var pose := VillagerSprite.Pose.STAND if A11y.reduce_motion() else VillagerSprite.step_pose(_t, _moving)
+	VillagerSprite.draw(self, VillagerSprite.view_for(Vector2(facing), 0), Vector2.ZERO, 1.0, m.x, m.y, _body, _hairstyle, pose)

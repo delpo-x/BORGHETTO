@@ -23,6 +23,23 @@
 		"WOOOOOOOOOOOOOpW",
 		"WWWWWWWDWWWWWWWW"
 	],
+	"surfaces": {"floor": "floor_tile", "wall": "wall_front", "wall_top": "wall_top", "door": "door"},
+	"furniture": [
+		{"sprite": "shelf", "at": [1, 1], "size": [3, 1], "repeat": 2, "floor": "floor_tile"},
+		{"sprite": "table", "at": [5, 1], "size": [1, 1], "width": 17, "floor": "floor_tile"},
+		{"sprite": "computer", "at": [5, 1], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_tile"},
+		{"sprite": "table", "at": [6, 1], "size": [1, 1], "width": 17, "floor": "floor_tile"},
+		{"sprite": "computer", "at": [6, 1], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_tile"},
+		{"sprite": "table", "at": [7, 1], "size": [1, 1], "width": 17, "floor": "floor_tile"},
+		{"sprite": "computer", "at": [7, 1], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_tile"},
+		{"sprite": "shelf", "at": [9, 1], "size": [5, 1], "repeat": 3, "floor": "floor_tile"},
+		{"sprite": "fridge", "at": [14, 1], "size": [1, 1], "width": 14, "floor": "floor_tile"},
+		{"sprite": "counter", "at": [1, 3], "size": [2, 1], "floor": "floor_tile"},
+		{"sprite": "counter", "at": [5, 3], "size": [2, 1], "floor": "floor_tile"},
+		{"sprite": "counter", "at": [9, 3], "size": [2, 1], "floor": "floor_tile"},
+		{"sprite": "pet_cage", "at": [10, 3], "size": [1, 1], "width": 15, "lift": 12, "floor": "floor_tile"},
+		{"sprite": "plant", "at": [14, 5], "size": [1, 1], "width": 13, "floor": "floor_tile"}
+	],
 	"spawns": {
 		"entrance": [
 			7,
@@ -79,7 +96,7 @@
 			"kind": "counter",
 			"verb": "Guarda",
 			"title": "Negozio di animali",
-			"text": "Mangimi, guinzagli e un acquario che gorgoglia.",
+			"text": "Mangimi, guinzagli e un coniglio grigio in gabbia.",
 			"jobs": [
 				"pet_shop_owner"
 			]

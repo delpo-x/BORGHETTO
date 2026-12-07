@@ -33,6 +33,7 @@
 		{ "id": "fridge", "color": "#e8eef2", "solid": true, "pattern": "border" },
 		{ "id": "wardrobe", "color": "#6b4a32", "solid": true, "pattern": "stripes_v" },
 		{ "id": "bars", "color": "#5f6670", "solid": true, "pattern": "stripes_v" },
-		{ "id": "car", "color": "#a33a3a", "solid": true, "pattern": "border" }
+		{ "id": "car", "color": "#a33a3a", "solid": true, "pattern": "border" },
+		{ "id": "lamp", "color": "#6a9c4a", "solid": true, "pattern": "circle", "accent": "#3a3640" }
 	]
 }

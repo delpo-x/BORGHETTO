@@ -20,12 +20,23 @@
 	"rows": [
 		"WWWWWWWWWW",
 		"WBBoooaaoW",
-		"WBBoooooaW",
+		"WBBooooooW",
 		"WoooorrrrW",
 		"WootcrrrrW",
 		"WooooooofW",
 		"WpooooookW",
 		"WWWWDWWWWW"
+	],
+	"surfaces": { "floor": "floor_wood", "wall": "wall_front", "wall_top": "wall_top", "door": "door" },
+	"furniture": [
+		{ "sprite": "bed", "at": [1, 1], "size": [2, 2], "floor": "floor_wood" },
+		{ "sprite": "wardrobe", "at": [6, 1], "size": [2, 1], "floor": "floor_wood" },
+		{ "sprite": "fridge", "at": [8, 5], "size": [1, 1], "floor": "floor_wood" },
+		{ "sprite": "table", "at": [3, 4], "size": [1, 1], "width": 20, "floor": "floor_wood" },
+		{ "sprite": "chair", "at": [4, 4], "size": [1, 1], "width": 10, "floor": "floor_wood" },
+		{ "sprite": "plant", "at": [1, 6], "size": [1, 1], "width": 13, "floor": "floor_wood" },
+		{ "sprite": "kitchen", "at": [8, 6], "size": [1, 1], "floor": "floor_wood" },
+		{ "sprite": "rug", "at": [5, 3], "size": [4, 2], "width": 56, "flat": true, "floor": "floor_wood" }
 	],
 	"spawns": {
 		"entrance": [

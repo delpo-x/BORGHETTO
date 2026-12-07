@@ -125,7 +125,7 @@ func pick_type(records: Array, base: Dictionary = {}) -> String:
 
 ## A villager who opens a business this week, or {}. savings: Callable(p) ->
 ## household cents; cost: cents the whole opening needs.
-func pick_founder(people: Array, savings: Callable, cost: int, seed: int, day: int, records: Array = []) -> Dictionary:
+func pick_founder(people: Array, savings: Callable, cost: int, seed: int, day: int, records: Array = [], keen: Dictionary = {}) -> Dictionary:
 	var f: Dictionary = data["founders"]
 	if absi(hash([seed, day, "nuove_imprese"])) % 100 + 1 > int(f.get("town_chance", 100)):
 		return {}
@@ -143,7 +143,7 @@ func pick_founder(people: Array, savings: Callable, cost: int, seed: int, day: i
 			continue
 		if float(cost) > float(savings.call(p)) * float(f["max_share"]):
 			continue
-		if absi(hash([seed, p["id"], day, "impresa"])) % 100 + 1 > int(f["chance"]):
+		if absi(hash([seed, p["id"], day, "impresa"])) % 100 + 1 > int(f["chance"]) * int(keen.get(p["id"], 1)):
 			continue
 		var amb := int(t.get("ambition", 50))
 		if amb > best_amb or (amb == best_amb and str(p["id"]) < str(best.get("id", "~"))):

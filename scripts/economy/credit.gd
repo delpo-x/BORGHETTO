@@ -47,9 +47,67 @@ func allowed(amount: int, yearly: float, weekly_income: int, bad_reputation: boo
 	return "" if inst <= int(float(weekly_income) * float(data["max_share"])) else "la rata sarebbe troppo alta per il tuo stipendio"
 
 
-func open(amount: int, yearly: float, day: int) -> Dictionary:
-	return {"principal": amount, "rate": yearly, "instalment": instalment(amount, yearly, int(data["weeks"])),
-		"left": int(data["weeks"]), "missed": 0, "day": day}
+## weeks 0 = a personal loan's length.
+func open(amount: int, yearly: float, day: int, weeks: int = 0) -> Dictionary:
+	var n := weeks if weeks > 0 else int(data["weeks"])
+	return {"principal": amount, "rate": yearly, "instalment": instalment(amount, yearly, n), "left": n, "missed": 0, "day": day}
+
+
+## D-114: rates for customers, from the market rate.
+func personal_rate(market: float) -> float:
+	return market + float(data["personal_spread"])
+
+
+func mortgage_rate(market: float) -> float:
+	return maxf(market + float(data["mortgage"]["spread"]), float(data["floor"]))
+
+
+## Principal still owed, without future interest.
+static func payoff(loan: Dictionary) -> int:
+	if loan.is_empty():
+		return 0
+	var i := float(loan["rate"]) / 52.0
+	var n := int(loan["left"])
+	if i <= 0.0:
+		return int(loan["instalment"]) * n
+	return int(ceil(float(loan["instalment"]) * (1.0 - pow(1.0 + i, -n)) / i))
+
+
+## Interest in the next instalment.
+static func interest(loan: Dictionary) -> int:
+	return int(float(payoff(loan)) * float(loan["rate"]) / 52.0)
+
+
+## What the branch keeps of the next mortgage instalment.
+func margin(loan: Dictionary) -> int:
+	return mini(int(float(payoff(loan)) * float(data["mortgage"]["margin"]) / 52.0), int(loan["instalment"]))
+
+
+## Mortgage on a home at `price`: {down, amount, instalment}.
+func mortgage_terms(price: int, yearly: float) -> Dictionary:
+	var down := int(ceil(float(price) * float(data["mortgage"]["down"])))
+	return {"down": down, "amount": price - down, "instalment": instalment(price - down, yearly, int(data["mortgage"]["weeks"]))}
+
+
+## May someone with weekly `income`, already paying `other`, take it?
+func mortgage_fits(inst: int, other: int, income: int) -> bool:
+	return income > 0 and inst + other <= int(float(income) * float(data["max_share"]))
+
+
+## Cut of `cents` the bank takes: kind = withdrawal, bill, fine.
+func cut(kind: String, cents: int) -> int:
+	return int(float(maxi(cents, 0)) * float(data["bank"][kind + "_share"]))
+
+
+## The player's unpaid fines: [{to, cents, reason, day, due, appealed}].
+static func fines_from_saved(v: Variant) -> Array:
+	var out := []
+	if typeof(v) == TYPE_ARRAY:
+		for f: Variant in v:
+			if typeof(f) == TYPE_DICTIONARY and int(f.get("cents", 0)) > 0:
+				out.append({"to": str(f.get("to", "fuori")), "cents": int(f["cents"]), "reason": str(f.get("reason", "multa")),
+					"day": int(f.get("day", 0)), "due": int(f.get("due", 0)), "appealed": bool(f.get("appealed", false))})
+	return out
 
 
 ## After this week's instalment: paid or not. Returns the loan ({} when done).

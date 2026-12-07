@@ -1,0 +1,33 @@
+{
+	"schema_version": 1,
+	"_doc": "Town events, v1 (D-120, GDD 17.6). At every wake-up the director decides whether something happens in the piazza that played day: one event at most. Recurrences (`doy`, day of the year from 0) happen when their date falls in the days the played day stands for. The others need what `needs` names to be true in town (poor: a family in trouble; crimes: at least min_crimes crimes in the last crime_days; holiday: a day off), wait `cooldown` town days after their last time and at least gap days after any event; pct is the chance per week of town life that one of them happens, shared by `weight`. Times are minutes of the day. The player joins within `reach` cells of the `anchor`. `crowd` is the most people who come, among those free at that time (`who`: all, or adults only); outgoing people come first, children only with an adult of their home. `spend`: cents each adult's household spends at `spend_to`; `town_cost`: what the Comune pays outside for repairs. With `to` = family the money goes to the family the collection is for. `actions`: what the player can do, one per event: minutes it takes, how many adults they get to know (people, familiarity, warmth), cost (cents, to), deed for the reputation. Values are defaults to tune.",
+	"place": "piazza",
+	"anchor": "fountain",
+	"reach": 2,
+	"stalls": [[27, 24], [28, 24], [34, 26], [35, 26]],
+	"pct": 30,
+	"gap": 14,
+	"min_crimes": 2,
+	"crime_days": 60,
+	"keep_money": 50000,
+	"events": [
+		{"id": "carnevale", "title": "Carnevale", "doy": 44, "start": 900, "end": 1080, "crowd": 26, "who": "all", "spend": 500, "spend_to": "bld_bar_campanile", "text": "Maschere, coriandoli e frittelle in piazza.", "actions": ["party", "round"]},
+		{"id": "festa_paese", "title": "Festa del paese", "doy": 200, "start": 1170, "end": 1305, "crowd": 32, "who": "all", "spend": 1200, "spend_to": "bld_bar_campanile", "text": "Tavolate e musica in piazza, c'è mezzo paese.", "actions": ["party", "round"]},
+		{"id": "vendemmia", "title": "Festa della vendemmia", "doy": 262, "start": 1170, "end": 1290, "crowd": 28, "who": "all", "spend": 1000, "spend_to": "cantina", "text": "Si assaggia il vino nuovo con pane e salame.", "actions": ["party", "round"]},
+		{"id": "natale", "title": "Auguri di Natale", "doy": 356, "start": 1140, "end": 1260, "crowd": 30, "who": "all", "spend": 500, "spend_to": "bld_bar_campanile", "text": "Cioccolata calda e canti sotto l'albero.", "actions": ["party", "round"]},
+		{"id": "colletta", "title": "Colletta per una famiglia", "needs": "poor", "weight": 4, "cooldown": 56, "start": 1155, "end": 1260, "crowd": 16, "who": "adults", "spend": 1000, "spend_to": "family", "text": "Si raccolgono soldi per la famiglia {family}, che non arriva a fine mese.", "actions": ["give_small", "give_big"]},
+		{"id": "assemblea", "title": "Assemblea sulla sicurezza", "needs": "crimes", "weight": 4, "cooldown": 120, "start": 1170, "end": 1245, "crowd": 20, "who": "adults", "text": "Troppi fatti brutti negli ultimi tempi: il paese si trova per parlarne.", "actions": ["listen", "speak"]},
+		{"id": "pulizie", "title": "Giornata di pulizia", "needs": "holiday", "weight": 2, "cooldown": 90, "start": 570, "end": 720, "crowd": 14, "who": "adults", "text": "Scope e sacchi: i volontari puliscono la piazza e le strade.", "actions": ["help"]},
+		{"id": "acqua", "title": "Guasto all'acquedotto", "weight": 1, "cooldown": 900, "start": 540, "end": 690, "crowd": 16, "who": "adults", "town_cost": 180000, "text": "Le case sono senz'acqua: si fa la fila alla fontanella con le taniche.", "actions": ["carry"]}
+	],
+	"actions": {
+		"party": {"label": "Fermati alla festa", "minutes": 60, "people": 5, "familiarity": 3, "warmth": 2, "text": "Passi un'ora in compagnia."},
+		"round": {"label": "Offri un giro da bere", "minutes": 60, "people": 8, "familiarity": 3, "warmth": 4, "cost": 4000, "to": "bld_bar_campanile", "deed": "giro", "text": "Offri da bere e brindano alla tua salute."},
+		"give_small": {"label": "Dai qualcosa", "minutes": 15, "people": 2, "familiarity": 1, "warmth": 1, "cost": 1000, "to": "family", "deed": "colletta", "text": "Metti la tua parte nella cassetta."},
+		"give_big": {"label": "Dai una bella cifra", "minutes": 15, "people": 5, "familiarity": 2, "warmth": 3, "cost": 10000, "to": "family", "deed": "colletta", "text": "Metti la busta nella cassetta. Qualcuno ti stringe la mano."},
+		"listen": {"label": "Ascolta", "minutes": 30, "people": 2, "familiarity": 2, "warmth": 0, "text": "Ascolti chi parla. Adesso sai meglio che aria tira."},
+		"speak": {"label": "Prendi la parola", "minutes": 45, "people": 6, "familiarity": 3, "warmth": 1, "deed": "assemblea", "text": "Dici la tua davanti a tutti. Molti annuiscono."},
+		"help": {"label": "Prendi una scopa", "minutes": 90, "people": 5, "familiarity": 4, "warmth": 3, "deed": "volontario", "text": "Lavorate fianco a fianco finché la strada è pulita."},
+		"carry": {"label": "Porta le taniche a chi è anziano", "minutes": 60, "people": 4, "familiarity": 4, "warmth": 5, "deed": "volontario", "text": "Fai avanti e indietro con le taniche. Ti ringraziano tutti."}
+	}
+}

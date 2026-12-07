@@ -92,3 +92,30 @@ func test_house_price_and_return() -> void:
 	assert_eq(Housing.free_units(homes, [{"home": "a", "unit": 1}]), ["a#0", "b#0"])
 	assert_true(cr.bank_can(5000000, 4000000))
 	assert_false(cr.bank_can(1500000, 800000), "riserva della banca")
+
+
+## D-114: the bank as a company.
+func test_mortgage_is_cheaper_than_a_loan() -> void:
+	assert_true(cr.mortgage_rate(0.06) < 0.06 and cr.personal_rate(0.06) > 0.06)
+	assert_near(cr.mortgage_rate(0.02), 0.02, 0.0001, "mai sotto il minimo")
+
+
+func test_mortgage_terms_and_margin() -> void:
+	var t: Dictionary = cr.mortgage_terms(5000000, 0.045)
+	assert_eq(t["down"] + t["amount"], 5000000)
+	var m: Dictionary = cr.open(t["amount"], 0.045, 1, 520)
+	assert_eq(m["left"], 520)
+	assert_eq(m["instalment"], t["instalment"])
+	assert_true(absi(Credit.payoff(m) - int(t["amount"])) < 1000, "all'inizio si deve tutto il capitale")
+	assert_true(cr.margin(m) > 0 and cr.margin(m) < Credit.interest(m), "alla filiale solo una parte degli interessi")
+	assert_true(cr.mortgage_fits(10000, 0, 30000))
+	assert_false(cr.mortgage_fits(10000, 5000, 30000))
+	assert_false(cr.mortgage_fits(10000, 0, 0), "senza stipendio niente mutuo")
+
+
+func test_bank_cuts_and_saved_fines() -> void:
+	assert_eq(cr.cut("withdrawal", 10000), 100)
+	assert_eq(cr.cut("fine", 10000), 300)
+	assert_eq(cr.cut("bill", -5), 0)
+	var f: Array = Credit.fines_from_saved([{"to": "comune", "cents": 10300.0, "reason": "multa", "day": 3.0, "due": 17.0, "appealed": true}, {"cents": 0}, 4])
+	assert_eq(f, [{"to": "comune", "cents": 10300, "reason": "multa", "day": 3, "due": 17, "appealed": true}])

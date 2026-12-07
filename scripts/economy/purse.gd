@@ -70,6 +70,24 @@ func pay(state: Dictionary, from: String, to: String, cents: int, reason: String
 	return {"ok": true, "state": out, "reason": ""}
 
 
+## D-112: many small payments to one account, `parts` {account: cents}, as a
+## single ledger line. Who lacks the money skips it. Returns {state, total}.
+static func collect(state: Dictionary, to: String, parts: Dictionary, reason: String, day: int) -> Dictionary:
+	var out := state.duplicate(true)
+	var total := 0
+	for id: String in parts:
+		var cents := int(parts[id])
+		if id == to or cents <= 0 or balance(out, id) < cents:
+			continue
+		out["accounts"][id] = balance(out, id) - cents
+		total += cents
+	if total == 0:
+		return {"state": state, "total": 0}
+	out["accounts"][to] = balance(out, to) + total
+	(out["ledger"] as Array).append({"day": day, "minute": 0, "from": "", "to": to, "cents": total, "reason": reason})
+	return {"state": out, "total": total}
+
+
 ## Current price of `item`: the caller keeps it up to date from the market
 ## (D-075, quotes: {item: cents}); 0 when unknown.
 var quotes: Dictionary = {}

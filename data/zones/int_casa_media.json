@@ -25,6 +25,28 @@
 		"WooooooooooopW",
 		"WWWWWWDWWWWWWW"
 	],
+	"surfaces": {"floor": "floor_wood", "wall": "wall_front", "wall_top": "wall_top", "door": "door"},
+	"furniture": [
+		{"sprite": "table", "at": [1, 1], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "computer", "at": [1, 1], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_wood"},
+		{"sprite": "table", "at": [2, 1], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "computer", "at": [2, 1], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_wood"},
+		{"sprite": "table", "at": [6, 1], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "counter", "at": [9, 1], "size": [2, 1], "floor": "floor_wood"},
+		{"sprite": "wardrobe", "at": [12, 1], "size": [1, 1], "width": 19, "floor": "floor_wood"},
+		{"sprite": "chair_back", "at": [1, 2], "size": [1, 1], "width": 11, "floor": "floor_wood"},
+		{"sprite": "chair_back", "at": [2, 2], "size": [1, 1], "width": 11, "floor": "floor_wood"},
+		{"sprite": "table", "at": [6, 2], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "wardrobe", "at": [12, 2], "size": [1, 1], "width": 19, "floor": "floor_wood"},
+		{"sprite": "table", "at": [1, 4], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "computer", "at": [1, 4], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_wood"},
+		{"sprite": "table", "at": [2, 4], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "computer", "at": [2, 4], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_wood"},
+		{"sprite": "table", "at": [6, 4], "size": [1, 1], "width": 17, "floor": "floor_wood"},
+		{"sprite": "chair_back", "at": [1, 5], "size": [1, 1], "width": 11, "floor": "floor_wood"},
+		{"sprite": "chair_back", "at": [2, 5], "size": [1, 1], "width": 11, "floor": "floor_wood"},
+		{"sprite": "plant", "at": [12, 6], "size": [1, 1], "width": 13, "floor": "floor_wood"}
+	],
 	"spawns": {
 		"entrance": [
 			6,

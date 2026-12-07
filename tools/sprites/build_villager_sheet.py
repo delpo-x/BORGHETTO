@@ -3,7 +3,9 @@ the body views in art_ref/body_master/altezze/ (D-065). Run from the project roo
 
 Sheet: one row per body (BODIES order, the index used by villager_sprite.gd),
 one column per view (front, back, right, left), frames FW x FH, feet 2 px
-above the frame bottom, figures centred.
+above the frame bottom, figures centred. Then two step poses per view and a
+seated pose per view (D-123), made here by moving the legs of the standing
+frames, so they match the bald bodies and the mask too.
 Mask, same layout: R = zone*40 (1 shirt, 2 hair, 3 skin, 4 trousers, 5 keep,
 6 beard), G = light of the pixel relative to the zone's median * 128, so the
 shader can recolour the zone and keep its shading.
@@ -125,8 +127,11 @@ if STYLES:
 			for col in range(len(VIEWS)):
 				(cx, top), (rx, rtop) = head_of(row, col), head_of(12, col)
 				heads[row].append([int(round(cx - rx)), int(top - rtop)])
+# Rows the seated pose drops from the thighs, measured on the drawn seated poses.
+SIT = [Image.open('art_ref/arredi/persone/seduto/%s_%s.png' % b).convert('RGBA').getbbox()[1] for b in BODIES]
 with open('assets/sprites/villager/hair.json', 'w') as f:
 	json.dump({'_doc': 'Written by tools/sprites/build_villager_sheet.py (D-068): sheet row of each hairstyle layer and, per body and view, the shift of its head from the bald average woman (body 12); null = the body keeps its own hair.',
+	           'sit': SIT,
 	           'rows': {s: len(BODIES) + k for k, s in enumerate(STYLES)}, 'heads': heads}, f, indent=1)
 
 # light streaks inside the hair look like skin: back to hair. Then hair pixels
@@ -158,8 +163,54 @@ for z in range(1, 7):
 	mask[sel, 1] = np.clip(value[sel] / ref * 128, 0, 180).astype(np.uint8)
 	print('zone %d: %d px, ref %.2f' % (z, sel.sum(), ref))
 
-sheet.save('assets/sprites/villager/villager_sheet.png')
-Image.fromarray(mask, 'RGBA').save('assets/sprites/villager/villager_mask.png')
+
+
+def crotch_of(f):
+	"""First row where the legs of a front frame are apart."""
+	for y in range(FH - FEET_GAP - 3, FH // 2, -1):
+		if (np.diff(np.where(f[y, :, 3] > 0)[0]) > 1).sum() == 0:
+			return y + 1
+	return FH * 2 // 3
+
+
+def step_of(f, top, spread, lift, raised):
+	"""Legs (rows from `top`) split at their middle and moved apart; leg
+	`raised` (0 left, 1 right) goes up by `lift`."""
+	out = f.copy()
+	out[top:] = 0
+	mid = int(np.mean(np.where(f[top:, :, 3] > 0)[1]))
+	for leg in (raised, 1 - raised):
+		ys, xs = np.where(f[top:, :, 3] > 0)
+		sel = (xs >= mid) == bool(leg)
+		ys, xs = ys[sel] + top, xs[sel]
+		out[ys - (lift if leg == raised else 0), xs + (spread if leg else -spread)] = f[ys, xs]
+	return out
+
+
+def seat_of(f, n):
+	out = np.zeros_like(f)
+	feet = FH - FEET_GAP - 4
+	out[feet:] = f[feet:]
+	out[n:feet] = f[:feet - n]
+	return out
+
+
+# poses: the same moves on picture and mask, stacked in 8 channels
+both = np.dstack([np.asarray(sheet), mask])
+wide = np.zeros((both.shape[0], FW * 16, 8), np.uint8)
+wide[:, :both.shape[1]] = both
+for row in range(len(BODIES)):
+	ys = slice(row * FH, row * FH + FH)
+	top = crotch_of(both[ys, :FW])
+	for col in range(4):
+		f = both[ys, col * FW:(col + 1) * FW]
+		for pose in (0, 1):
+			x = (4 + pose * 4 + col) * FW
+			wide[ys, x:x + FW] = step_of(f, top, 1 if col < 2 else 2, 2 if col < 2 else 1, pose)
+		wide[ys, (12 + col) * FW:(13 + col) * FW] = seat_of(f, SIT[row])
+wide[..., 7] = 255
+Image.fromarray(wide[..., :4].copy(), 'RGBA').save('assets/sprites/villager/villager_sheet.png')
+Image.fromarray(wide[..., 4:].copy(), 'RGBA').save('assets/sprites/villager/villager_mask.png')
 
 # preview: original on top, recoloured below (red shirt, blond hair, tan skin, brown trousers, beard on)
 cols = {1: (140, 59, 59), 2: (201, 164, 92), 3: (168, 119, 79), 4: (70, 60, 50), 6: (201, 164, 92)}

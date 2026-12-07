@@ -1,0 +1,55 @@
+{
+	"schema_version": 1,
+	"_doc": "The player's dream (D-119): a direction for the game, never a duty. Nothing is lost by changing it or leaving it out. Each dream has steps, read from facts the world passes in: a step is met when its fact reaches `at`. The last step is the dream itself: once it is met the dream has come true, and the earlier steps count as met too. `help` says what to do for the step. Facts: home_down (% of the down payment for a flat, 100 if the player owns one), income (1 with a job or a business), homes (flats owned), romance (0 none, 1 dating, 2 couple, 3 living together, 4 married), biz_money (% of the cheapest opening cost, 100 with a business), biz (businesses owned), biz_weeks (weeks of the oldest business that has no unpaid week), known (villagers with an opinion of the player), fame (town reputation, 0 when too few know the player). Values are defaults to tune.",
+	"dreams": [
+		{
+			"id": "casa",
+			"label": "Una casa tutta mia",
+			"steps": [
+				{"fact": "income", "at": 1, "label": "Avere un'entrata", "help": "Cerca un lavoro o apri un'attività."},
+				{"fact": "home_down", "at": 100, "unit": "%", "label": "Mettere da parte l'acconto", "help": "Risparmia: in banca vedi quanto serve oggi per il mutuo."},
+				{"fact": "homes", "at": 1, "label": "Comprare un appartamento", "help": "In banca, alla voce case e mutui, quando c'è un appartamento libero."}
+			]
+		},
+		{
+			"id": "famiglia",
+			"label": "Trovare la persona giusta",
+			"steps": [
+				{"fact": "romance", "at": 1, "label": "Uscire con qualcuno", "help": "Parla spesso con chi ti piace, fai un complimento, poi un invito."},
+				{"fact": "romance", "at": 2, "label": "Mettersi insieme", "help": "Vedetevi ancora, poi dichiarati."},
+				{"fact": "romance", "at": 3, "label": "Andare a vivere insieme", "help": "Serve molta confidenza: passate tempo insieme."},
+				{"fact": "romance", "at": 4, "label": "Sposarsi", "help": "Quando il legame è forte, fai la proposta."}
+			]
+		},
+		{
+			"id": "attivita",
+			"label": "Un'attività che regge",
+			"steps": [
+				{"fact": "biz_money", "at": 100, "unit": "%", "label": "Mettere da parte il capitale", "help": "Risparmia quanto serve per l'attività meno cara, o chiedi un prestito in banca."},
+				{"fact": "biz", "at": 1, "label": "Aprire l'attività", "help": "Serve un locale sfitto."},
+				{"fact": "biz_weeks", "at": 12, "unit": " settimane", "label": "Tenerla aperta senza arretrati", "help": "Lascia abbastanza soldi in cassa per affitto e paghe."}
+			]
+		},
+		{
+			"id": "stima",
+			"label": "Farmi benvolere in paese",
+			"steps": [
+				{"fact": "known", "at": 3, "unit": " persone", "label": "Farsi conoscere", "help": "Offri un caffè o dai una mano a chi ne ha bisogno: la gente ne parla."},
+				{"fact": "known", "at": 60, "unit": " persone", "label": "Far parlare di sé", "help": "Lavora bene e aiuta: le voci girano."},
+				{"fact": "fame", "at": 15, "unit": " punti", "label": "Essere una persona stimata", "help": "Aiuta gli altri e lavora bene. Minacce, multe e ubriacature pesano."}
+			]
+		}
+	],
+	"texts": {
+		"title": "Il tuo sogno",
+		"choose": "Che cosa vorresti dalla vita a Borghetto? Puoi cambiare idea quando vuoi, dalla tasca.",
+		"later": "Ci penso più avanti",
+		"change": "Cambia sogno",
+		"drop": "Nessun sogno, vivo e basta",
+		"come_true": "Il tuo sogno è diventato realtà: {dream}. La vita va avanti, e puoi sceglierne un altro dalla tasca.",
+		"all_done": "Hai realizzato tutti i tuoi sogni.",
+		"pick": "Scegli un sogno",
+		"see": "Il tuo sogno: {dream}",
+		"morning": "Il tuo sogno, {dream}: {met} passi su {of}. Ora: {step}."
+	}
+}

@@ -42,6 +42,7 @@ var drunk := false
 var _wobble_t := 0.0
 var _view := 0
 var _step_t := 0.0
+var seated := -1             # view when sitting down at the end of the path, -1 = stands (D-123)
 
 
 func setup(person: Dictionary, looks: RefCounted = null) -> void:
@@ -200,4 +201,9 @@ func _draw() -> void:
 	var k := 0.7 if _small else 1.0
 	var at := _side + (Vector2(sin(_wobble_t * 2.0) * 1.5, 0.0) if drunk else Vector2.ZERO)
 	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_step_t, is_walking() and not waiting)
-	VillagerSprite.draw(self, _view, at, k, m.x, m.y, _body, _hairstyle)
+	if seated >= 0 and not is_walking():
+		# On a bench seen from behind the head must show over its back.
+		VillagerSprite.draw(self, seated, at - Vector2(0.0, 9.0 if seated == VillagerSprite.View.BACK else 3.0), k, 0.0, 0.0, _body, _hairstyle, VillagerSprite.Pose.SIT)
+		return
+	var pose := VillagerSprite.Pose.STAND if A11y.reduce_motion() else VillagerSprite.step_pose(_step_t, is_walking() and not waiting)
+	VillagerSprite.draw(self, _view, at, k, m.x, m.y, _body, _hairstyle, pose)
