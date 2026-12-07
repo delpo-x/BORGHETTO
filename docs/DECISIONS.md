@@ -1405,3 +1405,22 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 ## D-134 — Le auto nuove nel gioco
 
 Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serve al contrabbando. Gli altri tre posti mostrano a rotazione, ogni giorno, le undici auto viste di lato. In autosalone ci sono Fulmine, Executive e R6, in officina la Mini. Sono solo scenario: non si comprano e non si guidano.
+
+## D-135 — Circoli, clan e racket
+
+**Scopo.** Il mattone "gruppo" del GDD (§18.2) e lo scenario del racket (§18.8), da menu.
+
+**Scelte.**
+
+- Il giocatore guida un solo gruppo alla volta e lo fonda dalla Tasca. Invita le persone parlando con loro.
+- Circolo: ognuno paga una quota a ogni risveglio, vuole più bene al giocatore e lo aiuta sempre nei progetti. La cassa serve per le cene al bar. Se il circolo si scioglie, i soldi tornano agli iscritti.
+- Clan: entra solo chi è poco onesto e conosce bene il giocatore. Chi è molto onesto, e ogni poliziotto, denuncia la proposta.
+- Con almeno due complici si può chiedere il pizzo a chi lavora in un negozio. Più complici, o un'arma in mano, fanno più paura. Chi rifiuta può denunciare.
+- A ogni risveglio i negozi pagano 80 euro, adeguati ai prezzi, se restano con abbastanza soldi. La somma si divide tra giocatore e complici. Ogni negozio e ogni complice può parlare.
+- Se il clan viene scoperto finisce, con multa, 96 ore di condanna e cattiva fama. Scioglierlo dopo una denuncia non salva.
+- Gli abitanti possono fondare un circolo, raramente, e il giocatore può iscriversi. Non fondano mai clan: come per il contrabbando, parte solo dal giocatore.
+- Solo adulti, in ogni ruolo.
+
+**Verifica.** Un anno simulato: il totale dei soldi resta uguale e un abitante fonda un circolo, che arriva a dodici iscritti.
+
+**Manca.** Ritrovi visibili dei gruppi, ruoli e gerarchia, rapporti tra gruppi. Il nome del gruppo non si sceglie. La somma chiesta ai negozi è fissa.

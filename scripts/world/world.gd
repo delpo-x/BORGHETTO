@@ -48,6 +48,7 @@ const Smuggling := preload("res://scripts/social/smuggling.gd")
 const Combat := preload("res://scripts/social/combat.gd")
 const CombatView := preload("res://scripts/world/combat_view.gd")
 const StreetView := preload("res://scripts/world/street_view.gd")
+const Groups := preload("res://scripts/social/groups.gd")
 const Politics := preload("res://scripts/social/politics.gd")
 const Projects := preload("res://scripts/social/projects.gd")
 const TownEvents := preload("res://scripts/simulation/town_events.gd")
@@ -142,6 +143,8 @@ var _attack_wait := 0.0
 var _foes := {}              # villager id -> seconds to their next move
 var _npc_hp := {}            # villagers hurt in this fight
 var _offended := {}          # villager id -> hours already reported for them
+var _groups := Groups.new()
+var groups: Dictionary = Groups.empty()  # clubs and clans (D-135)
 var _politics := Politics.new()
 var politics: Dictionary = Politics.empty()  # the mayor (D-131)
 var _politics_news := PackedStringArray()
@@ -331,6 +334,8 @@ func _ready() -> void:
 			Log.error("World", e)
 	if not _combat.load_default():
 		Log.error("World", "combattimento: JSON non valido")
+	if not _groups.load_default():
+		Log.error("World", "gruppi: JSON non valido")
 	if not _politics.load_default():
 		Log.error("World", "politica: JSON non valido")
 	if not _projects.load_default():
@@ -1031,6 +1036,7 @@ func _generate_population() -> void:
 		town_event = _town.from_saved(saved.get("town_event"))
 		politics = Politics.from_saved(saved.get("politics"))
 		fight = _combat.from_saved(saved.get("fight"))
+		groups = Groups.from_saved(saved.get("groups"))
 		town_last = saved.get("town_last", {}) if typeof(saved.get("town_last")) == TYPE_DICTIONARY else {}
 		dream_state = _dreams.from_saved(saved.get("player", {}).get("dream") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
@@ -1093,7 +1099,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
 		"households": population["households"]})
 	if not ok:
@@ -1246,6 +1252,7 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	fight["hp"] = int(_combat.data["health"])
 	fight["out"] = {}
 	var crate_news := _smuggle_morning()
+	dream_news.append_array(_groups_week())
 	dream_news.append_array(_politics_week())
 	var hung := false
 	if not _subst.data.is_empty():
@@ -3215,6 +3222,8 @@ func open_pocket() -> void:
 	for w: String in fight["owned"]:
 		items.append({"id": "w:" + w, "label": ("Riponi: " if fight["held"] == w else "Impugna: ") + str(_combat.weapon(w)["label"])})
 	var empty := items.is_empty()
+	if not _groups.data.is_empty() and not economy.is_empty():
+		items.append({"id": "group", "label": _groups.text("title")})
 	if not _dreams.data.is_empty():
 		var now := str(dream_state["id"])
 		items.append({"id": "dream", "label": _dreams.text("pick") if now == "" else _dreams.text("see").format({"dream": _dreams.dream(now)["label"]})})
@@ -3662,7 +3671,10 @@ func _project_asked(npc_id: String, p: Dictionary, pr: Dictionary) -> void:
 	if pr["id"] == "sfiducia":  # who dislikes the mayor signs more easily
 		rel = rel.duplicate()
 		rel["warmth"] = clampi(int(rel.get("warmth", 0)) - _likes(npc_id, politics["mayor"]), -100, 100)
-	var key := _projects.ask(pr, p, rel, clock.day(), absi(hash([int(population.get("seed", 0)), clock.day(), npc_id, "progetto"])) % 100)
+	var roll := absi(hash([int(population.get("seed", 0)), clock.day(), npc_id, "progetto"])) % 100
+	if groups["mine"].get("kind", "") == "club" and npc_id in groups["mine"]["members"]:
+		roll = 0  # the player's club always helps (D-135)
+	var key := _projects.ask(pr, p, rel, clock.day(), roll)
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _projects.text("say_" + key), false)
 	if key == "yes":
 		var need := int(_projects.kind(pr["id"])["helpers"])
@@ -4097,6 +4109,215 @@ func _buy_rifle() -> String:
 	return "Licenza concessa. Il fucile da caccia è nella tasca: da lì puoi impugnarlo."
 
 
+# --- groups (D-135) ---------------------------------------------------------------------
+
+func _group_cents(key: String) -> int:
+	return int(float(_groups.data[key]) * _market.cpi(market))
+
+
+func _group_pay(from: String, to: String, cents: int, reason: String) -> bool:
+	var r := _purse.pay(economy, from, to, cents, reason, clock.day(), clock.minute_of_day())
+	economy = r["state"]
+	return r["ok"]
+
+
+## Dead people leave every group.
+func _group_clean() -> void:
+	var here := func(i: String) -> bool: return people_by_id.has(i) and Lifecycle.is_alive(people_by_id[i])
+	for k in ["mine", "town"]:
+		if not groups[k].is_empty():
+			groups[k]["members"] = (groups[k]["members"] as Array).filter(here)
+	if not groups["town"].is_empty() and not here.call(groups["town"]["leader"]):
+		groups["town"] = {}
+
+
+func _group_text() -> String:
+	_group_clean()
+	var g: Dictionary = groups["mine"]
+	var out := "" if groups["town"].get("joined", false) else _groups.text("none")
+	if not g.is_empty():
+		var names := ", ".join(PackedStringArray(g["members"].filter(func(i: String) -> bool: return knows(i, "name")).map(func(i: String) -> String: return NpcCard.title_of(people_by_id[i], true))))
+		out = _groups.text(g["kind"], {"n": g["members"].size(), "names": "" if names == "" else " (%s)" % names, "cash": Purse.money(Purse.balance(economy, Groups.ACCOUNT)),
+			"fee": Purse.money(_group_cents("fee")), "shops": g["paying"].size(), "min": int(_groups.data["clan_min"])})
+	var t: Dictionary = groups["town"]
+	if t.get("joined", false):
+		out += ("" if out == "" else "\n") + _groups.text("joined", {"name": _mayor_name(t["leader"]), "n": t["members"].size() + 2})
+	return out
+
+
+func open_group() -> void:
+	var told := _group_text()
+	var g: Dictionary = groups["mine"]
+	var options: Array = []
+	if g.is_empty():
+		options = [{"id": "club", "label": _groups.text("found_club")}, {"id": "clan", "label": _groups.text("found_clan")}]
+	else:
+		if g["kind"] == "club" and not g["members"].is_empty():
+			options.append({"id": "dinner", "label": _groups.text("dinner", {"cents": Purse.money(_group_cents("dinner") * (g["members"].size() + 1))})})
+		options.append({"id": "close", "label": _groups.text("close")})
+	if groups["town"].get("joined", false):
+		options.append({"id": "leave", "label": _groups.text("leave", {"name": _mayor_name(groups["town"]["leader"])})})
+	_ask("group", _groups.text("title"), told, options)
+
+
+func _group_choice(id: String) -> void:
+	var told := ""
+	var g: Dictionary = groups["mine"]
+	match id:
+		"club", "clan":
+			groups["mine"] = Groups.found(id)
+			told = _groups.text("founded_" + id)
+		"dinner":
+			told = _groups.text("dinner_done")
+			if _group_pay(Groups.ACCOUNT, str(_groups.data["dinner_to"]), _group_cents("dinner") * (g["members"].size() + 1), "cena del circolo"):
+				_group_warm(g["members"], int(_groups.data["dinner_warmth"]))
+			else:
+				told = _groups.text("dinner_poor")
+		"close":
+			told = _groups.text("closed")
+			if g["caught"] != "":  # too late: somebody has already told the police
+				told += " " + _clan_caught(g["caught"])
+			_group_close()
+		"leave":
+			groups["town"]["joined"] = false
+			told = _groups.text("left")
+	_hud.show_message(_groups.text("title"), told)
+	save_world()
+
+
+func _group_warm(ids: Array, by: int) -> void:
+	for id: String in ids:
+		var r: Dictionary = relations.get(id, PlayerRelations.empty())
+		r["warmth"] = clampi(int(r["warmth"]) + by, -100, 100)
+		relations[id] = r
+
+
+## The club's money goes back to the members, the odd cents to the bar.
+func _group_close() -> void:
+	var members: Array = groups["mine"]["members"]
+	var left := Purse.balance(economy, Groups.ACCOUNT)
+	for id: String in members:
+		_group_pay(Groups.ACCOUNT, people_by_id[id]["household"], left / members.size(), "cassa del circolo")
+	_group_pay(Groups.ACCOUNT, str(_groups.data["dinner_to"]), Purse.balance(economy, Groups.ACCOUNT), "cassa del circolo")
+	groups["mine"] = {}
+
+
+## The shop `p` is working in right now, "" if none.
+func _group_shop(p: Dictionary) -> String:
+	var b := str(_workplaces.get(p.get("job", ""), ""))
+	return b if _on_call == "" and b != "" and npc_where(p, clock.minute_of_day()) == b and economy["accounts"].has(b) else ""
+
+
+func _group_topics(p: Dictionary) -> Array:
+	var out: Array = []
+	if _groups.data.is_empty() or economy.is_empty() or int(p["age"]) < 18 or p.get("tourist", false):
+		return out
+	var g: Dictionary = groups["mine"]
+	var t: Dictionary = groups["town"]
+	if not g.is_empty() and not p["id"] in g["members"] and _on_call == "":
+		out.append("topic_" + g["kind"])
+	if _groups.can_squeeze(g, p, _group_shop(p)):
+		out.append("topic_pay")
+	if t.get("leader", "") == p["id"] and not t["joined"]:
+		out.append("topic_join")
+	return out
+
+
+func _group_asked(npc_id: String, p: Dictionary, topic: String) -> void:
+	var g: Dictionary = groups["mine"]
+	var roll := func(tag: String) -> int: return absi(hash([int(population.get("seed", 0)), clock.day(), npc_id, tag])) % 100
+	var rel := _with_fame(npc_id, relations.get(npc_id, PlayerRelations.empty()))
+	var key := ""
+	match topic:
+		"topic_join":
+			key = "join" if Reputation.opinion(reputation, npc_id) >= -10 else "join_no"
+			groups["town"]["joined"] = key == "join"
+		"topic_pay":
+			var b := _group_shop(p)
+			key = _groups.squeeze(g, p, b, fight["held"] != "", clock.day(), roll.call("pizzo"), roll.call("denuncia"))
+			if key in ["yes", "no", "report"]:
+				_player_deed("racket", b, [npc_id])
+				_group_warm([npc_id], int(_groups.data["warmth"]))
+			key = key if key == "again" else "pay_" + key
+		_:
+			key = _groups.invite(g, p, rel, clock.day(), roll.call("gruppo"))
+			if key == "shocked":
+				_group_warm([npc_id], int(_groups.data["warmth"]))
+			key = key + "_" + g["kind"] if key in ["yes", "no"] else key
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _groups.text("say_" + key, {"fee": Purse.money(_group_cents("fee"))}), false)
+	save_world()
+	Log.info("World", "gruppo: %s risponde %s" % [npc_id, key])
+
+
+func _clan_caught(who: String) -> String:
+	var fine := _group_cents("fine")
+	_player_fine(Business.OUTSIDE, fine, "multa per associazione ed estorsione")
+	arrest_hours = maxi(arrest_hours, int(_groups.data["hours"]))
+	_player_deed("racket", "bld_municipio", _staff_of("bld_municipio"))
+	groups["mine"]["caught"] = ""
+	return _groups.text("news_caught_" + who) + " " + _groups.text("news_fined", {"fine": Purse.money(fine), "fee": _fee_text(_fine_lawyer(Purse.PLAYER, fine))})
+
+
+## A new wake-up: fees, protection money, who talks, a villager's club.
+func _groups_week() -> PackedStringArray:
+	var out := PackedStringArray()
+	if _groups.data.is_empty() or economy.is_empty():
+		return out
+	_group_clean()
+	var seed := int(population.get("seed", 0))
+	var g: Dictionary = groups["mine"]
+	if g.get("kind", "") == "club":
+		for id: String in g["members"]:
+			_group_pay(people_by_id[id]["household"], Groups.ACCOUNT, _group_cents("fee"), "quota del circolo")
+		_group_warm(g["members"], int(_groups.data["weekly_warmth"]))
+	elif g.get("kind", "") == "clan":
+		var rolls := {}
+		for k: String in g["paying"] + g["members"]:
+			rolls[k] = absi(hash([seed, clock.day(), k, "parla"])) % 100
+		var who := _groups.talks(g, people_by_id, rolls)
+		if who != "":
+			out.append(_clan_caught(who))
+			_group_close()
+		else:
+			out.append_array(_clan_money(g))
+	_town_club(seed, out)
+	return out
+
+
+func _clan_money(g: Dictionary) -> PackedStringArray:
+	var got := 0
+	for b: String in g["paying"]:
+		if Purse.balance(economy, b) - _group_cents("pay") >= int(_groups.data["keep"]) and _group_pay(b, Purse.PLAYER, _group_cents("pay"), "pizzo"):
+			got += _group_cents("pay")
+	if got == 0:
+		return PackedStringArray()
+	var share: int = got / (g["members"].size() + 1)
+	for id: String in g["members"]:
+		_group_pay(Purse.PLAYER, people_by_id[id]["household"], share, "parte del clan")
+	return PackedStringArray([_groups.text("news_pay", {"cents": Purse.money(got), "mine": Purse.money(got - share * g["members"].size())})])
+
+
+## The club a villager leads: founded, joined and paid for on its own.
+func _town_club(seed: int, out: PackedStringArray) -> void:
+	var t: Dictionary = groups["town"]
+	var pool := Politics.voters(living()).filter(func(p: Dictionary) -> bool:
+		return not p.get("tourist", false) and int(p["traits"].get("extraversion", 50)) >= (int(_groups.data["npc_trait"]) if t.is_empty() else 50) and (t.is_empty() or (p["id"] != t["leader"] and not p["id"] in t["members"])))
+	if t.is_empty():
+		if not pool.is_empty() and absi(hash([seed, clock.day(), "circolo"])) % 100 < int(_groups.data["npc_pct"]):
+			var lead: Dictionary = pool[absi(hash([seed, clock.day(), "chi fonda"])) % pool.size()]
+			groups["town"] = {"leader": lead["id"], "members": [], "joined": false}
+			out.append(_groups.text("news_club", {"name": _mayor_name(lead["id"])}))
+		return
+	if t["members"].size() < int(_groups.data["npc_max"]) and not pool.is_empty():
+		t["members"].append(pool[absi(hash([seed, clock.day(), "chi entra"])) % pool.size()]["id"])
+	var bar := str(_groups.data["dinner_to"])
+	for id: String in t["members"] + [t["leader"]]:
+		_group_pay(people_by_id[id]["household"], bar, _group_cents("fee"), "serata del circolo")
+	if t["joined"]:
+		if _group_pay(Purse.PLAYER, bar, _group_cents("fee"), "serata del circolo"):
+			_group_warm(t["members"] + [t["leader"]], int(_groups.data["weekly_warmth"]))
+
+
 # --- smuggling of protected animals (D-126) --------------------------------------------
 
 func _smuggle_cents(cents: int) -> int:
@@ -4275,6 +4496,8 @@ func _missions() -> Array:
 	var plan := Projects.current(diary["plans"])
 	if not plan.is_empty():
 		out.append({"title": "Stai organizzando: %s" % _projects.kind(plan["project"]["id"]).get("label", plan["title"]), "text": _project_text(plan["project"])})
+	if not _groups.data.is_empty() and (not groups["mine"].is_empty() or groups["town"].get("joined", false)):
+		out.append({"title": _groups.text("title"), "text": _group_text()})
 	if smuggle["stage"] == "hold":
 		out.append({"title": _smuggling.text("crate_title"), "text": _crate_text()})
 	for f: Dictionary in fines_due:
@@ -4382,6 +4605,12 @@ func _on_choice(id: String) -> void:
 		return
 	var it: Dictionary = _subst.items.get(id, {})
 	_message_cell = player_cell()
+	if mode == "pocket" and id == "group":
+		open_group()
+		return
+	if mode == "group":
+		_group_choice(id)
+		return
 	if mode == "pocket" and id == "dream":
 		_show_dream()
 		return
@@ -4585,7 +4814,7 @@ func _player_deed(kind: String, place: String = "", also: Array = []) -> void:
 	for id: String in also:
 		who[id] = true
 	for id: String in who:
-		if kind in ["contrabbando", "proposta_contrabbando", "aggressione", "aggressione_armata"] and int(people_by_id[id]["age"]) < 18:
+		if kind in ["contrabbando", "proposta_contrabbando", "aggressione", "aggressione_armata", "racket"] and int(people_by_id[id]["age"]) < 18:
 			continue
 		gossip = Gossip.learn(gossip, id, rec, clock.day(), true)
 		reputation = _rep.learned(reputation, id, kind, true)
@@ -5032,6 +5261,8 @@ func open_dialogue(npc_id: String) -> void:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "dream", "label": _goals.text("topic"), "keywords": []})
 	if politics["running"]:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "vote", "label": _politics.text("topic"), "keywords": []})
+	for gt: String in _group_topics(p):
+		topics.insert(maxi(topics.size() - 1, 0), {"id": gt, "label": _groups.text(gt), "keywords": []})
 	var pr := _project_gathering()
 	if not pr.is_empty():
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "project", "label": _projects.text("topic", {"label": _projects.kind(pr["id"])["label"]}), "keywords": []})
@@ -5757,6 +5988,10 @@ func _on_line_sent(topic: String, text: String) -> void:
 		return
 	if not _goals.data.is_empty() and (topic == "dream" or (_goals.data["texts"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k))):
 		_dream_asked(npc_id, p)
+		return
+	if topic.begins_with("topic_"):
+		if topic in _group_topics(p):
+			_group_asked(npc_id, p, topic)
 		return
 	var pr := _project_gathering()
 	if not pr.is_empty() and (topic == "project" or (_projects.data["texts"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k))):

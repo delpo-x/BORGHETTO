@@ -116,7 +116,7 @@ Proceduralità: parametri economici iniziali generati entro intervalli bilanciat
 
 **Da fare, nota del proprietario (2026-12-06):** i turisti diventeranno visibili in paese. Il giocatore potrà stringere rapporti anche con loro, restare in contatto dopo la partenza (telefono, ritorni negli anni successivi) e fare con loro le cose che fa con gli abitanti. Lo stesso vale per chi emigra (D-090): resta nel salvataggio e potrà essere ricontattato.
 
-**Già pronto (2026-12-07), in parte:** sogni degli abitanti (D-121) e progetti del giocatore che diventano eventi in piazza (D-127). Gli abitanti organizzano eventi propri (D-130). Sindaco, elezioni e sfiducia (D-131). Mancano gruppi, idee e patti. Combattimento con arresto (D-133).
+**Già pronto (2026-12-07), in parte:** sogni degli abitanti (D-121) e progetti del giocatore che diventano eventi in piazza (D-127). Gli abitanti organizzano eventi propri (D-130). Sindaco, elezioni e sfiducia (D-131). Combattimento con arresto (D-133). Circoli, clan e racket (D-135). Mancano le idee, i credi e gli altri patti.
 
 Obiettivi individuali; Utility AI; conflitti; collaborazioni; pettegolezzi; eventi emergenti. Mattoni sociali (GDD §18.2): gruppi, idee, istituzioni e ruoli, patti, progetti, usati sia dal giocatore (da menu) sia dai PNG.
 

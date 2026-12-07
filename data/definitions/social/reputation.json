@@ -92,6 +92,10 @@
 			"points": -30,
 			"text": "{when} {who} ha aggredito qualcuno con un'arma{where}."
 		},
+		"racket": {
+			"points": -25,
+			"text": "{when} {who} cercava complici per spillare soldi ai negozi{where}."
+		},
 		"contrabbando": {
 			"points": -18,
 			"text": "{when} {who} teneva nascosto un animale protetto. L'hanno denunciat{o}."

@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Gruppi: circoli aperti, clan segreti con il pizzo ai negozi, circoli fondati dagli abitanti (D-135).
 - Combattimento: pulsante Attacca (tasto F), pugni, coltello e fucile, mira automatica con scelta del bersaglio, tiro di dado per gli spari (50%, polizia 62,5%), arresto e multa (D-133).
 - Le undici auto disegnate sono nel parcheggio, nell'autosalone e in officina (D-134).
 - Giocatore e abitanti possono aprire un'attività in una casa propria: sartoria, parrucchiere, lezioni, dolci, cartomante (D-132).
