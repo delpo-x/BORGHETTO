@@ -139,3 +139,95 @@ Tutti inseriti (D-124), tranne `car_green` e le persone sdraiate: nel gioco ness
 
 ### 8. Icone armi
 - [x] 8 icone inventario 32 px (`item_pistola_p9`, `item_tamburo_38`, `item_doppia_canna`, `item_fucile_k`, `item_carabina_t4`, `item_lama_da_campo`, `item_mazza`, `item_coccio`). Originale `arredi_039`. Ridotte da immagine a bassa risoluzione, non pixel nativi: bordi un po' morbidi.
+
+## 9. Terzo elenco, da fare: 38 disegni in 10 immagini
+
+In ordine di utilità. Ogni gruppo è una sola immagine di Gemini. Prima si incolla l'inizio uguale per tutte ("Come si chiedono a Gemini"), poi la riga in inglese del gruppo. La larghezza è quella del disegno in pixel; nel gioco si vede a circa metà.
+
+### Priorità A: cose che nel gioco ci sono già ma non si vedono
+
+**Immagine 1, piazza e case**
+
+- [ ] `bells` (12 px): pulsantiera dei campanelli, per gli appartamenti sopra i negozi.
+- [ ] `notice_board` (40 px): bacheca con fogli, per eventi ed elezioni.
+- [ ] `ballot_box` (20 px): urna per votare, al Municipio.
+- [ ] `crate` (28 px): cassa di legno chiusa con fori, per il contrabbando.
+
+> a small brass doorbell panel with six buttons and no text; a wooden outdoor notice board on two posts with blank paper sheets; a plain white ballot box with a slot on top; a closed wooden crate with round air holes.
+
+**Immagine 2, case**
+
+- [ ] `sofa` (56 px), `tv` (32 px), `washbasin` (24 px), `toilet` (20 px): salotto e bagno, nella casa del giocatore e in quelle degli abitanti.
+
+> a simple two-seat fabric sofa seen from the front; a small television on a low wooden stand, screen off; a white bathroom washbasin with a mirror above it; a white toilet seen from the front.
+
+**Immagine 3, soccorsi**
+
+- [ ] `police_car_side` (60 px): auto della polizia locale, per arresti e Municipio.
+- [ ] `ambulance_side` (70 px): ambulanza, per chi perde i sensi in una lotta.
+
+Si allega anche `car_compact_side.png`, così restano nella stessa scala.
+
+> a small white hatchback with one plain blue stripe and a blue roof light, seen exactly from the side, facing left; a white van with one plain orange stripe and a blue roof light, seen exactly from the side, facing left. No logo, no letters, no plate.
+
+### Priorità B: negozi che oggi si somigliano tutti
+
+**Immagine 4, parrucchiere e sartoria** (anche per le attività in casa)
+
+- [ ] `barber_chair` (24 px), `mirror` (24 px), `sewing_machine` (24 px, si appoggia sul tavolo), `mannequin` (18 px).
+
+> a barber chair seen from the front; a tall wall mirror with a wooden frame; an old black sewing machine without any base table; a headless tailor's dress form on a wooden stand.
+
+**Immagine 5, falegnameria, officina, banca**
+
+- [ ] `workbench` (48 px), `forge` (40 px), `car_lift` (70 px, l'auto ci va sopra), `safe` (28 px).
+
+> a carpenter's workbench with a vise and a hand saw on top; a small brick blacksmith forge with glowing coals; an empty low two-post car lift seen from the side; a grey steel safe with a round dial.
+
+**Immagine 6, portici e radio**
+
+- [ ] `flower_stand` (40 px), `newspaper_rack` (32 px), `bread_oven` (40 px), `microphone` (14 px, si appoggia sul tavolo).
+
+> a wooden stand with buckets of colourful flowers; a newspaper and magazine rack with blank covers and no text; a baker's oven with a brick front and an iron door; a radio studio microphone on a short desk arm.
+
+### Priorità C: eventi, cantina, chiesa
+
+**Immagine 7, feste e cantina**
+
+- [ ] `stage` (64 px): palco basso, per assemblee, feste ed elezioni.
+- [ ] `party_table` (64 px): tavolo con tovaglia e cibo, anche per le cene del circolo.
+- [ ] `bunting` (64 px, si affianca): festone di bandierine.
+- [ ] `barrel` (28 px): botte, per la cantina e per il bar.
+
+> a low empty wooden stage with two steps; a long table with a white tablecloth, plates of food and bottles without labels; a straight string of small coloured triangular flags, flat cut ends so that copies can be placed side by side; an upright oak wine barrel.
+
+**Immagine 8, cantina, funerali, neonati**
+
+- [ ] `wine_press` (36 px): torchio, per quando la cantina avrà un interno.
+- [ ] `coffin` (48 px): bara chiusa con fiori, per i funerali in chiesa.
+- [ ] `gravestone` (20 px): lapide senza scritte, per un futuro cimitero.
+- [ ] `crib` (28 px): culla vuota, nelle case dove nasce qualcuno.
+
+> an old wooden wine press with an iron screw; a closed simple wooden coffin with a bunch of white flowers on top, seen from the side; a plain grey gravestone without text; an empty wooden baby crib.
+
+### Priorità D: icone per la Tasca, 32 px come le armi
+
+**Immagine 9**
+
+- [ ] `item_bread`, `item_cheese`, `item_fruit`, `item_chocolate`.
+
+> four small inventory icons, all the same size: a loaf of bread; a wedge of cheese; a red apple with a pear; an unwrapped chocolate bar.
+
+**Immagine 10**
+
+- [ ] `item_wine_bottle`, `item_flowers`, `item_sweets`, `item_kitchen_knife`.
+
+> four small inventory icons, all the same size: a red wine bottle without label; a small bunch of flowers; a paper tray of pastries; a kitchen knife with a wooden handle.
+
+### Senza Gemini: si ricavano da quello che c'è
+
+- Armi in mano: dalle icone `item_*`, rimpicciolite, ruotate e specchiate.
+- Posa di chi colpisce e di chi cade a terra: con lo script dei corpi.
+- Persone a letto: ci sono già in `persone/sdraiato/`.
+- Divise e cappelli: i file ci sono, vanno adattati ai corpi.
+- Luce dei lampioni di notte e fiamma degli spari: le disegna il gioco.
