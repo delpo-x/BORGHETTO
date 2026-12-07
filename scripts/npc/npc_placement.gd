@@ -58,6 +58,12 @@ static func at_workstations(zone: ZoneData, people: Array, where: Dictionary) ->
 	return out
 
 
+## Is `place_id` behind a door the player can knock at or open? Then the
+## street does not show who is there (D-128). The cantina has no inside.
+static func is_indoors(place_id: String) -> bool:
+	return place_id.begins_with("house_") or place_id.begins_with("bld_")
+
+
 ## `where` maps npc id -> place id; missing ids stand by their home, ""
 ## means out of sight. Without it everyone stands by their home. Inside a
 ## building, who is there without a workstation takes a free seat (D-123).

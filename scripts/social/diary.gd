@@ -1,8 +1,9 @@
 extends RefCounted
 ## The player's diary (D-122). Pure. State:
 ##   log = [{date: town date, text}] oldest first, plans = [{title, steps:
-##   [{text, done}]}], last = {money, known} at the previous wake-up or {}.
+##   [{text, done}], project (D-127, if any)}], last = {money, known} at the previous wake-up or {}.
 
+const Projects := preload("res://scripts/social/projects.gd")
 const MAX_LOG := 400
 const MAX_PLANS := 12
 const MAX_STEPS := 12
@@ -29,6 +30,9 @@ static func from_saved(v: Variant) -> Dictionary:
 	for pl: Variant in _list(v.get("plans")):
 		if typeof(pl) != TYPE_DICTIONARY or not add_plan(out, str(pl.get("title", ""))):
 			continue
+		var pr := Projects.from_saved(pl.get("project"))
+		if not pr.is_empty():
+			out["plans"][-1]["project"] = pr
 		for s: Variant in _list(pl.get("steps")):
 			if typeof(s) == TYPE_DICTIONARY and add_step(out, out["plans"].size() - 1, str(s.get("text", ""))):
 				out["plans"][-1]["steps"][-1]["done"] = bool(s.get("done", false))

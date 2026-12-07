@@ -92,6 +92,7 @@
 			"verb": "Apri",
 			"title": "Frigorifero",
 			"text": "Il frigorifero è quasi vuoto: due uova e mezzo limone."
-		}
+		},
+		{ "id": "casa_table", "at": [3, 4], "kind": "table", "verb": "Usa", "title": "Tavolo", "text": "Un tavolo solido. Basterebbe per lavorare in casa." }
 	]
 }

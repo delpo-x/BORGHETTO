@@ -1,0 +1,13 @@
+{
+	"schema_version": 1,
+	"_doc": "Fights, v1 (D-133). Adults only: minors are never targets, fighters or witnesses. health: points at full health. Melee always hits within range (cells). Shots roll 1..100 against shot_pct (X, players and villagers) or shot_pct x police_factor (officers). Nobody dies: at 0 a villager goes to the clinic until the next wake-up, the player wakes up there after ko_minutes with ko_health. Villagers with impulsiveness >= fight_back answer, the others run home; gun_pct % of adults (fixed per world) carry a gun. Officers within police_sight cells step in: they shoot at a player with a weapon in hand, and arrest whoever they reach. Every attack is reported: fine_cents x cpi and hours in the cells (D-108), by fists or weapon. licence_cents x cpi buys licence and rifle at the town hall unless the town's opinion is under licence_floor. Values are defaults to tune.",
+	"min_age": 18, "health": 100, "shot_pct": 50, "police_factor": 1.25, "fight_back": 55, "gun_pct": 1, "police_sight": 10,
+	"ko_minutes": 120, "ko_health": 40, "warmth": -40, "licence_cents": 60000, "licence_floor": -10,
+	"weapons": {
+		"fists": {"label": "Pugni", "damage": 12, "range": 1.6, "seconds": 0.6, "gun": false},
+		"knife": {"label": "Coltello da cucina", "damage": 30, "range": 1.6, "seconds": 0.8, "gun": false},
+		"rifle": {"label": "Fucile da caccia", "damage": 50, "range": 8, "seconds": 1.6, "gun": true},
+		"pistol": {"label": "Pistola", "damage": 40, "range": 7, "seconds": 1.4, "gun": true}
+	},
+	"offence": {"fists": {"fine_cents": 50000, "hours": 24, "deed": "aggressione"}, "weapon": {"fine_cents": 200000, "hours": 72, "deed": "aggressione_armata"}}
+}

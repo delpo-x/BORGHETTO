@@ -486,6 +486,9 @@
 			"title": "Lotto edificabile",
 			"text": "Terreno libero. Un giorno qui si potrà costruire e aprire un'attività."
 		},
+		{"id": "bells_portici_nord", "at": [28, 21], "kind": "house", "verb": "Suona", "title": "Campanelli", "text": "I campanelli degli appartamenti di sopra."},
+		{"id": "bells_portici_sud", "at": [37, 29], "kind": "house", "verb": "Suona", "title": "Campanelli", "text": "I campanelli degli appartamenti di sopra."},
+		{"id": "bells_negozi_via_roma", "at": [50, 22], "kind": "house", "verb": "Suona", "title": "Campanelli", "text": "I campanelli degli appartamenti di sopra."},
 		{
 			"id": "house_0",
 			"at": [

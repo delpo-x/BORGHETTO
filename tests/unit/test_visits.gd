@@ -40,3 +40,12 @@ func test_not_at_night_and_never_a_child() -> void:
 	var known := {"a": {"familiarity": 90, "warmth": 50}}
 	assert_eq(v.answer([_p("a", 40)], known, 1320)["why"], "late")
 	assert_eq(v.answer([_p("a", 12)], known, 600)["why"], "nobody")
+
+
+func test_who_works_at_home_opens_to_customers() -> void:
+	var v: RefCounted = preload("res://scripts/social/visits.gd").new()
+	v.load_default()
+	var p := {"id": "a", "age": 40}
+	assert_eq(v.answer([p], {}, 600, "a"), {"host": "a", "why": "customer"})
+	assert_eq(v.answer([p], {}, 600)["host"], "")
+	assert_eq(v.answer([], {}, 600, "a")["host"], "")

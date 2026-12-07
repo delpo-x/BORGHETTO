@@ -82,3 +82,13 @@ func test_founders_need_ambition_and_savings() -> void:
 	var owned: Array = b.open([], "loc_portici_nord", "cafe", 1, "a")
 	for day in range(1, 60):
 		assert_true(b.pick_founder([bold], rich, 500000, 1, day, owned).is_empty(), "un'attività a testa")
+
+func test_home_business_pays_no_rent_and_takes_no_unit() -> void:
+	var t: String = b.pick_type([], {}, true)
+	assert_true(b.type_of(t)["home"])
+	assert_false(b.type_of(b.pick_type([])).get("home", false))
+	var r: Array = b.open([], Business.HOME + "a", t, 1, "a", "house_01")
+	assert_eq([r[0]["building"], b.rent(r), b.free_premises(r).size()], ["house_01", b.rent([]), 4])
+	assert_eq(Business.in_units(r), [])
+	assert_ne(b.pick_type(r, {}, true), t)
+	assert_eq(Business.from_saved(JSON.parse_string(JSON.stringify(r))), r)

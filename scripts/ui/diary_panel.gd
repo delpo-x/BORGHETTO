@@ -76,7 +76,8 @@ func _ready() -> void:
 
 ## content = {missions: [{title, text}], dream_label, diary, dates: Callable
 ## (date -> text), people: Diary.people(), person: Callable (id -> person),
-## name: Callable (id -> text), looks}
+## name: Callable (id -> text), looks, project: Callable (plan -> {text,
+## action}), project_go: Callable (plan), hint}
 func show_diary(content: Dictionary) -> void:
 	_content = content
 	visible = true
@@ -218,10 +219,25 @@ func _fill_plans() -> void:
 	var d: Dictionary = _content["diary"]
 	if d["plans"].is_empty():
 		_text("Scrivi qui i tuoi piani: dai un titolo, aggiungi i passi e spuntali quando li hai fatti.", 20)
+	if _content["hint"] != "":
+		_text(_content["hint"], 18)
 	for i in d["plans"].size():
 		var plan: Dictionary = d["plans"][i]
 		var steps: Array = plan["steps"]
 		_text(plan["title"] + ("" if steps.is_empty() else " (%d su %d)" % [Diary.plan_done(plan), steps.size()]), 22, A11y.TEXT_ACCENT)
+		var pr: Dictionary = (_content["project"] as Callable).call(plan)
+		if pr["text"] != "":
+			_text(pr["text"], 20)
+		if pr["action"] != "":
+			var go := _button(pr["action"], Callable())
+			go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			go.name = "go_%d" % i
+			go.pressed.connect(func() -> void:
+				(_content["project_go"] as Callable).call(plan)
+				_changed("")
+				# Not a text field: on a phone it would open the keyboard.
+				(_tabs["plans"] as Button).grab_focus())
+			_body.add_child(go)
 		for k in steps.size():
 			var s: Dictionary = steps[k]
 			var b := _button("%s: %s" % ["Fatto" if s["done"] else "Da fare", s["text"]], Callable())
@@ -299,7 +315,7 @@ func _changed(focus: String) -> void:
 
 
 func _focus_on(id: String) -> void:
-	var c := _body.find_child(id, true, false) as Control
+	var c := (_body.find_child(id, true, false) if id != "" else null) as Control
 	if c != null:
 		c.grab_focus.call_deferred()
 

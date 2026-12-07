@@ -41,6 +41,12 @@ func test_everyone_placed_on_free_walkable_cells() -> void:
 		assert_false(used.has(zone.spawns[s]), "PNG sul punto di partenza")
 
 
+func test_who_is_indoors() -> void:
+	assert_true(NpcPlacement.is_indoors("bld_bar_campanile") and NpcPlacement.is_indoors("house_3"))
+	for place in ["piazza", "cantina", "portici_nord_out", ""]:
+		assert_false(NpcPlacement.is_indoors(place))
+
+
 func test_placement_is_stable() -> void:
 	var zone = world.zones[WorldData.START_ZONE]
 	assert_eq(NpcPlacement.place(zone, pop["people"]), NpcPlacement.place(zone, pop["people"]))

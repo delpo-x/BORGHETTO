@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Built in code; no hover or keyboard-only affordances (GDD §9.5).
 
 signal interact_pressed
+signal attack_pressed
 signal map_pressed
 signal settings_pressed
 signal pocket_pressed
@@ -27,6 +28,7 @@ var _place: Label
 var _clock: Label
 var _money: Label
 var _button: Button
+var _attack: Button
 var _msg_panel: PanelContainer
 var _msg_title: Label
 var _msg_text: Label
@@ -105,6 +107,20 @@ func _ready() -> void:
 	_button.pressed.connect(func() -> void: interact_pressed.emit())
 	MapPanelScript.press_feedback(_button)
 	root.add_child(_button)
+
+	_attack = Button.new()
+	_attack.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_attack.offset_left = -314
+	_attack.offset_top = -224
+	_attack.offset_right = -24
+	_attack.offset_bottom = -140
+	_attack.focus_mode = Control.FOCUS_NONE
+	_attack.clip_text = true
+	A11y.style_button(_attack, 22)
+	_attack.visible = false
+	_attack.pressed.connect(func() -> void: attack_pressed.emit())
+	MapPanelScript.press_feedback(_attack)
+	root.add_child(_attack)
 
 	_joystick = JoystickScript.new()
 	_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -236,6 +252,12 @@ func set_touch_enabled(enabled: bool) -> void:
 
 func joystick_vector() -> Vector2:
 	return _joystick.vector if _joystick.visible else Vector2.ZERO
+
+
+## The Attack button: shown only when there is someone to hit (D-133).
+func set_attack(on: bool, target: String) -> void:
+	_attack.visible = on and target != ""
+	_attack.text = "Attacca\n" + target
 
 
 ## `target` is an interactable dictionary, or empty to hide the button.

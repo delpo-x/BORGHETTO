@@ -1,0 +1,37 @@
+{
+	"schema_version": 1,
+	"_doc": "The mayor, v1 (D-131, GDD 18.2). An adult villager (min_age..max_age) is mayor on top of their job. Elections when the term (term town days) ends, the first one first_min..first_min+first_spread days after the start; early ones `early` days after a mayor falls, dies or leaves. The player can run from `campaign` days before. Voters are all adults in town: each picks the candidate they like most (feeling + noise, promised votes add promise). Motion of no confidence: a diary project (projects.json, sfiducia); a voter is against when goodwill + feeling + noise - push < 0, where push = signatures + speech if the player spoke + crime for each recent crime up to crime_max. A player mayor falls when the town's opinion is below player_floor, or on an arrest. pay: weekly cents, from the State. powers: one per played day, paid by the Comune. Values are defaults to tune.",
+	"min_age": 30, "max_age": 75, "term": 1825, "first_min": 84, "first_spread": 84, "early": 14, "campaign": 28,
+	"rivals": 2, "noise": 25, "promise": 30, "vote_base": 30, "goodwill": 10, "speech": 8, "crime": 2, "crime_max": 10, "player_floor": -15, "pay": 35000,
+	"powers": [
+		{"id": "festa", "label": "Offri una festa al paese", "cents": 50000, "to": "bld_bar_campanile", "event": "festa_tua", "text": "Delibera firmata: la festa si fa al prossimo risveglio, se la piazza è libera."},
+		{"id": "famiglia", "label": "Aiuta una famiglia in difficoltà", "cents": 30000, "to": "family", "text": "Il contributo parte oggi stesso."},
+		{"id": "strade", "label": "Sistema le strade", "cents": 40000, "to": "fuori", "text": "Gli operai arrivano in mattinata. Il paese se ne accorge."}
+	],
+	"texts": {
+		"title": "Municipio",
+		"mayor": "Sindaco: {name}. Prossime elezioni: {date}.",
+		"mayor_you": "Il sindaco sei tu. Prossime elezioni: {date}.",
+		"mayor_none": "Il paese è senza sindaco. Si vota: {date}.",
+		"running": "Sei tra i candidati. Voti promessi: {n}. Parla con la gente e chiedi il voto.",
+		"run": "Candidati a sindaco", "unrun": "Ritira la candidatura", "resign": "Dimettiti",
+		"run_done": "La tua candidatura è registrata. Ora parla con la gente e chiedi il voto.",
+		"unrun_done": "Hai ritirato la candidatura.",
+		"decided": "Per oggi hai già firmato una delibera.",
+		"no_money": "Nelle casse del Comune non ci sono abbastanza soldi.",
+		"no_family": "Adesso nessuna famiglia ne ha bisogno.",
+		"topic": "Chiedi il voto",
+		"say_yes": "Va bene, il mio voto ce l'hai.", "say_no": "Non so, ci devo pensare.", "say_already": "Te l'ho già promesso.", "say_again": "Oggi me l'hai già chiesto.", "say_kid": "Io non voto ancora!", "say_rival": "Mi candido anch'io, sai?",
+		"who": "Il sindaco è {name}.", "who_self": "Il sindaco sono io. Se c'è un problema, dimmelo.", "who_you": "Il sindaco sei tu!", "who_none": "Adesso non c'è. Si vota tra poco.",
+		"good": "Lavora bene, secondo me.", "bad": "Se potessi, cambierei.", "soso": "Fa quel che può.",
+		"news_won": "Elezioni: {name} vince e diventa sindaco, con {votes} voti su {all}.",
+		"news_kept": "Elezioni: {name} resta sindaco, con {votes} voti su {all}.",
+		"news_you": "Elezioni: hai vinto! Sei sindaco con {votes} voti su {all}. Vai allo sportello del Municipio.",
+		"news_lost": " Tu ne hai presi {mine}.",
+		"news_fell": "Sfiducia approvata: {no} voti su {all}. {name} non è più sindaco. Si vota: {date}.",
+		"news_held": "Sfiducia respinta: solo {no} voti su {all}. {name} resta sindaco.",
+		"news_gone": "Il paese è senza sindaco. Si vota: {date}.",
+		"news_you_fell": "Il consiglio ti ha sfiduciato: in paese troppa gente parla male di te. Si vota: {date}.",
+		"news_you_arrest": "Dopo la denuncia non puoi più fare il sindaco. Si vota: {date}."
+	}
+}

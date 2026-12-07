@@ -127,3 +127,15 @@ Tutti inseriti (D-124), tranne `car_green` e le persone sdraiate: nel gioco ness
 - [x] Copricapi: `hat_police`, `hat_chef`, `hat_hardhat` (muratore, elettricista), `hat_nurse`, `hat_postman` (anche corriere), `hat_clergy`.
 - Mestieri senza divisa propria: usano i vestiti normali del villager.
 
+
+## 7. Auto di fantasia
+
+- [x] Undici auto viste dall'alto a 3/4, ognuna rivolta in basso a sinistra, larghe 48-74 pixel (la Bestia 4x4 è la più grossa): `car_fulmine` (supercar rossa), `car_r6` (coupé argento a goccia), `car_executive` (berlina blu scuro), `car_compact` (5 porte grigio chiaro), `car_petite` (citycar arancione), `car_mini` (citycar bianco perla), `car_bestia` (fuoristrada grigio antracite alto da terra), `car_cargo` (furgoncino bianco con cassone aperto), `car_urban` (SUV nero), `car_urban_plus` (SUV antracite più lungo), `car_family` (SUV verde salvia).
+- Sono nel gioco (D-134): le viste di lato nel parcheggio, quattro diagonali in autosalone e officina. Le viste di fronte, da dietro e da dietro in diagonale non sono ancora usate: servono quando le auto si muoveranno.
+- Difetti noti: Gemini le ha disegnate molto vicine a modelli reali (supercar, coupé anni '60, berlina tedesca, citycar giapponesi, pick-up americano). Su ogni auto resta un rettangolo chiaro dove andrebbe la targa, vuoto, senza lettere. Ombre e riflessi sono più realistici dello stile degli altri arredi.
+- [x] Le altre viste delle stesse undici auto (sempre in `assets/sprites/furniture/`), così l'auto si può girare in tutte e otto le direzioni: `car_<nome>_side` (di lato, rivolta a sinistra), `car_<nome>_front` (di fronte), `car_<nome>_back` (da dietro), `car_<nome>_back_left` (da dietro in diagonale). `car_<nome>` resta la diagonale davanti-sinistra. Le viste a destra non esistono: in gioco si specchiano.
+- Le nuove viste sono state chieste a Gemini allegando ogni volta l'immagine delle stesse auto già disegnate: le auto restano uguali da una vista all'altra.
+- Difetti noti delle viste nuove: i SUV (`car_urban`, `car_urban_plus`, `car_family`) da dietro sono un po' più piccoli delle altre auto (le viste di fronte dei SUV sono state rifatte con camera bassa, `arredi_038`). Gemini ha scritto lettere e marchi su alcune auto (griglia della Bestia, simbolo sulla Petite): li ho cancellati a mano dove si leggevano, ma a piena risoluzione qualche segno resta su Executive e Fulmine.
+
+### 8. Icone armi
+- [x] 8 icone inventario 32 px (`item_pistola_p9`, `item_tamburo_38`, `item_doppia_canna`, `item_fucile_k`, `item_carabina_t4`, `item_lama_da_campo`, `item_mazza`, `item_coccio`). Originale `arredi_039`. Ridotte da immagine a bassa risoluzione, non pixel nativi: bordi un po' morbidi.

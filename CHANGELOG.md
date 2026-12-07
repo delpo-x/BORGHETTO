@@ -6,6 +6,14 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Combattimento: pulsante Attacca (tasto F), pugni, coltello e fucile, mira automatica con scelta del bersaglio, tiro di dado per gli spari (50%, polizia 62,5%), arresto e multa (D-133).
+- Le undici auto disegnate sono nel parcheggio, nell'autosalone e in officina (D-134).
+- Giocatore e abitanti possono aprire un'attività in una casa propria: sartoria, parrucchiere, lezioni, dolci, cartomante (D-132).
+- Il paese ha un sindaco. Ci sono elezioni, il giocatore può candidarsi, governare e organizzare una sfiducia (D-131).
+- Gli abitanti organizzano da soli feste, tornei e altri eventi, a spese loro (D-130).
+- Bar, negozi e piazza hanno un limite di persone; agli appartamenti sopra i negozi si suona il campanello (D-129).
+- In strada si vede solo chi è all'aperto o in cammino; chi è in casa, al lavoro o al bar sta dentro (D-128).
+- Alcuni piani del diario si realizzano: festa, torneo di briscola, pulizia, colletta e assemblea. Si cerca aiuto parlando con la gente e l'evento succede in piazza (D-127).
 - Il giocatore può proporre a un abitante il contrabbando di un animale protetto, nasconderlo e consegnarlo di notte, oppure denunciare (D-126).
 
 - Tre gatti e due cani girano per il paese; altri animali nei box del rifugio e un coniglio nel negozio di animali (D-125).

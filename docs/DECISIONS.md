@@ -1332,3 +1332,76 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 - **Prova:** test 434 su 434, autotest 54 su 54. Proposta, offerta, cassa, consegna pagata e rifugio provati a schermo con uno script; multa e scoperta dai vicini solo con lo script. Il totale dei soldi non cambia.
 - **Disegni:** lupo, lince, aquila e cervo bianco sono arrivati il 2026-12-07 (`assets/sprites/furniture/`) e il gioco li usa al posto della cassa.
 - **Limiti:** dopo le 23 le strade sono quasi vuote, quindi il rischio vero è tenere la cassa in casa. Il giocatore non si vede mentre porta la cassa.
+
+## D-127 — I piani del diario che si realizzano
+
+- **Richiesta:** un diario "dove si sviluppano i piani". Finora i piani erano solo appunti (D-122).
+- **Come funziona:** se il titolo di un piano parla di festa, torneo, pulizia, colletta o assemblea, il diario offre "Organizza". Il giocatore chiede una mano agli abitanti, con il pulsante nel dialogo o scrivendo, anche al telefono. Quando ci sono abbastanza persone fissa il giorno e paga, se serve: 200 euro per la festa, 60 per il torneo, 30 per la pulizia. L'evento succede al risveglio dopo. La pulizia aspetta un giorno di festa, la colletta una famiglia in difficoltà, e le ricorrenze del paese hanno la precedenza.
+- **Chi aiuta:** solo adulti, un tentativo al giorno a testa. Contano confidenza, simpatia, reputazione e un tratto del carattere diverso per ogni progetto. Chi aiuta è tra i primi a venire, se è libero.
+- **Conseguenze:** chi organizza e partecipa guadagna stima. Chi organizza e non si presenta la perde. Lo stesso evento non si ripete per 56 giorni del paese; un solo progetto alla volta.
+- **Riuso:** nessun disegno nuovo. I progetti usano gli eventi di D-120, con due eventi in più (torneo e festa) che accadono solo se li organizza il giocatore. Nessuna IA: il titolo si riconosce dalle parole.
+- **Prova:** test 439 su 439, autotest 54 su 54. La festa è stata provata con uno script su una copia del salvataggio: 13 persone chieste, 6 sì, 28 in piazza, totale dei soldi invariato; provata anche l'assenza. Gli altri quattro progetti sono coperti solo dai test.
+- **Limiti:** gli altri piani restano appunti. Cancellare un piano già pagato annulla l'evento e i soldi sono persi. Gli abitanti organizzano progetti propri da D-130.
+
+## D-128 — Chi è al chiuso non sta in strada
+
+- **Richiesta:** il committente ha chiesto di togliere dalla strada chi è in casa. La prova a schermo ha mostrato che la folla accanto alla piazza era invece la clientela del bar, disegnata davanti alla porta. Claude ha esteso la regola a ogni edificio con un interno.
+- **Decisione:** nel paese si disegna solo chi è all'aperto o in cammino. Chi va da una porta a un'altra, per esempio da casa al lavoro, si vede lungo il tragitto. Nelle case private si suona il campanello (D-118), negli altri edifici si entra. La cantina non ha un interno, quindi chi ci lavora si vede ancora fuori.
+- **Corretto:** quando il tempo salta, per esempio partecipando a un evento, gli abitanti sono subito al posto giusto. Prima restavano fermi fino al quarto d'ora dopo.
+- **Effetto:** strade più vuote nelle ore tranquille.
+- **Prova:** test 440 su 440, autotest 54 su 54; provato a schermo a ore diverse e durante una festa.
+- **Cosa mancava, risolto in D-129:** al risveglio molti hanno fame e vanno al bar insieme, 63 alle 7 in una prova. Chi abita sopra Portici e Via Roma, quando è in casa, si vede ancora dentro il negozio sotto.
+## D-129 — Posti limitati e appartamenti sopra i negozi
+
+- **Posti:** nel tempo libero bar, spesa, negozi, piazza e passeggiate accettano un numero massimo di persone (`room` in `needs.json`; 16 al bar). Chi non trova posto sceglie altro. La precedenza gira a ogni quarto d'ora.
+- **Appartamenti:** tre campanelli in strada, per Portici nord, Portici sud e Via Roma. Si visita come nelle altre case (D-118). Chi è nel suo appartamento non si vede più nel negozio sotto, a meno che ci lavori.
+- **Prova:** al bar, alle 7, 16 persone in un giorno festivo e 5 in uno feriale; prima se ne erano contate 63. I tre campanelli rispondono; una visita completa provata a Portici nord.
+- **Limiti:** i campanelli non hanno un disegno, si vede solo il pulsante.
+
+## D-130 — Gli abitanti organizzano eventi
+
+- **Decisione:** nei giorni senza altri eventi c'è il 15% di probabilità che un adulto con il carattere adatto organizzi uno dei progetti di D-127, mai la sfiducia. Paga la sua famiglia, solo se le restano almeno 1.000 euro. Vale la stessa attesa di 56 giorni.
+- **Giocatore:** il messaggio del mattino dice chi organizza. Chi partecipa guadagna simpatia con quella persona.
+- **Prova:** un anno simulato senza giocatore, con 3 feste e 2 tornei nati dagli abitanti; totale dei soldi invariato.
+- **Limiti:** l'abitante non cerca aiutanti e non ha preparativi visibili.
+
+## D-131 — Sindaco, elezioni e sfiducia
+
+- **Origine:** GDD §18.2 e scenario "sfiducia al sindaco" di §18.8. Prima il sindaco non esisteva.
+- **Sindaco:** un abitante tra 30 e 75 anni, oltre al suo lavoro, con un'indennità pagata dallo Stato. Il mandato dura 5 anni del paese. Le prime elezioni arrivano dopo 84-167 giorni del paese.
+- **Elezioni:** votano tutti gli adulti, ognuno per chi gli piace di più. Il giocatore si candida allo sportello del Municipio nei 28 giorni prima e chiede il voto parlando con la gente.
+- **Giocatore sindaco:** una delibera per giorno giocato, pagata dal Comune: festa, aiuto a una famiglia o strade. Perde la carica con una reputazione molto bassa o dopo un arresto, e può dimettersi.
+- **Sfiducia:** è un progetto del diario. Servono almeno 12 firme; quelle in più aiutano, come prendere la parola e i reati recenti in paese. Firma più volentieri chi non ama il sindaco. Il sindaco se la prende con il giocatore. Se la sfiducia passa si vota dopo 14 giorni e chi è caduto non si ricandida subito.
+- **Prova:** test 444 su 444, autotest 54 su 54. Su una copia del salvataggio: 12 firme e discorso, respinta con 36 voti su 93; 34 firme e discorso, approvata con 80 su 93. Un anno simulato con un'elezione; totale dei soldi invariato. La carica del giocatore è stata assegnata dallo script: vincere le elezioni è coperto dai test.
+- **Limiti:** la sfiducia è troppo facile per chi chiede la firma a tutto il paese, anche da sconosciuto. Non ci sono partiti, programmi o consiglieri. "Sistema le strade" dà solo stima, la mappa non cambia. Tutto a regole, senza IA.
+## D-132 — Attività in casa propria
+
+- **Richiesta:** il committente ha ricordato che un giocatore o un abitante può aprire un'attività dentro una sua casa.
+- **Tipi:** sartoria, parrucchiere, lezioni private, dolci fatti in casa, cartomante. Niente affitto né dipendenti, attrezzatura da 100 a 900 euro più 300 euro in cassa; l'avvocato si paga come per le altre aperture.
+- **Giocatore:** si apre dal Municipio, in casa sua o in un appartamento vuoto di sua proprietà. I clienti arrivano solo se ci lavora 3 ore, nei feriali tra le 9 e le 19: al tavolo di casa, o dalla porta dell'appartamento. L'appartamento occupato dall'attività non si affitta. Se viene venduto, l'attività chiude.
+- **Abitanti:** comincia chi è disoccupato, possiede la casa in cui vive e ha ambizione almeno 40. Prende 120 euro a settimana più l'utile. Massimo 6 in paese. Il campanello mostra l'attività, e negli orari di lavoro si entra anche senza conoscersi.
+- **Prova:** test 446 su 446, autotest 54 su 54. Giocatore e visita da cliente provati su una copia del salvataggio: con 3 ore di lavoro la cassa è salita di circa 144 euro, senza lavoro scende di circa 60 a settimana per le spese del conto. In un anno simulato un abitante apre una sartoria e resta aperto fino alla fine; totale dei soldi invariato.
+- **Cosa manca:** comprare il servizio entrando come cliente, clienti visibili in casa, aprire in casa bar, negozi o altri tipi pensati per i locali.
+
+## D-133 — Combattimento
+
+**Richiesta.** Un pulsante a schermo per attaccare. Pugni di base, arma bianca se è in mano, mira automatica con l'arma da fuoco. Con più bersagli, la direzione del movimento sceglie quello voluto. Gli spari si decidono con un dado: X per giocatori e abitanti, 1,25X per la polizia.
+
+**Scelte.**
+
+- X vale 50%, quindi la polizia colpisce al 62,5%. I valori sono in `combat.json`.
+- Il pulsante Attacca (tasto F) compare solo se c'è un bersaglio a portata e porta il suo nome. Un cerchio giallo segna il bersaglio quando si ha un'arma in mano o la lotta è cominciata.
+- Pugni e coltello colpiscono sempre, da vicino. Solo gli spari tirano il dado. Muri, alberi e auto fermano la mira.
+- Ognuno ha 100 punti salute: i pugni ne tolgono 12, il coltello 30, la pistola 40, il fucile 50.
+- Nessuno muore. Chi arriva a zero va al poliambulatorio: gli abitanti fino al risveglio successivo, il giocatore per due ore.
+- Chi è impulsivo reagisce, gli altri scappano. Un adulto su cento circa ha una pistola e la usa solo per difendersi.
+- I poliziotti entro dieci celle intervengono. Sparano solo se il giocatore ha un'arma in mano, altrimenti lo raggiungono e lo arrestano.
+- Ogni aggressione porta multa, ore in cella e cattiva fama, anche senza polizia in vista. Con l'arresto sul posto le armi sono sequestrate.
+- Il coltello si prende a casa, accanto al frigorifero. Il fucile si compra al Municipio con il porto d'armi, se non ci sono multe o denunce aperte e la fama non è cattiva.
+- I minorenni non sono mai bersagli, non combattono e non fanno da testimoni.
+
+**Manca.** Gli abitanti non attaccano per primi e non lottano tra loro con queste regole. Non ci sono munizioni né animazioni dei colpi. Le icone delle armi (`item_*`) non sono ancora usate.
+
+## D-134 — Le auto nuove nel gioco
+
+Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serve al contrabbando. Gli altri tre posti mostrano a rotazione, ogni giorno, le undici auto viste di lato. In autosalone ci sono Fulmine, Executive e R6, in officina la Mini. Sono solo scenario: non si comprano e non si guidano.

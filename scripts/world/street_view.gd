@@ -15,8 +15,11 @@ const GROUND := {
 	"pitch": ["grass", Color(0.85, 1.12, 0.85)], "lot": ["grass", Color(1.45, 0.95, 1.1)],
 	"vineyard": ["grass", Color(1.25, 0.9, 1.0)],
 }
-## Parked on the car tiles, in map order (D-124).
-const PARKED: PackedStringArray = ["car_blue", "car_red", "taxi", "car_white", "truck"]
+## Parked on the car tiles, in map order (D-124): the taxi and the truck have
+## their own place, the others change every day (D-134).
+const PARKED: PackedStringArray = ["", "", "taxi", "", "truck"]
+const CARS: PackedStringArray = ["compact", "family", "petite", "cargo", "mini", "urban", "executive", "bestia", "r6", "urban_plus", "fulmine"]
+static var day := 0
 const PLAIN := ["grass", Color.WHITE]
 const BUILDINGS: PackedStringArray = ["house", "church", "winery", "door", "door_closed"]
 const DOORS: PackedStringArray = ["door", "door_closed"]
@@ -36,8 +39,10 @@ func setup(zone: ZoneData, tile_size: int) -> void:
 	_ts = tile_size
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	for n: String in ["grass", "road", "paving", "roof", "house_wall", "door", "tree", "hedge", "fountain", "bench", "church_front",
-			"vine", "door_side", "winery_door", "lamp_post", "car_blue", "car_red", "car_white", "taxi", "truck"]:
+			"vine", "door_side", "winery_door", "lamp_post", "taxi", "truck"]:
 		_tex[n] = load("%s/%s.png" % [DIR, n])
+	for n in CARS:
+		_tex["car_%s_side" % n] = load("%s/car_%s_side.png" % [DIR, n])
 
 
 func _is_building(c: Vector2i) -> bool:
@@ -211,7 +216,10 @@ func standing() -> Array[Node2D]:
 					out.append(_prop("lamp_post", c, 11.0))
 				"car":
 					n = 2
-					var car := _prop(PARKED[parked % PARKED.size()], c, 31.0)
+					var model := PARKED[parked % PARKED.size()]
+					if model == "":
+						model = "car_%s_side" % CARS[(day * 3 + parked) % CARS.size()]
+					var car := _prop(model, c, 31.0)
 					car.position.x += _ts / 2.0
 					out.append(car)
 					parked += 1

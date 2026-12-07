@@ -15,6 +15,7 @@
 		"refused": "Qualcuno guarda dalla finestra, ma non ti apre: vi conoscete troppo poco.",
 		"disliked": "Ti riconoscono dalla finestra e non ti aprono.",
 		"welcome": "{name} ti apre e ti fa entrare.",
+		"customer": "{name} lavora in casa e ti fa entrare come cliente.",
 		"leave": "Si è fatta ora di andare: ti accompagnano alla porta."
 	}
 }

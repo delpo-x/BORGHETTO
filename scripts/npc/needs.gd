@@ -67,14 +67,18 @@ static func phase(p: Dictionary, usual: String, minute: int) -> String:
 func tick(state: Dictionary, people: Array, usual: Dictionary, minute: int, quarter: int,
 		world_seed: int, holiday: bool = false) -> Dictionary:
 	var out := {}
-	for p: Dictionary in people:
+	var taken := {}
+	# Places fill up (D-129): every quarter the turn starts from someone else.
+	for n in people.size():
+		var p: Dictionary = people[(n + quarter * 37) % people.size()]
 		var old: Dictionary = state.get(p["id"], {})
 		var st: Dictionary = (old if not old.is_empty() else initial(p, world_seed)).duplicate()
 		var ph := phase(p, str(usual.get(p["id"], "")), minute)
 		_rise(st, p, ph)
 		st["doing"] = ""
 		if ph == "free":
-			var act := choose(p, st, minute, hash([world_seed, p["id"], quarter]), str(old.get("doing", "")), holiday)
+			var act := choose(p, st, minute, hash([world_seed, p["id"], quarter]), str(old.get("doing", "")), holiday, taken)
+			taken[act["id"]] = int(taken.get(act["id"], 0)) + 1
 			st["doing"] = act["id"]
 			for k: String in act["effects"]:
 				st[k] = clampf(float(st.get(k, 0.0)) + float(act["effects"][k]), 0.0, 100.0)
@@ -95,11 +99,11 @@ func _rise(st: Dictionary, p: Dictionary, ph: String) -> void:
 
 
 ## The best free-time activity now.
-func choose(p: Dictionary, st: Dictionary, minute: int, h: int, current: String, holiday: bool = false) -> Dictionary:
+func choose(p: Dictionary, st: Dictionary, minute: int, h: int, current: String, holiday: bool = false, taken: Dictionary = {}) -> Dictionary:
 	var best: Dictionary = _acts["home"]
 	var best_u := -INF
 	for a: Dictionary in data["activities"]:
-		if not available(a, p, minute, holiday):
+		if not available(a, p, minute, holiday) or (a.has("room") and int(taken.get(a["id"], 0)) >= int(a["room"])):
 			continue
 		var u := utility(a, st)
 		if a["id"] == current:

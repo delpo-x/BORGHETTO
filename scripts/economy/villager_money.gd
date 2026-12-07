@@ -52,6 +52,8 @@ var wages: Dictionary = {}
 
 
 func wage(job: Dictionary) -> int:
+	if job.has("wage"):
+		return int(job["wage"])  # self-employed at home (D-132)
 	if not wages.is_empty():
 		var seg := str(job["id"]) if data["wage_by_job"].has(job["id"]) else str(job.get("physical_class", ""))
 		if wages.has(seg):

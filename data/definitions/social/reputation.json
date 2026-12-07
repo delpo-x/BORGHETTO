@@ -64,6 +64,10 @@
 			"points": 2,
 			"text": "{when} {who} ha parlato davanti a tutti all'assemblea."
 		},
+		"sindaco": {"points": 4, "text": "{when} {who} ha vinto le elezioni. Vediamo come se la cava."},
+		"sindaco_bene": {"points": 4, "text": "{when} {who} ha fatto una cosa buona per il paese, da sindaco."},
+		"organizza": {"points": 6, "text": "{when} {who} ha organizzato una cosa bella in piazza. Ci voleva."},
+		"organizza_assente": {"points": -5, "text": "{when} {who} ha messo in piedi una cosa in piazza e poi non si è fatt{o} vedere."},
 		"minaccia": {
 			"points": -14,
 			"text": "{when} {who} ha minacciato qualcuno{where}."
@@ -79,6 +83,14 @@
 		"funerale": {
 			"points": 3,
 			"text": "{when} c'era anche {who} al funerale{where}. Un bel gesto."
+		},
+		"aggressione": {
+			"points": -15,
+			"text": "{when} {who} ha messo le mani addosso a qualcuno{where}."
+		},
+		"aggressione_armata": {
+			"points": -30,
+			"text": "{when} {who} ha aggredito qualcuno con un'arma{where}."
 		},
 		"contrabbando": {
 			"points": -18,

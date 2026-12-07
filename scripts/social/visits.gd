@@ -41,8 +41,11 @@ static func bells(people: Array, home: String) -> Array:
 
 
 ## Who opens: `present` are the household's people at home now. Returns
-## {host: id or "", why: text id}. The closest acquaintance opens.
-func answer(present: Array, relations: Dictionary, minute: int) -> Dictionary:
+## {host: id or "", why: text id}. The closest acquaintance opens. `shopkeeper`
+## works at home and is open to customers now (D-132), "" if nobody is.
+func answer(present: Array, relations: Dictionary, minute: int, shopkeeper: String = "") -> Dictionary:
+	if shopkeeper != "" and present.any(func(p: Dictionary) -> bool: return p["id"] == shopkeeper):
+		return {"host": shopkeeper, "why": "customer"}
 	if minute < int(data["from"]) or minute >= int(data["to"]):
 		return {"host": "", "why": "late"}
 	var host := ""

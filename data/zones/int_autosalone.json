@@ -27,9 +27,9 @@
 	"furniture": [
 		{"sprite": "plant", "at": [1, 1], "size": [1, 1], "width": 13, "floor": "floor_tile"},
 		{"sprite": "plant", "at": [12, 1], "size": [1, 1], "width": 13, "floor": "floor_tile"},
-		{"sprite": "car", "at": [2, 2], "size": [2, 1], "width": 40, "floor": "floor_tile"},
-		{"sprite": "car", "at": [6, 2], "size": [2, 1], "width": 40, "floor": "floor_tile"},
-		{"sprite": "car", "at": [10, 2], "size": [2, 1], "width": 40, "floor": "floor_tile"},
+		{"sprite": "car_fulmine", "at": [2, 2], "size": [2, 1], "width": 40, "floor": "floor_tile"},
+		{"sprite": "car_executive", "at": [6, 2], "size": [2, 1], "width": 40, "floor": "floor_tile"},
+		{"sprite": "car_r6", "at": [10, 2], "size": [2, 1], "width": 40, "floor": "floor_tile"},
 		{"sprite": "table", "at": [9, 4], "size": [1, 1], "width": 17, "floor": "floor_tile"},
 		{"sprite": "computer", "at": [9, 4], "size": [1, 1], "width": 14, "lift": 10, "floor": "floor_tile"},
 		{"sprite": "bistro_chair_side", "at": [10, 4], "size": [1, 1], "width": 10, "floor": "floor_tile"}

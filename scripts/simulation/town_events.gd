@@ -1,6 +1,7 @@
 extends RefCounted
 ## Town events (D-120, GDD 17.6). Pure: what happens today and who comes.
-##   event = {id, day, start, end, crowd: [ids], family, begun, joined}
+##   event = {id, day, start, end, crowd: [ids], family, begun, joined,
+##   own: organised by the player (D-127), host: the villager who did (D-130)}
 ## `last` = {event id: town date of its last time}.
 
 const PATH := "res://data/definitions/simulation/town_events.json"
@@ -47,7 +48,7 @@ func pick(date: int, span: int, facts: Dictionary, last: Dictionary, seed: int) 
 	var pool: Array = []
 	var total := 0
 	for e: Dictionary in data["events"]:
-		if e.has("doy") or (e.has("needs") and not facts.get(e["needs"], false)):
+		if e.has("doy") or e.get("own", false) or (e.has("needs") and not facts.get(e["needs"], false)):
 			continue
 		if last.has(e["id"]) and date - int(last[e["id"]]) < int(e["cooldown"]):
 			continue
@@ -65,13 +66,13 @@ func pick(date: int, span: int, facts: Dictionary, last: Dictionary, seed: int) 
 
 
 ## Who comes, among the `free` people: outgoing ones first, children only
-## with an adult of their household.
-func crowd(id: String, free: Array, seed: int, day: int) -> Array:
+## with an adult of their household. `first`: who helped to organise it.
+func crowd(id: String, free: Array, seed: int, day: int, first: Array = []) -> Array:
 	var e := event(id)
 	var ranked: Array = []
 	for p: Dictionary in free:
 		if int(p["age"]) >= 18:
-			ranked.append([-int(p.get("traits", {}).get("extraversion", 50)) - absi(hash([seed, day, p["id"], id])) % 100, p["id"], p["household"]])
+			ranked.append([(-1000 if p["id"] in first else 0) - int(p.get("traits", {}).get("extraversion", 50)) - absi(hash([seed, day, p["id"], id])) % 100, p["id"], p["household"]])
 	ranked.sort()
 	var out: Array = []
 	var top := int(e["crowd"])
@@ -99,7 +100,12 @@ func notice(ev: Dictionary) -> String:
 
 
 func describe(ev: Dictionary) -> String:
-	return str(event(ev["id"])["text"]).format({"family": ev.get("family_name", "")})
+	var by := ""
+	if ev.get("own", false):
+		by = " Organizzi tu."
+	elif str(ev.get("host_name", "")) != "":
+		by = " Organizza %s." % ev["host_name"]
+	return str(event(ev["id"])["text"]).format({"family": ev.get("family_name", "")}) + by
 
 
 ## A saved event, {} when unreadable or no longer in the catalogue.
@@ -107,4 +113,4 @@ func from_saved(v: Variant) -> Dictionary:
 	if typeof(v) != TYPE_DICTIONARY or event(str(v.get("id", ""))).is_empty() or typeof(v.get("crowd")) != TYPE_ARRAY:
 		return {}
 	return {"id": str(v["id"]), "day": int(v.get("day", 0)), "start": int(v.get("start", 0)), "end": int(v.get("end", 0)), "crowd": v["crowd"],
-		"family": str(v.get("family", "")), "family_name": str(v.get("family_name", "")), "begun": bool(v.get("begun", false)), "joined": bool(v.get("joined", false))}
+		"family": str(v.get("family", "")), "family_name": str(v.get("family_name", "")), "begun": bool(v.get("begun", false)), "joined": bool(v.get("joined", false)), "own": bool(v.get("own", false)), "host": str(v.get("host", "")), "host_name": str(v.get("host_name", ""))}
