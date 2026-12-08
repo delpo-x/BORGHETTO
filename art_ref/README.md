@@ -79,3 +79,4 @@ Originali degli arredi usati nella casa del giocatore (D-115). Le copie del gioc
 - `arredi/arredi_038_gemini.jpg`: i tre SUV di fronte rifatti con camera bassa; sostituisce i tre SUV di `arredi_034` (nativi `auto_urban_fronte`, `auto_urban_plus_fronte`, `auto_family_fronte`).
 
 - `arredi/arredi_039_gemini.jpg`: griglia 4x2 di 8 icone arma (con etichette, ritagliate via). Ridotte a 32 px in `assets/sprites/furniture/item_<nome>.png`: pistola_p9, tamburo_38, doppia_canna, fucile_k, carabina_t4, lama_da_campo, mazza, coccio.
+- `arredi/arredi_040…052_gemini.jpg`: terzo elenco, vestiti, attrezzi e oggetti, chiesti a Gemini con `arredi_016` come riferimento di stile. Convertiti con `tools/sprites/sheet_to_native.py`, che trova i pezzi da solo; dove la griglia dei pixel non è chiara (tutti i fogli da otto) riduce il disegno alla misura finale e scurisce il bordo. Ritocchi: asta dell'ombrello ridisegnata, lenti degli occhiali meno verdi.
