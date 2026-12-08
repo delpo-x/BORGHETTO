@@ -1,6 +1,6 @@
 # Imprese libere: piano tecnico di migrazione
 
-Stato: **fasi 0 e 1 approvate e realizzate (D-179).** Le fasi successive richiedono ognuna un piano approvato dal committente.
+Stato: **fasi 0 e 1 approvate e realizzate (D-179).** Le fasi successive richiedono ognuna un piano approvato dal committente. [Piano della fase 2](FASE_2_SERVIZI.md): in attesa di approvazione.
 Obiettivo: [SPECIFICA_ECONOMIA_DINAMICA.md](SPECIFICA_ECONOMIA_DINAMICA.md). Nel seguito «spec.» rimanda ai suoi paragrafi.
 
 ## 1. Fattibilità
@@ -248,7 +248,7 @@ Strumento: `tools/enterprise_eval` (`run.sh`, `soak.gd`). Otto paesi, semi da 1 
 
 **Regressione sui salvataggi.** 22 salvataggi creati dalla versione precedente e una copia della partita vera: stessi conti, stessi lavori, stesse attività, copia permanente identica all'originale. Tre di questi, compresa la partita vera, continuati per 26 o 52 giornate senza problemi.
 
-**Attività del giocatore.** Prima nessuno dei tre bar e delle tre officine trovava personale, e tutti chiudevano entro 26 giornate. Ora due bar su tre assumono e guadagnano; le officine chiudono ancora, perché in paese mancano disoccupati.
+**Attività del giocatore.** Prima nessuno dei tre bar e delle tre officine trovava personale, e tutti chiudevano entro 26 giornate. Ora due bar su tre assumono e guadagnano; le officine chiudono ancora, perché hanno pochi clienti ([analisi](FASE_2_SERVIZI.md)).
 
 **Resta così.** Anche chi ha un titolo, come medico o dentista, può lasciare il posto per aprire un bar: succedeva già, ora con preavviso.
 
