@@ -1,8 +1,8 @@
 extends RefCounted
-## New businesses (D-078). Records: [{id (premises), type, building, opened,
-## missed, owner}]. Pure: returns what changes; the caller moves the money,
-## adds the jobs and the shop weight.
+## Costs and choices of new businesses (D-078). Records: the firms of
+## enterprise/registry.gd (D-179). Pure: the caller moves the money.
 
+const Registry := preload("res://scripts/enterprise/registry.gd")
 const Market := preload("res://scripts/economy/market.gd")
 const PATH := "res://data/definitions/economy/business.json"
 const OUTSIDE := "fuori"
@@ -48,15 +48,21 @@ static func is_home(id: String) -> bool:
 	return id.begins_with(HOME)
 
 
-## Businesses in rented units only: the ones at home pay no rent.
+## Does it rent a unit? At home and on the move there is no rent.
+static func rents_unit(r: Dictionary) -> bool:
+	return r["state"] == "open" and Registry.place(r) != "" and not is_home(Registry.place(r))
+
+
+## Businesses in rented units only.
 static func in_units(records: Array) -> Array:
-	return records.filter(func(r: Dictionary) -> bool: return not is_home(r["id"]))
+	return records.filter(func(r: Dictionary) -> bool: return rents_unit(r))
 
 
 func free_premises(records: Array) -> Array:
 	var used := {}
 	for r: Dictionary in records:
-		used[r["id"]] = true
+		for s: Dictionary in r["sites"]:
+			used[s["place"]] = true
 	return (data["premises"] as Array).filter(func(p: Dictionary) -> bool: return not used.has(p["id"]))
 
 
@@ -86,40 +92,15 @@ func capital(type: Dictionary, wage: int) -> int:
 	return maxi(int(data["min_capital"]), wage * int(type["slots"]) * int(data["capital_weeks"]))
 
 
-## The staff job of a business, for the jobs catalog.
-static func job_of(record: Dictionary, type: Dictionary, home_wage: int = 0) -> Dictionary:
-	var out := {"id": "%s_staff" % record["id"], "name": type["staff"], "slots": int(type["slots"]), "age_min": 18, "age_max": 66,
-		"workplace": record["building"], "payer": record["id"], "physical_class": type["class"]}
-	if is_home(record["id"]):
+## The staff job of a firm, for the jobs catalog. Whoever runs it in their
+## spare time, or is working out their notice elsewhere, keeps a place.
+static func job_of(f: Dictionary, prof: Dictionary, home_wage: int = 0) -> Dictionary:
+	var role: Dictionary = f["roles"][0]
+	var out := {"id": role["job"], "name": prof["name"], "slots": maxi(0, int(role["slots"]) - (1 if f["hours"].has(f["owner"]) else 0)), "age_min": 18, "age_max": 66,
+		"workplace": Registry.building(f), "payer": f["account"], "physical_class": prof["class"]}
+	if is_home(Registry.place(f)):
 		out["wage"] = home_wage  # self-employed (D-132)
 	return out
-
-
-## New record for the player opening `type` at `premises`.
-func open(records: Array, premises: String, type: String, day: int, owner: String = "player", building: String = "") -> Array:
-	if building == "":
-		building = premises_of(premises)["building"]
-	var out := records.duplicate(true)
-	out.append({"id": premises, "type": type, "building": building, "opened": day, "missed": 0, "owner": owner})
-	return out
-
-
-static func close(records: Array, id: String) -> Array:
-	return records.filter(func(r: Dictionary) -> bool: return r["id"] != id)
-
-
-## After this week's rent: paid resets missed, unpaid adds one. Returns
-## {records, closing: [ids]}.
-func rent_result(records: Array, paid: Dictionary) -> Dictionary:
-	var out: Array = []
-	var closing: Array = []
-	for r: Dictionary in records:
-		var c := r.duplicate()
-		c["missed"] = 0 if paid.get(r["id"], false) else int(c["missed"]) + 1
-		if int(c["missed"]) >= int(data["max_missed"]):
-			closing.append(c["id"])
-		out.append(c)
-	return {"records": out, "closing": closing}
 
 
 ## Type with the least supply for its demand: fewest businesses per weight
@@ -169,14 +150,3 @@ func pick_founder(people: Array, savings: Callable, cost: int, seed: int, day: i
 			best = p
 			best_amb = amb
 	return best
-
-
-static func from_saved(d: Variant) -> Array:
-	var out: Array = []
-	if typeof(d) == TYPE_ARRAY:
-		for r in d:
-			if typeof(r) == TYPE_DICTIONARY and r.has("id") and r.has("type"):
-				var worked := {"worked": true} if r.get("worked", false) else {}
-				out.append({"id": str(r["id"]), "type": str(r["type"]), "building": str(r.get("building", "")), "opened": int(r.get("opened", 0)),
-					"missed": int(r.get("missed", 0)), "owner": str(r.get("owner", "player"))}.merged(worked))
-	return out

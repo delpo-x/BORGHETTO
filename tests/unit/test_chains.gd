@@ -37,7 +37,7 @@ func test_food_follows_taste_and_who_is_there() -> void:
 
 
 func test_a_rival_takes_customers() -> void:
-	var now: Dictionary = c.sellers({"loc_x": 3}, {"loc_x": "cafe"})
+	var now: Dictionary = c.sellers({"loc_x": 3}, {"loc_x": {"type": "cafe", "job": "loc_x_staff"}})
 	assert_true(float(now["barista"]["weight"]) < float(c.data["sellers"]["barista"]["weight"]))
 	assert_eq(now["florist"]["weight"], c.data["sellers"]["florist"]["weight"])
 

@@ -20,7 +20,7 @@ func load_text(text: String) -> bool:
 	if typeof(v) != TYPE_DICTIONARY or int(v.get("schema_version", -1)) != 1:
 		errors.append("assunzioni: JSON non valido")
 		return false
-	for k in ["reserve_weeks", "cut_weeks", "max_hires", "never_cut"]:
+	for k in ["reserve_weeks", "start_weeks", "cut_weeks", "max_hires", "never_cut"]:
 		if not v.has(k):
 			errors.append("assunzioni: manca '%s'" % k)
 	if errors.is_empty():
@@ -38,7 +38,9 @@ static func holders(people: Array) -> Dictionary:
 
 
 ## vm: VillagerMoney (payer_of, wage, data.wage_by_job); jobs: {id: job}.
-func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, adult: int, seed: int, day: int, favour: Dictionary = {}, able := Callable()) -> Dictionary:
+## D-179: `owners` {person: [till]} are never let go by their own firm; `young`
+## {till: true} are firms just opened: they hire with start_weeks in reserve.
+func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, adult: int, seed: int, day: int, favour: Dictionary = {}, able := Callable(), owners: Dictionary = {}, young: Dictionary = {}) -> Dictionary:
 	var res := {"hired": [], "let_go": [], "vacant": {}}
 	var held := holders(people)
 	var payroll := {}
@@ -56,7 +58,9 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 			continue
 		if Purse.balance(economy, payer) >= int(payroll[payer]) * int(data["cut_weeks"]):
 			continue
-		var list: Array = staff[payer]
+		var list: Array = (staff[payer] as Array).filter(func(p: Dictionary) -> bool: return not payer in owners.get(p["id"], []))
+		if list.is_empty():
+			continue
 		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return int(a.get("hired_day", 0)) > int(b.get("hired_day", 0)) or (int(a.get("hired_day", 0)) == int(b.get("hired_day", 0)) and str(a["id"]) > str(b["id"])))
 		res["let_go"].append(list[0]["id"])
@@ -79,7 +83,7 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 		while open > 0 and (res["hired"] as Array).size() < int(data["max_hires"]) and not cutting.has(payer):
 			var w: int = vm.wage(job)
 			if not economy.is_empty() and payer not in data["never_cut"] \
-					and Purse.balance(economy, payer) < (int(payroll.get(payer, 0)) + w) * int(data["reserve_weeks"]):
+					and Purse.balance(economy, payer) < (int(payroll.get(payer, 0)) + w) * int(data["start_weeks" if young.has(payer) else "reserve_weeks"]):
 				break
 			var best: Dictionary = {}
 			var best_score := -INF

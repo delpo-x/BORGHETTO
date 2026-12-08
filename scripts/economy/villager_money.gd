@@ -12,7 +12,7 @@ const OUT := "fuori"
 var errors: PackedStringArray = PackedStringArray()
 var data: Dictionary = {}
 var chains := preload("res://scripts/economy/chains.gd").new()  # D-165
-var biz_types := {}  # {account of a new business: its type}
+var firms := {}  # {till of a firm of the register: {type, job}} (D-179)
 
 
 func load_default() -> bool:
@@ -56,7 +56,7 @@ func supply(account: String) -> float:
 
 ## VAT inside a price (D-161).
 func vat(account: String, cents: int, food := false) -> int:
-	if not (account.begins_with("bld_") or account.begins_with("loc_") or account == "cantina") or account in data["vat"]["exempt"]:
+	if not (account.begins_with("bld_") or firms.has(account) or account == "cantina") or account in data["vat"]["exempt"]:
 		return 0
 	var r := float(data["vat"]["food" if food else "rate"])
 	return roundi(maxi(cents, 0) * r / (1.0 + r))
@@ -169,7 +169,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	var kinds := {}
 	for h: Dictionary in households:
 		kinds[h["id"]] = str(h.get("kind", ""))
-	var sellers := chains.sellers(data["shops"], biz_types)
+	var sellers := chains.sellers(data["shops"], firms)
 	var sales := {}  # {job: [other sales, food sales]}
 	for hh: String in by_hh:
 		var help := 0

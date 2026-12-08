@@ -15,15 +15,15 @@ func load_default() -> bool:
 
 
 ## {seller job: {at, weight, luxury}}: the town's shops and the new ones
-## (`opened` {account: weight}, `types` {account: business type}). A new shop
+## (`opened` {account: weight}, `firms` {account: {type, job}}). A new shop
 ## also takes customers from the trade it competes with.
-func sellers(opened: Dictionary, types: Dictionary = {}) -> Dictionary:
+func sellers(opened: Dictionary, firms: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = (data["sellers"] as Dictionary).duplicate(true)
 	for acc: String in opened:
-		if not acc.begins_with("loc_"):
+		if not firms.has(acc):
 			continue
-		out[acc + "_staff"] = {"at": acc, "weight": float(opened[acc]), "luxury": true}
-		for rival: String in data["rivals"].get(types.get(acc, ""), []):
+		out[firms[acc]["job"]] = {"at": acc, "weight": float(opened[acc]), "luxury": true}
+		for rival: String in data["rivals"].get(firms[acc]["type"], []):
 			out[rival]["weight"] = maxf(float(out[rival]["weight"]) - float(opened[acc]) * float(data["rival_share"]), float(data["sellers"][rival]["weight"]) * 0.5)
 	return out
 

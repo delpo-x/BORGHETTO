@@ -123,6 +123,9 @@ static func from_saved(d: Variant) -> Dictionary:
 	s["since_day"] = int(d.get("since_day", 0))
 	s["asked"] = maxi(0, int(d.get("asked", 0)))
 	s["rating"] = clampi(int(d.get("rating", 60)), 0, 100)
+	if d.has("notice"):  # D-179
+		s["notice"] = int(d["notice"])
+		s["next"] = str(d.get("next", ""))
 	if typeof(d.get("tally")) == TYPE_DICTIONARY:
 		for k: String in d["tally"]:
 			s["tally"][k] = maxi(0, int(d["tally"][k]))

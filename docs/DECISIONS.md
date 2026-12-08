@@ -1774,3 +1774,14 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Conseguenze:** meno simpatia e fiducia, quattro settimane lontani, polizia e voci con la causa. Per la reputazione la colpa è di chi ha cominciato. La famiglia di chi è stato colpito se la prende. Dopo, i due possono fare pace, più facilmente con un amico comune.
 - **Giocatore:** la finestra della rissa dice la causa. Se li separa, si lasciano come dopo una rissa evitata.
 - **Prova, otto paesi per un anno:** 13 risse (35 prima, tutte da una lite casuale), 12 evitate perché uno se ne va, 5 paci, nessun errore. Antipatie forti a fine anno: 33 (31 prima). Con i primi valori le risse erano 3, perciò la tensione è stata alzata. Dopo la prova il freno dei vigili è stato portato da -70 a -90: la misura non lo comprende. Dati in `tools/relations_eval`.
+
+## D-179 — Imprese libere, fasi 0 e 1: registro, tempo libero, preavviso
+
+- **Richiesta del committente:** economia in cui abitanti e giocatore possano inventare qualunque attività ([specifica](SPECIFICA_ECONOMIA_DINAMICA.md), [piano](IMPRESE_LIBERE.md)). Approvate solo le fasi 0 e 1; le altre dopo revisione del loro piano. Le partite avviate non si devono rovinare. D-178 (orari e turni) resta fuori per ora.
+- **Registro:** impresa, sede, servizio e professione sono cose separate, ognuna con un identificativo che non si riusa. Un'impresa può avere più soci, con quote che sommano sempre a 10000, e può non avere un locale. Le definizioni sono salvate con la partita. Il catalogo delle professioni non limita il motore.
+- **Vecchi salvataggi:** al primo caricamento si fa una copia permanente (`world.json.pre-imprese-<seme>`), poi le attività entrano nel registro con la stessa cassa e gli stessi posti. Ciò che non si può leggere resta da parte, mai cancellato. Un salvataggio di una versione più nuova viene messo da parte, non sovrascritto. Tornare alla versione precedente richiede la copia.
+- **Tempo libero:** chi ha già un lavoro e un po' di ambizione può aprire in casa per 10 ore a settimana. I clienti sono in proporzione alle ore. Se perde il posto, ci lavora a tempo pieno.
+- **Preavviso:** 14 giorni di paese, per gli abitanti che aprono un locale e per il giocatore che lascia o cambia lavoro. Il posto nuovo aspetta.
+- **Difetti corretti:** un'impresa appena aperta può assumere con il capitale iniziale; il titolare non viene licenziato dalla propria impresa; un locale occupato non si può riprendere; i posti vacanti restano dopo il caricamento; chi lavora per un'attività che chiude viene avvisato.
+- **Professioni:** archivio in `tools/professioni`, non collegato al gioco: 813 unità ISTAT e 115 mestieri storici. Le 199 voci contemporanee del committente sono tutte collegate. Schede complete dopo la fase 2.
+- **Prova:** risultati nel piano, paragrafo 10.
