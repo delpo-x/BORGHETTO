@@ -1566,3 +1566,16 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Idee:** il giocatore sceglie un'idea per il paese e ne parla. Chi è convinto la passa agli amici. Con metà degli adulti il Comune la paga e diventa vera: più sicurezza, più turisti o una festa.
 - **Patti:** con un amico stretto si fa un patto di aiuto. L'alleato aiuta nei progetti, dà il voto e presta soldi; ogni tanto chiede, e chi non aiuta rompe il patto.
 - **Prova:** (D-147–D-152) 471 test su 471, autotest 54 su 54. Quattro partite a caso da 70 giornate senza errori né blocchi, con il denaro totale costante. Cinque anni di paese su due mondi: 147-155 abitanti nei controlli letti, minori da 55-56 a 48-49. Il calo è più lento di prima (arrivavano a 44), ma c'è ancora.
+
+## D-153 — Risse tra abitanti
+
+- Una rissa vicina al giocatore si vede, e lui può separare i due: se ci riesce nessuno viene denunciato, altrimenti prende un pugno. Nel 40% delle risse uno dei due finisce al poliambulatorio fino al risveglio.
+- **Nascite:** la simulazione rapida di dieci anni fa calare i minori da 56 a circa 35, ma salta gli incontri di giorno, quindi si formano meno coppie che in partita. Nelle partite a caso i minori crescono (da 59 a 62). I valori di D-147 restano.
+
+## D-154 — Relazioni e durata delle giornate
+
+- Prima solo economia, nascite, morti e reputazione seguivano la durata scelta (1 giorno, 1 o 2 settimane, 1 o 2 mesi). Con una settimana non cambia nulla.
+- **Abitanti:** ogni incontro vale tanti incontri quante sono le settimane della giornata: amicizie, litigi, liti gravi e furti crescono in proporzione. Con un giorno per giornata, uno su sette lascia il segno.
+- **Coppie, tradimenti, ricatti tra abitanti:** un giro per ogni settimana passata. Denunce, patti, idee, complici e reclute hanno probabilità adattate.
+- **Giocatore:** al risveglio, quello che è cambiato con ogni persona durante la giornata vale la radice quadrata delle settimane: circa 1,4 volte con due settimane, 2,1 con un mese, 2,9 con due mesi. In proporzione piena basterebbe un saluto per diventare amici stretti. Con un giorno per giornata resta 1.
+- **Prova:** 180 giorni di paese simulati con giornate da 7, 14, 30 e 60 giorni: legami forti tra 1040 e 1120 in tutti i casi.

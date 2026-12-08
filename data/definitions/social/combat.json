@@ -5,6 +5,7 @@
 	"ko_minutes": 120, "ko_health": 40, "warmth": -40, "licence_cents": 60000, "licence_floor": -10,
 	"ammo": {"_doc": "D-151: guns fire cartridges, sold by the box at the town hall with the licence, at the market price of one box.", "box": 10, "good": "cartridges"},
 	"starts": {"_doc": "D-151: a villager this hostile and impulsive, within `cells` of the player, starts a fight with pct % each quarter hour, at most one a day. Hitting back then is self-defence, with bare hands.", "warmth": -60, "impulsiveness": 60, "pct": 12, "cells": 5, "lines": ["Con te devo fare i conti!", "Adesso mi hai stancato!", "Non dovevi farti vedere!"]},
+	"brawl": {"_doc": "D-153: brawls between villagers (D-048). hurt_pct % that one of the two ends up at the clinic until the next wake-up. Within `cells` the player can separate them: split_base + (50 - the higher impulsiveness) / 2 %; failing costs a blow.", "hurt_pct": 40, "cells": 8, "split_base": 60, "warmth": 5},
 	"weapons": {
 		"fists": {"label": "Pugni", "damage": 12, "range": 1.6, "seconds": 0.6, "gun": false},
 		"knife": {"label": "Coltello da cucina", "icon": "kitchen_knife", "damage": 30, "range": 1.6, "seconds": 0.8, "gun": false},

@@ -10,6 +10,7 @@ extends RefCounted
 ## per world seed, quarter and place: the same world gives the same story.
 ## Pure: tick() returns the updated links and what happened.
 
+const Calendar := preload("res://scripts/simulation/calendar.gd")
 const PATH := "res://data/definitions/social/npc_interactions.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -114,10 +115,18 @@ func tick(links: Dictionary, people: Dictionary, where: Dictionary, quarter: int
 			var roll := absi(hash([world_seed, quarter, ids[i], ids[i + 1], "meet"])) % 100
 			if roll >= int(data["meet_chance"]):
 				continue
-			var ev := meet(out, people[ids[i]], people[ids[i + 1]], people, workplaces,
-				hash([world_seed, quarter, ids[i], ids[i + 1]]), day)
-			if not ev.is_empty():
-				events.append(ev)
+			# Longer played days hold more encounters, shorter ones leave fewer
+			# marks (D-154). "again": already shown; "faint": changes nothing.
+			var n := Calendar.times(hash([world_seed, quarter, ids[i], ids[i + 1], "volte"]))
+			for j in maxi(n, 1):
+				var seeds: Array = [world_seed, quarter, ids[i], ids[i + 1]]
+				if j > 0:
+					seeds.append(j)
+				var ev := meet(out if n > 0 else {}, people[ids[i]], people[ids[i + 1]], people, workplaces, hash(seeds), day)
+				if not ev.is_empty():
+					ev["again"] = j > 0
+					ev["faint"] = n == 0
+					events.append(ev)
 	return {"links": out, "events": events}
 
 

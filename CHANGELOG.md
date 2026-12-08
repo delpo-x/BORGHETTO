@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Le relazioni seguono la durata scelta per le giornate (D-154). Si possono separare due abitanti che fanno a botte (D-153).
 - Gruppi con nome, braccio destro e serate al bar; idee per il paese che si diffondono e diventano vere; patti di aiuto (D-152).
 - Chi odia il giocatore può attaccarlo; il fucile consuma cartucce (D-151).
 - In cella si ricevono visite e si può tentare la fuga; anche gli abitanti arrestati chiamano l'avvocato (D-150).

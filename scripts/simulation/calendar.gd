@@ -84,6 +84,23 @@ static func weeks_starting(from: int, days: int) -> Array:
 	return out
 
 
+## How many weeks of town life a played day is worth (D-154): 1.0 by default.
+static func weeks() -> float:
+	return span / 7.0
+
+
+## How many times something that happens once in a played week happens now.
+## `h`: a seeded hash for the fraction.
+static func times(h: int) -> int:
+	return floori(weeks()) + (1 if float(absi(h) % 1000) / 1000.0 < fposmod(weeks(), 1.0) else 0)
+
+
+## A 0..99 roll against a weekly percent, adjusted to the span: over more
+## weeks the same event is more likely.
+static func weekly(roll: int) -> int:
+	return int(100.0 * (1.0 - pow(1.0 - roll / 100.0, 1.0 / weeks())) + 0.0001)
+
+
 ## Played days that cover at least `days` town days (at least 1).
 static func played_days(days: int) -> int:
 	return maxi(1, ceili(float(days) / float(span)))

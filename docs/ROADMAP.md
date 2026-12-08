@@ -16,7 +16,7 @@ La beta è il gioco per un solo giocatore, senza intelligenza artificiale e senz
 
 Restano fuori dalla beta, rimandati alla versione 1.0: interprete IA integrato (Fase 6), multiplayer LAN (Fase 7), ottimizzazione su smartphone (Fase 8). La voce delle battute con l'IA (spenta di serie) resta com'è.
 
-**Beta raggiunta il 2026-12-08 (0.9.0-beta)**, con le prove in D-146. Restano per dopo: idee, credi e altri patti della Fase 5, vestiti indossati, case e strade in scala, prova su un telefono vero.
+**Beta raggiunta il 2026-12-08 (0.9.0-beta)**, con le prove in D-146. Fatti dopo: idee, patti e vestiti (D-148, D-152). Restano per dopo: credi, case e strade in scala, prova su un telefono vero.
 
 ---
 

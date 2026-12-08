@@ -98,3 +98,19 @@ func test_weeks_for_birthdays() -> void:
 	assert_eq(Calendar.weeks_starting(1, 1), [], "un giorno a metà settimana: nessun compleanno")
 	assert_eq(Calendar.weeks_starting(0, 60).size(), 9)
 	assert_eq(Calendar.to_saved()["span"], 7)
+
+
+func test_weekly_things_follow_the_span() -> void:
+	for r in 100:
+		assert_eq(Calendar.weekly(r), r, "con una settimana non cambia")
+	assert_eq(Calendar.times(123), 1)
+	Calendar.span = 30
+	var n := 0
+	for i in 2000:
+		n += Calendar.times(hash(i))
+	assert_true(absf(n / 2000.0 - 30.0 / 7.0) < 0.1)
+	var more := range(100).filter(func(r: int) -> bool: return Calendar.weekly(r) < 10).size()
+	assert_true(more > 30 and more < 43, str(more))
+	Calendar.span = 1
+	assert_true(range(100).filter(func(r: int) -> bool: return Calendar.weekly(r) < 10).size() < 5)
+	Calendar.span = 7
