@@ -1,11 +1,29 @@
 {
 	"schema_version": 1,
 	"_doc": "Tasks during the player's shift, v1 (D-058). While the player is at work on duty, every every_minutes of time worked a task comes up, picked by a fixed hash of day, count and job (same world, same tasks). Each task has three answers: good (done properly), sloppy (done, but badly or in a hurry) and bad (a mistake the employer notices). Closing the panel without answering counts as missed. rating is what the employer thinks of the player, 0..100, starting at rating_start; each answer moves it by rating_moves. At the end of the day, if the tasks went badly (rating below warn_rating), the employer warns the player, the same as too few hours (D-056): warnings add up toward dismissal. Pay still follows the hours worked: a net wage is not cut for a poor job. Texts are Italian, in the second person.",
-	"every_minutes": 90,
+	"every_minutes": 45,
 	"rating_start": 60,
 	"warn_rating": 30,
-	"rating_moves": {"good": 4, "sloppy": -1, "bad": -8, "missed": -10},
+	"rating_moves": {"good": 2, "sloppy": -1, "bad": -4, "missed": -5, "calm": 0},
+	"_challenges": "D-158: every second activity of the shift is a small challenge: mode, icon and texts by physical class of the job. Jobs without their own tasks use `generic`.",
+	"challenges": {
+		"office": {"mode": "sequence", "icon": "letter", "texts": ["Pratiche da mettere in ordine.", "Dati da inserire senza sbagliare."]},
+		"fine": {"mode": "sequence", "icon": "shears", "texts": ["Un lavoro di precisione.", "Passaggi da seguire nell'ordine giusto."]},
+		"bench": {"mode": "timing", "icon": "hammer", "texts": ["Colpi precisi, uno alla volta.", "Un pezzo da fissare al banco."]},
+		"active": {"mode": "timing", "icon": "coffee", "texts": ["C'è la fila: servi al momento giusto.", "Mani piene: occhio all'equilibrio."]},
+		"heavy": {"mode": "effort", "icon": "wrench", "texts": ["Un bullone bloccato: forza!", "Un carico pesante da sollevare."]},
+		"athlete": {"mode": "effort", "icon": "mazza", "texts": ["Allenamento: ultimo sforzo.", "Scatto finale."]},
+		"community": {"mode": "sequence", "icon": "newspaper", "texts": ["Più persone chiedono cose diverse.", "Una giornata da organizzare."]}
+	},
 	"tasks": {
+		"generic": [
+			{"id": "client", "text": "Entra un cliente e ha fretta.", "good": "Lo saluti e capisci subito cosa gli serve", "sloppy": "Gli dici di aspettare un momento", "bad": "Fai finta di niente"},
+			{"id": "mistake", "text": "Ti accorgi di un errore che hai fatto ieri.", "good": "Lo dici e lo correggi", "sloppy": "Lo correggi senza dire niente", "bad": "Dai la colpa a un collega"},
+			{"id": "order", "text": "A metà giornata il posto di lavoro è in disordine.", "good": "Rimetti tutto a posto", "sloppy": "Sposti le cose in un angolo", "bad": "Lasci tutto così"},
+			{"id": "complaint", "text": "Una persona si lamenta del servizio.", "good": "Ascolti, ti scusi e trovi un rimedio", "sloppy": "Dici che riferirai", "bad": "Rispondi male"},
+			{"id": "newcomer", "text": "Un collega nuovo non sa da dove cominciare.", "good": "Gli mostri il lavoro passo per passo", "sloppy": "Gli dici di guardarti", "bad": "Lo lasci arrangiarsi"},
+			{"id": "deadline", "text": "Un lavoro va finito entro sera e manca parecchio.", "good": "Ti organizzi e lo finisci", "sloppy": "Lo finisci in fretta, con qualche difetto", "bad": "Lo rimandi senza avvisare"}
+		],
 		"bar_help": [
 			{"id": "coffee_rush", "text": "Al banco tre persone aspettano il caffè, e uno lo vuole macchiato freddo.", "good": "Li servi in ordine, senza sbagliare il macchiato", "sloppy": "Fai tre caffè normali e lasci a lui il latte", "bad": "Servi prima il tuo amico, gli altri aspettano"},
 			{"id": "tables", "text": "Fuori i tavolini sono pieni di tazzine e bicchieri vuoti.", "good": "Sparecchi e passi lo straccio", "sloppy": "Porti dentro le tazzine, lo straccio lo passi dopo", "bad": "Li lasci lì, tanto il vento non li porta via"},

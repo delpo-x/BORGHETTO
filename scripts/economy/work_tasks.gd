@@ -7,6 +7,7 @@ extends RefCounted
 
 const PATH := "res://data/definitions/economy/work_tasks.json"
 const ANSWERS := ["good", "sloppy", "bad"]
+const CALM := "calm"  # a challenge skipped without harm (D-158)
 
 var errors: PackedStringArray = PackedStringArray()
 var data: Dictionary = {}
@@ -40,18 +41,28 @@ func load_text(text: String) -> bool:
 
 ## True when enough time has been worked today for the next task.
 func due(state: Dictionary) -> bool:
-	if not data["tasks"].has(state.get("job", "")):
+	if str(state.get("job", "")) == "":
 		return false
 	return float(state.get("worked", 0.0)) >= float(int(state.get("asked", 0)) + 1) * float(data["every_minutes"])
 
 
 ## The task to ask now: fixed for the same day, job and count.
 func pick(state: Dictionary, day: int) -> Dictionary:
-	var list: Array = data["tasks"].get(state.get("job", ""), [])
+	var list: Array = data["tasks"].get(state.get("job", ""), data["tasks"].get("generic", []))
 	if list.is_empty():
 		return {}
 	var h := hash("%s|%d|%d" % [state["job"], day, int(state.get("asked", 0))])
 	return list[absi(h) % list.size()]
+
+
+## D-158: every second activity is a small challenge {mode, icon, text}, {}
+## when it is a dialogue task's turn.
+func challenge(state: Dictionary, physical_class: String, day: int) -> Dictionary:
+	var c: Dictionary = data.get("challenges", {}).get(physical_class, {})
+	if c.is_empty() or int(state.get("asked", 0)) % 2 == 0:
+		return {}
+	var texts: Array = c["texts"]
+	return {"mode": c["mode"], "icon": c["icon"], "text": texts[absi(hash([day, state["asked"], state["job"]])) % texts.size()]}
 
 
 ## Answer options for the choice panel, in a fixed shuffled order so the
@@ -73,7 +84,7 @@ func options(task: Dictionary, day: int) -> Array:
 
 ## Records an answer ("good", "sloppy", "bad", or "" for missed).
 func answer(state: Dictionary, kind: String) -> Dictionary:
-	var k := kind if kind in ANSWERS else "missed"
+	var k := kind if kind in ANSWERS or kind == CALM else "missed"
 	var s := state.duplicate(true)
 	s["asked"] = int(s.get("asked", 0)) + 1
 	s["rating"] = clampi(int(s.get("rating", data["rating_start"])) + int(data["rating_moves"][k]), 0, 100)

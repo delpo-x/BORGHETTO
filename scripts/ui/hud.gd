@@ -42,6 +42,7 @@ var npc_card: Control
 var dialogue_panel: Control
 var player_creation: Control
 var choice_panel: Control
+var challenge_panel: Control
 var diary_panel: Control
 var _root: Control
 var _place_panel: PanelContainer
@@ -209,6 +210,9 @@ func _ready() -> void:
 
 	choice_panel = ChoicePanelScript.new()
 	root.add_child(choice_panel)
+
+	challenge_panel = preload("res://scripts/ui/challenge_panel.gd").new()
+	root.add_child(challenge_panel)
 
 	diary_panel = DiaryPanelScript.new()
 	root.add_child(diary_panel)

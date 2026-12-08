@@ -39,7 +39,7 @@
 		"prudent_skip_work": 0.3
 	},
 	"house_calls": {
-		"_doc": "D-093: a sick villager may call the doctor home instead of going to the clinic: always from age `age`, else with chance pct %, only if a doctor lives in town and is not sick. The doctor goes round the patients' homes from `start` (in the lunch break), `minutes` each, in order of id; the patient stays home all day. Visits are free (national health service).",
+		"_doc": "D-093: a sick villager may call the doctor home instead of going to the clinic: always from age `age`, else with chance pct %, only if a doctor lives in town and is not sick. The doctor goes round the patients' homes from `start` (in the lunch break), `minutes` each, in order of id; the patient stays home all day. Visits are paid (D-155).",
 		"doctor_job": "doctor",
 		"start": 780,
 		"minutes": 30,
@@ -47,7 +47,7 @@
 		"pct": 40
 	},
 	"player_sick": {
-		"_doc": "D-105: the player can fall ill too: each morning (a week has passed) with pct %. Ill for `days` days: walks at `slow` of the speed. From the phone they can call the town doctor (job house_calls.doctor_job, alive, not sick, not in cells), who comes home and cures them (free, national health service); the doctor gets to know the player a little (familiarity). D-107: the illness is drawn by weight from `illnesses` (days, slow, label). Entering the clinic (clinic_zone) during visit hours (visit_start..visit_end) cures too.",
+		"_doc": "D-105: the player can fall ill too: each morning (a week has passed) with pct %. Ill for `days` days: walks at `slow` of the speed. From the phone they can call the town doctor (job house_calls.doctor_job, alive, not sick, not in cells), who comes home and cures them (paid, D-155); the doctor gets to know the player a little (familiarity). D-107: the illness is drawn by weight from `illnesses` (days, slow, label). Entering the clinic (clinic_zone) during visit hours (visit_start..visit_end) cures too.",
 		"pct": 4,
 		"familiarity": 4,
 		"illnesses": [

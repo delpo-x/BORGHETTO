@@ -94,6 +94,8 @@
 			"title": "Frigorifero",
 			"text": "Il frigorifero è quasi vuoto: due uova e mezzo limone."
 		},
+		{ "id": "casa_chair", "at": [4, 4], "kind": "chair", "verb": "Siediti", "title": "Sedia", "text": "Ti siedi un momento e riprendi fiato." },
+		{ "id": "casa_sink", "at": [8, 6], "kind": "counter", "verb": "Usa", "title": "Lavello", "text": "Apri il rubinetto e bevi un bicchiere d'acqua fresca." },
 		{ "id": "casa_table", "at": [3, 4], "kind": "table", "verb": "Usa", "title": "Tavolo", "text": "Un tavolo solido. Basterebbe per lavorare in casa." }
 	]
 }

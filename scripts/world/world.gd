@@ -148,6 +148,11 @@ var _foes := {}              # villager id -> seconds to their next move
 var _npc_hp := {}            # villagers hurt in this fight
 var _offended := {}          # villager id -> hours already reported for them
 var _service_npc := ""       # whose service the player is buying (D-136)
+## D-155..157: {index: price of care, births: [payers], stock: what the bank
+## resells, wear: {owner: {thing: 0..1}}, cars: {owner: wear}, lot, sold}.
+var estate: Dictionary = {}
+var _care := preload("res://scripts/economy/care.gd").new()
+var _wear := preload("res://scripts/economy/wear.gd").new()
 var lesson_day := -1         # the day of the last speaking lesson
 var _groups := Groups.new()
 var groups: Dictionary = Groups.empty()  # clubs and clans (D-135)
@@ -405,6 +410,12 @@ func _ready() -> void:
 		for e in _phone.errors:
 			Log.error("World", e)
 	_hud.choice_panel.chosen.connect(_on_choice)
+	_hud.challenge_panel.done.connect(func(kind: String) -> void:
+		_choice_mode = ""
+		_restore_input()
+		_task_done(kind))
+	_care.load_default()
+	_wear.load_default()
 	if not _couples.load_default():
 		for e in _couples.errors:
 			Log.error("World", e)
@@ -628,9 +639,8 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	var ps: Dictionary = _quirks.data.get("player_sick", {})
 	var m := clock.minute_of_day()
 	if player_sick() and zone_id == str(ps.get("clinic_zone", "")) and m >= int(_quirks.data["visit_start"]) and m < int(_quirks.data["visit_end"]):
-		sick_until = 0
-		_message_cell = player_cell()
-		_hud.show_message("Poliambulatorio", "Il medico ti visita e ti dà le medicine. Ti senti già meglio.")
+		_ask("care", "Poliambulatorio", "Il medico può visitarti subito. Se i soldi non bastano, la banca ti presta il resto.",
+			[{"id": "clinic", "label": "Fatti visitare: %s" % Purse.money(_care_price("visit"))}], "Non ora")
 	return true
 
 
@@ -723,6 +733,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _hud.challenge_panel.visible:
+		return
 	if _hud.npc_card.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_hud.npc_card.hide_card()
@@ -829,6 +841,13 @@ func try_interact() -> void:
 		return
 	if jail_until > 0:
 		_cell_menu()
+		interacted.emit(_focus["id"])
+		return
+	if _thing_broken(str(_focus.get("id", ""))):
+		interacted.emit(_focus["id"])
+		return
+	if _focus.get("id", "") == "autosalone_scrivania" and not economy.is_empty():
+		_car_shop()
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "municipio_lavoro" and not _work.data.is_empty():
@@ -1129,6 +1148,7 @@ func _generate_population() -> void:
 		fight = _combat.from_saved(saved.get("fight"))
 		groups = Groups.from_saved(saved.get("groups"))
 		lesson_day = int(saved.get("lesson_day", -1))
+		estate = saved.get("estate", {}) if typeof(saved.get("estate")) == TYPE_DICTIONARY else {}
 		town_last = saved.get("town_last", {}) if typeof(saved.get("town_last")) == TYPE_DICTIONARY else {}
 		dream_state = _dreams.from_saved(saved.get("player", {}).get("dream") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
@@ -1208,7 +1228,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "escaped": escaped, "bonds": bonds, "rel_morning": rel_morning, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "estate": estate, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "escaped": escaped, "bonds": bonds, "rel_morning": rel_morning, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "worn": worn, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
 		"households": population["households"]})
 	if not ok:
@@ -1526,6 +1546,8 @@ func open_phone() -> void:
 		return
 	var contacts: Array = []
 	var doc := _town_doctor()
+	if _estate()["cars"].has(PLAYER_ID):
+		contacts.append({"id": "car", "label": "La tua auto"})
 	if not _taxi_driver().is_empty():
 		contacts.append({"id": "taxi", "label": "Chiama un taxi"})
 	if player_sick() and not doc.is_empty():
@@ -1727,12 +1749,13 @@ func _doctor_home(id: String) -> void:
 	var doc: Dictionary = people_by_id.get(id, {})
 	if doc.is_empty():
 		return
+	var lent := _care_pay(Purse.PLAYER, "doctor", _care_price("visit", true), "visita a domicilio")
 	sick_until = 0
 	var rel: Dictionary = relations.get(id, PlayerRelations.empty())
 	rel["familiarity"] = clampi(int(rel["familiarity"]) + int(_quirks.data["player_sick"]["familiarity"]), 0, 100)
 	relations[id] = rel
 	_message_cell = player_cell()
-	_hud.show_message("Il medico", "%s passa da casa, ti visita e ti lascia le medicine. Ti senti già meglio." % NpcCard.title_of(doc, true))
+	_hud.show_message("Il medico", "%s passa da casa, ti visita e ti lascia le medicine. Ti senti già meglio. Costo: %s.%s" % [NpcCard.title_of(doc, true), Purse.money(_care_price("visit", true)), _lent_text(lent)])
 	Log.info("World", "visita a domicilio al giocatore da %s" % id)
 
 
@@ -2420,6 +2443,10 @@ func _mortgage_pay(from: String, key: String) -> bool:
 func _repossess(owner: String, key: String) -> int:
 	var value := int(_housing.price(home_rent, _loan_rate()) * float(_housing.data["market"]["sell_share"]))
 	var left := maxi(0, value - Credit.payoff(mortgages[key]))
+	var fee := mini(_seize_fee(Credit.payoff(mortgages[key])), left)
+	if fee > 0:  # the lawyer follows every seizure (D-156)
+		economy = _purse.pay(economy, Business.OUTSIDE, _lawyer_account(), fee, "avvocato: pignoramento", clock.day(), 0)["state"]
+		left -= fee
 	if left > 0:
 		economy = _purse.pay(economy, Business.OUTSIDE, owner, left, "resto della casa pignorata", clock.day(), 0)["state"]
 	mortgages.erase(key)
@@ -3182,12 +3209,9 @@ func _npc_credit_week() -> void:
 				_bank_profit += Credit.interest(npc_loans[id])
 			var l := Credit.after(npc_loans[id], r["ok"])
 			if _credit.blocked(l):
-				var left := maxi(0, Purse.balance(economy, id))
-				if left > 0:
-					economy = _purse.pay(economy, id, BANK, left, "pignoramento", clock.day(), 0)["state"]
+				_seize_household(h, l)
 				bad_credit[id] = true
 				l = {}
-				Log.info("World", "banca: la famiglia %s non paga più, la banca prende %s" % [id, Purse.money(left)])
 			if l.is_empty():
 				npc_loans.erase(id)
 			else:
@@ -3239,6 +3263,8 @@ func open_bank() -> void:
 	var options: Array = [{"id": "loans", "label": "Prestiti"}]
 	if _housing.data.has("market") and home_rent > 0.0:
 		options.append({"id": "homes", "label": "Case e mutui"})
+	if _estate()["stock"].any(func(s: Dictionary) -> bool: return s["kind"] == "home"):
+		options.append({"id": "stock", "label": "Case pignorate in vendita"})
 	var due := _fines_total()
 	if int(due["count"]) > 0:
 		options.push_front({"id": "fines", "label": "Paga le multe: %s
@@ -3333,6 +3359,9 @@ func _bank_choice(id: String) -> void:
 	if id == "homes":
 		_bank_homes()
 		return
+	if id == "stock":
+		_bank_stock()
+		return
 	if id == "fines":
 		_pay_fines()
 		return
@@ -3389,9 +3418,9 @@ func _bank_choice(id: String) -> void:
 
 
 ## The week's instalment, taken at waking (D-082).
-func _loan_week() -> void:
+func _loan_week() -> PackedStringArray:
 	if loan.is_empty() or economy.is_empty():
-		return
+		return PackedStringArray()
 	var r := _purse.pay(economy, Purse.PLAYER, BANK, int(loan["instalment"]), "rata del prestito", clock.day(), 0)
 	economy = r["state"]
 	if r["ok"]:
@@ -3399,6 +3428,7 @@ func _loan_week() -> void:
 	else:
 		_player_deed("rata_non_pagata", "bld_palazzo_uffici")
 	loan = Credit.after(loan, r["ok"])
+	return PackedStringArray([_seize_player()]) if _credit.blocked(loan) else PackedStringArray()
 
 
 ## Employers fill vacancies with the unemployed and let people go when they
@@ -4516,7 +4546,7 @@ func _player_down() -> void:
 	fast_forward(clock.total_minutes + int(_combat.data["ko_minutes"]))
 	enter_zone(str(_quirks.data["player_sick"]["clinic_zone"]), "entrance")
 	_message_cell = player_cell()
-	_hud.show_message("Poliambulatorio", "Hai perso i sensi. Ti risvegli qui dopo due ore.")
+	_hud.show_message("Poliambulatorio", "Hai perso i sensi. Ti risvegli qui dopo due ore. " + _care_hurt())
 	save_world()
 
 
@@ -5481,6 +5511,17 @@ func _on_choice(id: String) -> void:
 	if mode == "brawl":
 		_brawl_choice(id)
 		return
+	if mode == "care" and id != "":
+		_message_cell = player_cell()
+		var cost := _care_price("visit")
+		var lent := _care_pay(Purse.PLAYER, "doctor", cost, "visita medica")
+		sick_until = 0
+		_hud.show_message("Poliambulatorio", "Il medico ti visita e ti dà le medicine. Ti senti già meglio. Costo: %s.%s" % [Purse.money(cost), _lent_text(lent)])
+		return
+	if mode in ["repair", "car_shop", "car", "stock"] and id != "":
+		_message_cell = player_cell()
+		_estate_choice(mode, id)
+		return
 	if mode == "task" and id == "":
 		_task_done("")
 		return
@@ -5562,6 +5603,9 @@ func _on_choice(id: String) -> void:
 		return
 	if mode == "smuggling":
 		_smuggle_choice(id)
+		return
+	if mode == "phone" and id == "car":
+		_car_menu()
 		return
 	if mode == "phone" and id == "taxi":
 		_taxi_menu()
@@ -5804,7 +5848,7 @@ func _task_done(kind: String) -> void:
 	work_state = _tasks.answer(work_state, kind)
 	_task_now = {}
 	_message_cell = player_cell()
-	var said := {"good": "Fatto bene.", "sloppy": "Fatto, ma alla buona.", "bad": "Il titolare se ne accorge e non è contento.",
+	var said := {"good": "Fatto bene.", "calm": "Fatto, con calma.", "sloppy": "Fatto, ma alla buona.", "bad": "Il titolare se ne accorge e non è contento.",
 		"": "Hai lasciato perdere. Il titolare lo nota."}
 	_hud.show_message("Al lavoro", str(said.get(kind, said[""])))
 
@@ -5853,7 +5897,16 @@ func _work_tick() -> void:
 		_work_told_day = clock.day()
 		_message_cell = player_cell()
 		_hud.show_message("Al lavoro", "Sei al lavoro come %s. Resta qui durante l'orario." % str(_work.offers[work_state["job"]]["label"]).to_lower())
-	elif not _tasks.data.is_empty() and _choice_mode == "" and _tasks.due(work_state):
+	elif not _tasks.data.is_empty() and _choice_mode == "" and not _hud.dialogue_panel.visible and _tasks.due(work_state):
+		var ch := _tasks.challenge(work_state, str(_work.offers[work_state["job"]].get("class", "")), clock.day())
+		if not ch.is_empty():
+			_task_now = {"id": "challenge"}
+			_choice_mode = "challenge"
+			_hud.hide_message()
+			_player.input_enabled = false
+			_player.velocity = Vector2.ZERO
+			_hud.challenge_panel.start(ch["mode"], "Al lavoro", ch["text"], ch["icon"], absi(hash([clock.day(), work_state["asked"]])))
+			return
 		_task_now = _tasks.pick(work_state, clock.day())
 		if not _task_now.is_empty():
 			_ask("task", "Al lavoro", _task_now["text"], _tasks.options(_task_now, clock.day()), "Lascia perdere")
@@ -6000,12 +6053,15 @@ func live_week() -> Dictionary:
 			Log.info("World", "spesa del paese: %d articoli presi, %d non trovati" % [int(tb["sold"]), int(tb["unmet"])])
 		var rep: Dictionary = m["report"]
 		_business_rents()
+		suits.append_array(_care_week())
+		suits.append_array(_wear_week())
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
-		out["news"] = suits
 		_migration_week()
-		_loan_week()
+		suits.append_array(_loan_week())
+		out["news"] = suits
+		_resale_week()
 		_bank_close_week()
 		if not _market.data.is_empty():
 			var adults := living().filter(func(x: Dictionary) -> bool: return int(x.get("age", 0)) >= 18).size()
@@ -6180,7 +6236,7 @@ func knows(npc_id: String, fact: String) -> bool:
 
 
 func _restore_input() -> void:
-	var busy: bool = _hud.dialogue_panel.visible or _hud.npc_card.visible or _hud.choice_panel.visible or _hud.diary_panel.visible or _transitioning
+	var busy: bool = _hud.dialogue_panel.visible or _hud.npc_card.visible or _hud.choice_panel.visible or _hud.challenge_panel.visible or _hud.diary_panel.visible or _transitioning
 	_player.input_enabled = not busy
 
 
@@ -6449,6 +6505,10 @@ func _seen_encounter(ev: Dictionary, quarter: int, where: Dictionary) -> void:
 
 ## Life events of the week start as news in the family (D-053).
 func _family_news(events: Array) -> void:
+	for e: Dictionary in events:
+		if e["kind"] == "nascita" and not (e["extra"] as Array).is_empty():
+			var baby: Dictionary = people_by_id.get(str(e["extra"][0]), {})
+			_estate()["births"].append(Purse.PLAYER if PLAYER_ID == (baby.get("parents", [""]) as Array)[0] else str(baby.get("household", "")))
 	if _gossip.data.is_empty():
 		return
 	var day := clock.day()
@@ -6947,6 +7007,7 @@ func _player_birth() -> void:
 	var dad: Dictionary = people_by_id.get(str(pregnancy["father"]), {})
 	pregnancy = {}
 	if dad.is_empty() or dad.get("deceased", false) or dad.get("tourist", false):
+		_estate()["births"].append(Purse.PLAYER)
 		_hud.show_message("Una nascita", "È nato tuo figlio. Il padre non c'è: lo cresci tu, lontano dal paese.")
 		_message_cell = player_cell()
 		return
@@ -7347,3 +7408,473 @@ func _names() -> Dictionary:
 	for id: String in people_by_id:
 		out[id] = NpcCard.title_of(people_by_id[id], true)
 	return out
+
+
+# --- paid doctors, seizures, wear (D-155 to D-157) --------------------------------------
+
+func _estate() -> Dictionary:
+	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0]]:
+		if not estate.has(k[0]):
+			estate[k[0]] = k[1]
+	return estate
+
+
+func _cpi() -> float:
+	return _market.cpi(market) if not _market.data.is_empty() else 1.0
+
+
+func _care_price(kind: String, home := false) -> int:
+	return _care.price(kind, float(_estate()["index"]), _cpi(), home)
+
+
+## Who does `job` now: their household, the player, or 'fuori' if nobody.
+func _worker_account(job: String) -> String:
+	if str(work_state.get("job", "")) == "vac:" + job:
+		return Purse.PLAYER
+	for p: Dictionary in living():
+		if p.get("job", "") == job:
+			return str(p["household"])
+	return Business.OUTSIDE
+
+
+## Moves what `from` owes for care; the bank lends what is missing. Returns
+## how much it lent.
+func _care_pay(from: String, job: String, cents: int, reason: String) -> int:
+	var to := _worker_account(job)
+	if economy.is_empty() or cents <= 0 or to == from:
+		return 0
+	var lent := maxi(0, cents - maxi(0, Purse.balance(economy, from)))
+	if lent > 0:
+		_forced_loan(from, lent)
+	economy = _purse.pay(economy, from, to, cents, reason, clock.day(), clock.minute_of_day(), true)["state"]
+	return lent
+
+
+## A loan nobody asked for, joined to the one already open. The head office
+## ('fuori') helps when the branch is short of cash.
+func _forced_loan(who: String, cents: int) -> void:
+	if not _credit.bank_can(Purse.balance(economy, BANK), cents):
+		economy = _purse.pay(economy, Business.OUTSIDE, BANK, cents, "fondi dalla sede centrale", clock.day(), 0)["state"]
+	economy = _purse.pay(economy, BANK, who, cents, "prestito per il medico", clock.day(), 0, true)["state"]
+	var old: Dictionary = loan if who == Purse.PLAYER else npc_loans.get(who, {})
+	var fresh := _credit.open(cents + Credit.payoff(old), _credit.personal_rate(_loan_rate()), clock.day())
+	fresh["missed"] = int(old.get("missed", 0))
+	if who == Purse.PLAYER:
+		loan = fresh
+	else:
+		npc_loans[who] = fresh
+
+
+func _lent_text(lent: int) -> String:
+	return " Non bastavano i soldi: la banca ti ha prestato %s, rata %s a settimana." % [Purse.money(lent), Purse.money(int(loan["instalment"]))] if lent > 0 else ""
+
+
+## The player was carried to the clinic.
+func _care_hurt() -> String:
+	var kind := _care.kind(absi(hash([int(population.get("seed", 0)), int(clock.total_minutes), "ferito"])) % 100, true)
+	var cents := _care_price(kind)
+	var lent := _care_pay(Purse.PLAYER, "doctor", cents, str(_care.data["labels"][kind]))
+	return "Ti hanno fatto una %s: %s.%s" % [_care.data["labels"][kind], Purse.money(cents), _lent_text(lent)]
+
+
+## Yesterday's patients and the births pay the town's medics.
+func _care_week() -> PackedStringArray:
+	var news := PackedStringArray()
+	var e := _estate()
+	var seed := int(population.get("seed", 0))
+	var day := clock.day() - 1
+	var weeks := maxf(_span_passed / 7.0, 0.01)
+	var sick: Array = living().filter(func(p: Dictionary) -> bool: return not p.get("tourist", false) and _quirks.quirk(p, day, seed) == "sick")
+	var ill := {}
+	for p: Dictionary in sick:
+		ill[p["id"]] = true
+	var at_home := {}
+	for c: Dictionary in _quirks.house_calls(sick, _worker_account("doctor") != Business.OUTSIDE, seed, day):
+		at_home[c["patient"]] = true
+	var patients := 0
+	var total := 0
+	var jobs: Array = _care.data["specialists"]
+	for p: Dictionary in living():
+		if p.get("tourist", false):
+			continue
+		var hurt: bool = fight["out"].has(p["id"])
+		var chance := weeks if ill.has(p["id"]) else weeks * float(_care.data["routine_pct"]) / 100.0
+		var visits := floori(chance) + (1 if hurt else 0) + (1 if absi(hash([seed, p["id"], day, "visita"])) % 1000 < int(fposmod(chance, 1.0) * 1000.0) else 0)
+		for i in visits:
+			var r := absi(hash([seed, p["id"], day, i, "cura"]))
+			var kind := _care.kind(r % 100, hurt and i == 0)
+			var cents := _care_price(kind, kind == "visit" and i == 0 and at_home.has(p["id"]))
+			_care_pay(str(p["household"]), jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor", cents, str(_care.data["labels"][kind]))
+			patients += 1
+			total += cents
+	for who: String in e["births"]:
+		if who != Purse.PLAYER and _household(who).is_empty():
+			continue
+		var cents := _care_price("birth")
+		var lent := _care_pay(who, "doctor", cents, "parto")
+		total += cents
+		if who == Purse.PLAYER:
+			news.append("Il medico ti ha seguita durante il parto: %s.%s" % [Purse.money(cents), _lent_text(lent)])
+	e["births"] = []
+	var medics := 0
+	for j: String in jobs:
+		medics += 0 if _worker_account(j) == Business.OUTSIDE else 1
+	e["index"] = _care.index(float(e["index"]), patients / weeks, medics)
+	Log.info("World", "medici: %d visite e operazioni, incasso %s, indice %.2f" % [patients, Purse.money(total), e["index"]])
+	return news
+
+
+## The bank takes a thing worth `value`: returns what it credits.
+func _to_bank(kind: String, value: int, key := "") -> int:
+	if value <= 0:
+		return 0
+	_estate()["stock"].append({"kind": kind, "value": value, "key": key, "day": clock.day()})
+	return int(value * float(_wear.data["seizure"]["bank_share"]))
+
+
+func _seize_fee(debt: int) -> int:
+	return _legal.fine_fee(debt, debt) if not _legal.data.is_empty() and not _vmoney.data.is_empty() and _legal.at_work(living()) else 0
+
+
+## Closes a seizure: `got` was recovered on a debt of `owed` (lawyer's `fee`
+## included). What is over goes back to the debtor.
+func _close_seizure(who: String, owed: int, fee: int, got: int) -> void:
+	if mini(fee, got) > 0:
+		economy = _purse.pay(economy, BANK, _lawyer_account(), mini(fee, got), "avvocato: pignoramento", clock.day(), 0, true)["state"]
+	if got > owed:
+		economy = _purse.pay(economy, BANK, who, got - owed, "resto del pignoramento", clock.day(), 0, true)["state"]
+
+
+func _take_cash(who: String, most: int) -> int:
+	var cash := clampi(Purse.balance(economy, who), 0, maxi(most, 0))
+	if cash > 0:
+		economy = _purse.pay(economy, who, BANK, cash, "pignoramento", clock.day(), 0)["state"]
+	return cash
+
+
+## Closes a business: the till goes to the owner, where it is taken next.
+func _seize_business(r: Dictionary) -> int:
+	_close_business(r["id"])
+	return _to_bank("equipment", int(_biz.type_of(r["type"]).get("equipment", 0) * _cpi() * float(_wear.data["seizure"]["equipment_share"])))
+
+
+func _home_value() -> int:
+	return int(_housing.price(home_rent, _loan_rate()) * float(_housing.data["market"]["sell_share"])) if _housing.data.has("market") and home_rent > 0.0 else 0
+
+
+func _seize_player() -> String:
+	var debt := Credit.payoff(loan)
+	var fee := _seize_fee(debt)
+	var owed := debt + fee
+	var lost := PackedStringArray()
+	var got := _take_cash(Purse.PLAYER, owed)
+	if got > 0:
+		lost.append(Purse.money(got) + " in contanti")
+	if got < owed and not goods.is_empty():
+		var worth := 0.0
+		for g: String in goods:
+			worth += _market.price(market, g) * int(goods[g]) * float(_wear.data["seizure"]["goods_share"])
+		goods = {}
+		worn = {}
+		_dress_player()
+		got += _to_bank("goods", int(worth))
+		lost.append("gli oggetti che avevi")
+	if got < owed and _estate()["cars"].has(PLAYER_ID):
+		got += _to_bank("car", _car_worth(PLAYER_ID))
+		estate["cars"].erase(PLAYER_ID)
+		lost.append("l'auto")
+	for r: Dictionary in businesses.duplicate():
+		if got < owed and r["owner"] == PLAYER_ID:
+			lost.append("l'attività «%s»" % _biz.type_of(r["type"]).get("label", ""))
+			got += _seize_business(r)
+			got += _take_cash(Purse.PLAYER, owed - got)
+	for k: String in owned_units.keys():
+		if got < owed and not mortgages.has(k):
+			owned_units.erase(k)
+			got += _to_bank("home", _home_value(), k)
+			lost.append("un appartamento")
+	_check_home_businesses()
+	_close_seizure(Purse.PLAYER, owed, fee, got)
+	var left := maxi(0, debt + mini(fee, got) - got)  # nothing found, no fee added
+	loan = _credit.open(left, _credit.personal_rate(_loan_rate()), clock.day()) if left > 0 else {}
+	Log.info("World", "pignoramento al giocatore: debito %s, recuperati %s" % [Purse.money(owed), Purse.money(got)])
+	return "Non paghi il prestito da settimane. %s%s%s" % ["La banca pignora: %s." % ", ".join(lost) if not lost.is_empty() else "La banca non trova niente da pignorare.",
+		" L'avvocato prende %s." % Purse.money(mini(fee, got)) if mini(fee, got) > 0 else "", " Restano da pagare %s." % Purse.money(left) if left > 0 else " Il debito è saldato."]
+
+
+func _seize_household(h: Dictionary, l: Dictionary) -> void:
+	var id: String = h["id"]
+	var debt := Credit.payoff(l)
+	var fee := _seize_fee(debt)
+	var owed := debt + fee
+	var got := _take_cash(id, owed)
+	if got < owed:
+		got += _to_bank("goods", int(_wear.data["seizure"]["npc_goods"]))
+	if got < owed and _estate()["cars"].has(id):
+		got += _to_bank("car", _car_worth(id))
+		estate["cars"].erase(id)
+	for r: Dictionary in businesses.duplicate():
+		if got < owed and str(people_by_id.get(r["owner"], {}).get("household", "")) == id:
+			got += _seize_business(r)
+			got += _take_cash(id, owed - got)
+	var value := _home_value()
+	if value > 0 and owed - got >= value * float(_wear.data["seizure"]["home_min"]) and str(h.get("guest_of", "")) == "" and int(h.get("unit", -1)) >= 0 and not _pays_rent(h) and not mortgages.has(id):
+		got += _to_bank("home", value, "%s#%d" % [h["home"], int(h["unit"])])
+		h["renter"] = true
+	_close_seizure(id, owed, fee, got)
+	Log.info("World", "pignoramento alla famiglia %s: debito %s, recuperati %s" % [id, Purse.money(owed), Purse.money(got)])
+
+
+## The bank resells what it took.
+func _resale_week() -> void:
+	var keep := []
+	for s: Dictionary in _estate()["stock"]:
+		var value := int(s["value"])
+		var buyer := ""
+		if s["kind"] == "home":
+			buyer = _home_buyer(str(s["key"]), value)
+		else:
+			for b: String in (["bld_autosalone", "bld_officina"] if s["kind"] == "car" else ["bld_negozi_via_roma", "bld_portici_sud", "bld_falegnameria"]):
+				if buyer == "" and Purse.balance(economy, b) >= value * 2:
+					buyer = b
+		if buyer == "" and clock.day() - int(s["day"]) >= int(_wear.data["seizure"]["sell_weeks"]):
+			buyer = Business.OUTSIDE
+		if buyer == "":
+			keep.append(s)
+			continue
+		economy = _purse.pay(economy, buyer, BANK, value, "acquisto di beni pignorati", clock.day(), 0)["state"]
+		_bank_profit += value - int(value * float(_wear.data["seizure"]["bank_share"]))
+		if s["kind"] == "car" and buyer != Business.OUTSIDE:
+			estate["lot"] = int(estate["lot"]) + 1
+		Log.info("World", "banca: venduto %s a %s per %s" % [s["kind"], buyer, Purse.money(value)])
+	estate["stock"] = keep
+
+
+## The tenant of a seized home buys it, or a household that rents moves in.
+func _home_buyer(key: String, value: int) -> String:
+	var live := _live_households()
+	var empty := key in _free_homes(live)
+	for h: Dictionary in population["households"]:
+		if not live.has(h["id"]) or not _pays_rent(h) or Purse.balance(economy, h["id"]) < value + int(_credit.data["mortgage"]["npc_buffer"]):
+			continue
+		var here := "%s#%d" % [h.get("home", ""), int(h.get("unit", -1))] == key
+		if not here and not empty:
+			continue
+		if not here:
+			h["home"] = key.get_slice("#", 0)
+			h["unit"] = int(key.get_slice("#", 1))
+			for m: String in h.get("members", []):
+				if people_by_id.has(m):
+					people_by_id[m]["home"] = h["home"]
+					people_by_id[m]["unit"] = h["unit"]
+		h["renter"] = false
+		arrears.erase(h["id"])
+		return h["id"]
+	return ""
+
+
+func _bank_stock() -> void:
+	var options: Array = []
+	for i in _estate()["stock"].size():
+		var s: Dictionary = estate["stock"][i]
+		if s["kind"] == "home":
+			options.append({"id": str(i), "label": "%s: %s" % [str(s["key"]).get_slice("#", 0), Purse.money(int(s["value"]))]})
+	_ask("stock", "Case pignorate", "Se dentro abita qualcuno, pagherà l'affitto a te.", options)
+
+
+# --- wear ---
+
+func _repair_cost(r: Dictionary) -> int:
+	return _wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), _worker_account(str(r["job"])) == Business.OUTSIDE)
+
+
+## Craftsmen with a shop are paid through it, the others at home.
+func _repair_account(job: String) -> String:
+	var who := _worker_account(job)
+	var shop := _vmoney.payer_for(_job_def(job))
+	return shop if who != Business.OUTSIDE and shop.begins_with("bld_") else who
+
+
+func _pay_repair(from: String, r: Dictionary, cost: int, to: String, reason: String) -> bool:
+	if to == from:
+		return true
+	var res := _purse.pay(economy, from, to, cost, reason, clock.day(), 0)
+	economy = res["state"]
+	return res["ok"]
+
+
+## Uses one of the player's things. True (and the repair menu) if it is broken.
+func _thing_broken(id: String) -> bool:
+	if economy.is_empty() or _vmoney.data.is_empty() or not _wear.data.get("mine", {}).has(id):
+		return false
+	if id == "casa_bed" and not _calendar.can_sleep(clock.minute_of_day()):
+		return false
+	var thing: String = _wear.data["mine"][id]
+	if not _estate()["wear"].has(PLAYER_ID):
+		estate["wear"][PLAYER_ID] = {}
+	var mine: Dictionary = estate["wear"][PLAYER_ID]
+	if float(mine.get(thing, 0.0)) < 1.0:
+		mine[thing] = float(mine.get(thing, 0.0)) + _wear.used(thing, 1.0, Calendar.weeks()) / float(_wear.data["player_life"])
+		return false
+	var t: Dictionary = _wear.data["things"][thing]
+	var options: Array = [{"id": thing, "label": "Fai riparare: %s\n%s" % [Purse.money(_repair_cost(t)), _job_def(t["job"]).get("name", t["job"])]}]
+	if thing == "bed":
+		options.append({"id": "sleep", "label": "Dormi lo stesso"})
+	_ask("repair", t["label"], "Non funziona più: troppo uso.", options)
+	return true
+
+
+func _car_worth(owner: String) -> int:
+	return int(_car_price("used") * float(_wear.data["car"]["resale"]) * (1.0 - 0.5 * clampf(float(estate["cars"].get(owner, 1.0)), 0.0, 1.0)))
+
+
+func _car_price(which: String) -> int:
+	return _wear.car_price(which, float(_estate()["sold"]), int(estate["lot"]), _cpi())
+
+
+## A stretch of town time of use for homes, workplaces and cars; what breaks
+## is repaired when there is money for it.
+func _wear_week() -> PackedStringArray:
+	var e := _estate()
+	var c: Dictionary = _wear.data["car"]
+	var weeks := _span_passed / 7.0
+	var seed := int(population.get("seed", 0))
+	var people := {}
+	var staff := {}
+	var km := {}
+	for p: Dictionary in living():
+		if p.get("tourist", false):
+			continue
+		var hh := str(p["household"])
+		people[hh] = int(people.get(hh, 0)) + 1
+		var place := str(_workplaces.get(p.get("job", ""), ""))
+		if place.begins_with("bld_"):
+			staff[place] = int(staff.get(place, 0)) + 1
+		km[hh] = maxf(float(km.get(hh, c["town_km"])), float(c["job_km"].get(p.get("job", ""), 0)))
+	if not e.has("cars_set"):
+		e["cars_set"] = true
+		for hh: String in people:
+			if km[hh] > float(c["town_km"]) or absi(hash([seed, hh, "auto"])) % 100 < int(c["household_pct"]):
+				e["cars"][hh] = float(absi(hash([seed, hh, "usura"])) % 90) / 100.0
+	var fixed := 0
+	var spent := 0
+	for thing: String in _wear.data["things"]:
+		var t: Dictionary = _wear.data["things"][thing]
+		var cost := _repair_cost(t)
+		var to := _repair_account(str(t["job"]))
+		for owner: String in people.keys() + (staff.keys() if thing in _wear.data["places"] else []):
+			var home := people.has(owner)
+			if not e["wear"].has(owner):
+				e["wear"][owner] = {}
+			var w: Dictionary = e["wear"][owner]
+			var uses := float(t["uses"]) * (int(people[owner]) if home else int(staff[owner]) * int(_wear.data["place_uses"]))
+			var now := float(w.get(thing, float(absi(hash([seed, owner, thing])) % 100) / 100.0)) + _wear.used(thing, uses, weeks)
+			var from := owner if home else _vmoney.payer_of(owner)
+			if now >= 1.0 and Purse.balance(economy, from) >= cost * 3 and _pay_repair(from, t, cost, to, "riparazione: " + str(t["label"]).to_lower()):
+				now = 0.0
+				fixed += 1
+				spent += cost
+			w[thing] = snappedf(minf(now, 1.0), 0.0001)
+	for owner: String in e["wear"].keys():
+		if owner != PLAYER_ID and not people.has(owner) and not staff.has(owner):
+			e["wear"].erase(owner)
+	var cars := 0
+	var car_cost := _repair_cost(c["repair"])
+	for owner: String in e["cars"].keys():
+		if owner == PLAYER_ID:
+			continue
+		if not people.has(owner):
+			e["cars"].erase(owner)
+			continue
+		var far := float(km[owner]) * weeks
+		var now := minf(1.0, float(e["cars"][owner]) + _wear.driven(far, far * float(c["town_hours"]) / float(c["town_km"])))
+		if now >= 1.0 and Purse.balance(economy, owner) >= car_cost * 2 and _pay_repair(owner, c["repair"], car_cost, _repair_account("mechanic"), "riparazione dell'auto"):
+			now = 0.0
+			cars += 1
+		e["cars"][owner] = snappedf(now, 0.0001)
+	e["sold"] = float(e["sold"]) * pow(0.75, weeks)
+	e["lot"] = clampi(int(e["lot"]), 1, 12)
+	Log.info("World", "usura: %d riparazioni per %s, %d auto dal meccanico per %s" % [fixed, Purse.money(spent), cars, Purse.money(cars * car_cost)])
+	return PackedStringArray(["La tua auto è ferma: serve il meccanico."]) if float(e["cars"].get(PLAYER_ID, 0.0)) >= 1.0 else PackedStringArray()
+
+
+func _car_shop() -> void:
+	_message_cell = player_cell()
+	if not _someone_here("car_dealer"):
+		_hud.show_message("Autosalone", "Il venditore non c'è.")
+		return
+	if _estate()["cars"].has(PLAYER_ID):
+		_ask("car_shop", "Autosalone", "Vuoi dare indietro la tua auto?", [{"id": "sell", "label": "Vendi: %s" % Purse.money(_car_worth(PLAYER_ID))}])
+		return
+	var options: Array = [{"id": "new", "label": "Auto nuova: %s" % Purse.money(_car_price("new"))}]
+	if int(estate["lot"]) > 0:
+		options.append({"id": "used", "label": "Auto usata: %s" % Purse.money(_car_price("used"))})
+	_ask("car_shop", "Autosalone", "L'auto si usa dal telefono.", options)
+
+
+func _car_menu() -> void:
+	var wear := float(_estate()["cars"].get(PLAYER_ID, 0.0))
+	if wear >= 1.0:
+		_ask("car", "La tua auto", "Non parte più.", [{"id": "repair", "label": "Chiama il meccanico: %s" % Purse.money(_repair_cost(_wear.data["car"]["repair"]))}])
+		return
+	var options: Array = []
+	for stop: String in _trade.data["taxi"]["stops"]:
+		options.append({"id": stop, "label": _trade.data["taxi"]["stops"][stop]})
+	_ask("car", "La tua auto", "Usura: %d%%. Dove vai?" % int(wear * 100.0), options)
+
+
+func _estate_choice(mode: String, id: String) -> void:
+	var c: Dictionary = _wear.data["car"]
+	if mode == "stock":
+		var s: Dictionary = estate["stock"][int(id)]
+		if _charge(BANK, int(s["value"]), "casa pignorata"):
+			estate["stock"].remove_at(int(id))
+			owned_units[s["key"]] = true
+			_bank_profit += int(s["value"]) - int(int(s["value"]) * float(_wear.data["seizure"]["bank_share"]))
+			_hud.show_message("Banca", "L'appartamento è tuo.")
+	elif mode == "repair" and id == "sleep":
+		go_to_bed()
+		return
+	elif mode == "repair":
+		var t: Dictionary = _wear.data["things"][id]
+		if _charge(_repair_account(t["job"]), _repair_cost(t), "riparazione"):
+			estate["wear"][PLAYER_ID][id] = 0.0
+			_hud.show_message(t["label"], "Riparazione fatta: funziona come nuovo.")
+	elif mode == "car_shop" and id == "sell":
+		var worth := _car_worth(PLAYER_ID)
+		var r := _purse.pay(economy, "bld_autosalone", Purse.PLAYER, worth, "acquisto auto usata", clock.day(), clock.minute_of_day())
+		if not r["ok"]:
+			_hud.show_message("Autosalone", "In cassa non ci sono abbastanza soldi per prenderla.")
+			return
+		economy = r["state"]
+		estate["cars"].erase(PLAYER_ID)
+		estate["lot"] = int(estate["lot"]) + 1
+		_hud.show_message("Autosalone", "Auto venduta: %s." % Purse.money(worth))
+	elif mode == "car_shop":
+		var price := _car_price(id)
+		if _charge("bld_autosalone", price, "acquisto auto"):
+			estate["cars"][PLAYER_ID] = float(c["used_wear"]) if id == "used" else 0.0
+			estate["sold"] = float(estate["sold"]) + 1.0
+			if id == "used":
+				estate["lot"] = int(estate["lot"]) - 1
+			else:
+				economy = _purse.pay(economy, "bld_autosalone", Business.OUTSIDE, int(price * float(c["supplier"])), "auto dalla fabbrica", clock.day(), 0)["state"]
+			_hud.show_message("Autosalone", "L'auto è tua. La trovi nel telefono.")
+	elif mode == "car" and id == "repair":
+		if _charge(_repair_account("mechanic"), _repair_cost(c["repair"]), "riparazione dell'auto"):
+			estate["cars"][PLAYER_ID] = 0.0
+			_hud.show_message("Officina", "Il meccanico l'ha rimessa a nuovo.")
+	elif mode == "car":
+		var town: ZoneData = data.zones.get("ext_borghetto")
+		var from: Vector2i = player_cell() if current_zone == town else town.spawns.get("casa_out", Vector2i.ZERO)
+		var to: Vector2i = town.spawns.get(id, from)
+		var tiles := Vector2(to - from).length()
+		var minutes := 2.0 + tiles * float(c["trip_minutes"])
+		var times := float(c["trips"]) * Calendar.weeks()
+		visit = {}
+		enter_zone("ext_borghetto", id)
+		clock.total_minutes += minutes
+		estate["cars"][PLAYER_ID] = minf(1.0, float(estate["cars"][PLAYER_ID]) + _wear.driven(tiles * float(c["trip_km"]) * times, minutes / 60.0 * times))
+		_message_cell = player_cell()
+		_hud.show_message("La tua auto", "Arrivi a destinazione: %s.%s" % [_trade.data["taxi"]["stops"][id], " Il motore si spegne e non riparte: serve il meccanico." if float(estate["cars"][PLAYER_ID]) >= 1.0 else ""])
+	save_world()

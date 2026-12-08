@@ -1579,3 +1579,31 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Coppie, tradimenti, ricatti tra abitanti:** un giro per ogni settimana passata. Denunce, patti, idee, complici e reclute hanno probabilità adattate.
 - **Giocatore:** al risveglio, quello che è cambiato con ogni persona durante la giornata vale la radice quadrata delle settimane: circa 1,4 volte con due settimane, 2,1 con un mese, 2,9 con due mesi. In proporzione piena basterebbe un saluto per diventare amici stretti. Con un giorno per giornata resta 1.
 - **Prova:** 180 giorni di paese simulati con giornate da 7, 14, 30 e 60 giorni: legami forti tra 1040 e 1120 in tutti i casi.
+
+## D-155 — Medico a pagamento
+
+- **Richiesta del committente:** ogni visita si paga; la specialistica costa più della normale, l'operazione più della specialistica; si pagano anche i parti e il supplemento a domicilio.
+- **Prezzi:** forbici di Marshall tra pazienti e medici in servizio, per il costo della vita. Partenza: visita 40 €, specialistica 90 €, operazione 900 €, parto 450 €, domicilio +25 €.
+- **Chi paga e chi incassa:** il giocatore, o la famiglia dell'abitante, paga la famiglia di chi cura. Le specialistiche vanno a dentista, ottico, psicologo o medico. Se in paese manca chi cura, i soldi vanno all'ospedale di fuori.
+- **Senza soldi:** la banca presta in automatico la parte che manca e la unisce al prestito già aperto. Vale anche per le famiglie.
+
+## D-156 — Pignoramento e rivendita
+
+- Dopo tre rate del prestito saltate di fila la banca prende, finché il debito e l'avvocato non sono coperti: contanti, oggetti, auto, attività (chiusa, attrezzatura in vendita), case. La casa di una famiglia si tocca solo per debiti di almeno un quinto del suo valore.
+- La banca riconosce l'80% del valore e restituisce l'eventuale resto. L'avvocato prende la sua quota, anche quando la casa è persa per il mutuo.
+- **Rivendita:** auto ad autosalone o officina; case all'inquilino, a una famiglia in affitto o al giocatore (in banca, «Case pignorate in vendita»); il resto ai negozi. Dopo quattro giornate compra qualcuno di fuori.
+
+## D-157 — Usura, riparazioni e auto
+
+- **Oggetti:** ogni uso consuma, in proporzione alla durata delle giornate. Sedie, tavoli, armadi e letti vanno al falegname, i rubinetti all'idraulico, frigoriferi e impianti all'elettricista. Il prezzo segue la paga dell'artigiano; se manca, viene uno di fuori a una volta e mezza.
+- **Giocatore:** in casa si usurano letto, armadio, frigorifero, tavolo, sedia e lavello (gli ultimi due ora si usano). Un oggetto rotto non funziona finché non lo ripari; nel letto rotto si dorme lo stesso.
+- **Paese:** l'usura di case e luoghi di lavoro si calcola a ogni risveglio dal numero di persone, non dai singoli gesti visti a schermo. Circa 20 riparazioni a settimana.
+- **Auto:** si consumano per chilometri e tempo. Circa due famiglie su tre ne hanno una; tassista, camionista e corriere la consumano di più. Il giocatore la compra o la vende all'autosalone e la usa dal telefono, con le stesse fermate del taxi.
+
+## D-158 — Turno di lavoro con piccole sfide
+
+- Un turno dura da 15 a 18 minuti reali circa. Ogni 45 minuti di gioco (un minuto e mezzo reale) arriva un'attività: una volta un dialogo, una volta una sfida.
+- **Sfide per tipo di lavoro:** momento giusto (banco e servizio), sequenza di direzioni (ufficio, precisione, comunità), sforzo (lavori pesanti e sport), con l'attrezzo che si muove. Tastiera e tocco.
+- «Con calma» salta la sfida senza premio né danno, per chi non può giocare a tempo.
+- I posti presi dagli abitanti che se ne vanno ora hanno compiti generici: prima non ne avevano.
+- **Prova D-155..158:** due anni simulati, paese stabile (147 abitanti, risparmi in crescita, nessun pignoramento spontaneo).

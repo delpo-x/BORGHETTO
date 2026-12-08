@@ -100,7 +100,7 @@ func test_tasks_come_with_time_worked() -> void:
 	var t := _tasks()
 	var st: Dictionary = w.hire(PlayerWork.empty(), "bar_help", 30, 3)["state"]
 	assert_false(t.due(st), "appena assunto, niente compiti")
-	st = w.clock_in(st, "bld_bar_campanile", 480, false, 90.0)
+	st = w.clock_in(st, "bld_bar_campanile", 480, false, 45.0)
 	assert_true(t.due(st))
 	var task: Dictionary = t.pick(st, 3)
 	assert_eq(task, t.pick(st, 3), "stesso giorno, stesso compito")
@@ -108,7 +108,9 @@ func test_tasks_come_with_time_worked() -> void:
 	assert_eq(opts.size(), 3)
 	st = t.answer(st, "good")
 	assert_false(t.due(st), "un compito alla volta")
-	assert_eq(int(st["rating"]), 64)
+	assert_eq(int(st["rating"]), 62)
+	assert_eq(t.challenge(st, "active", 3)["mode"], "timing", "poi una sfida (D-158)")
+	assert_eq(int(t.answer(st, "calm")["rating"]), 62, "con calma non cambia niente")
 
 
 func test_bad_tasks_warn_but_do_not_cut_pay() -> void:
@@ -116,7 +118,7 @@ func test_bad_tasks_warn_but_do_not_cut_pay() -> void:
 	var st: Dictionary = w.hire(PlayerWork.empty(), "bar_help", 30, 3)["state"]
 	for minute in range(0, 1440, 15):
 		st = w.clock_in(st, "bld_bar_campanile", minute, false, 15.0)
-	for i in 4:
+	for i in 8:
 		st = t.answer(st, "bad" if i % 2 == 0 else "")
 	assert_true(t.poor_day(st))
 	var res: Dictionary = w.settle(st, false, t.poor_day(st))

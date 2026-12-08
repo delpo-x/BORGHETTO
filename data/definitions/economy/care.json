@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"_doc": "Paid doctors (D-155). Every visit is paid by whoever is treated to the household of who treats them (or to 'fuori', the hospital, when nobody in town holds the job). price = anchors[kind] x index x cpi. index is Marshall's: demand = patients of a week / patients_ref, supply = medics at work / medics_ref; it moves `adjust` of the way each week within floor..ceiling. Patients: who was ill the day before, who was hurt in a fight, and routine_pct % of the town for an ordinary visit, per week of town time. Each is an operation with operation_pct % (hurt_operation_pct for the hurt), else a specialist visit with specialist_pct %, else a standard visit. `specialists`: jobs that may do a specialist visit. Births pay `birth`; a visit at home adds `home`. Who cannot pay gets a loan from the bank for the missing part.",
+	"anchors": {"visit": 4000, "specialist": 9000, "operation": 90000, "birth": 45000, "home": 2500},
+	"labels": {"visit": "visita medica", "specialist": "visita specialistica", "operation": "operazione", "birth": "parto"},
+	"specialists": ["dentist", "optician", "psychologist", "doctor"],
+	"patients_ref": 14,
+	"medics_ref": 4,
+	"ed": 0.4,
+	"es": 0.6,
+	"adjust": 0.5,
+	"floor": 0.6,
+	"ceiling": 2.0,
+	"routine_pct": 7,
+	"specialist_pct": 25,
+	"operation_pct": 4,
+	"hurt_operation_pct": 35
+}
