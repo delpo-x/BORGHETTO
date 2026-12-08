@@ -1,0 +1,10 @@
+PRIMA {'risse': 38, 'tot': 294, 'finite': 76, 'attive': 177, 'attenuate': 24, 'civili': 363, 'ostili': 426, 'pace': 17, 'litigi': 58, 'evita': 12} 
+ attive 3/6/9/12 mesi [[0, 76, 85, 35], [2, 5, 21, 23], [4, 6, 6, 7], [4, 6, 15, 58], [2, 8, 16, 19], [5, 5, 8, 10], [0, 3, 5, 9], [1, 5, 11, 16]] 
+ massimo nemici insieme [64, 19, 1, 43, 4, 1, 3, 11] 
+ episodi coppie [67, 52, 42, 40, 38, 36, 35, 34, 26, 14] coppie 42 totale 484 oltre 12: 11 
+ risse {'>-20': 24, '-39..-20': 14}
+DOPO {'risse': 35, 'tot': 79, 'finite': 4, 'attive': 31, 'attenuate': 21, 'ostili': 32, 'evita': 161, 'pace': 23, 'civili': 93, 'litigi': 4} 
+ attive 3/6/9/12 mesi [[0, 1, 3, 3], [1, 5, 5, 4], [4, 2, 3, 3], [2, 2, 6, 6], [4, 5, 4, 0], [2, 2, 3, 7], [0, 1, 5, 5], [1, 3, 5, 3]] 
+ massimo nemici insieme [1, 2, 1, 3, 1, 1, 1, 1] 
+ episodi coppie [6, 5, 3, 3, 2, 2, 2, 2, 2, 2] coppie 17 totale 36 oltre 12: 0 
+ risse {'>-20': 23, '-39..-20': 12}

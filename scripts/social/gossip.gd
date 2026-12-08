@@ -45,6 +45,12 @@ func blames(kind: String) -> bool:
 	return (data["blame_kinds"] as Array).has(kind)
 
 
+## Who is to blame in a story: in a betrayal only who betrays, never who was
+## courted (D-174).
+static func guilty(story: Dictionary) -> Array:
+	return (story["who"] as Array).slice(0, 1) if story["kind"] == "tradimento" else story["who"]
+
+
 ## Who saw a crime: everyone at its place then, except the culprits.
 static func witnesses(record: Dictionary, where: Dictionary) -> Array:
 	var out: Array = []

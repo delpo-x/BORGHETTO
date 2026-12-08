@@ -6776,8 +6776,8 @@ func _spread(ev: Dictionary, quarter: int) -> void:
 		reputation = _rep.learned(reputation, ev["b"], res["story"]["kind"], false)
 	if not _gossip.blames(res["story"]["kind"]):
 		return
-	for c: String in res["story"]["who"]:
-		_think_less(ev["b"], c, _gossip.drop(false))
+	for c: String in Gossip.guilty(res["story"]):
+		_blame(ev["b"], c, res["story"]["kind"], res["story"]["id"], false)
 
 
 ## A quarrel or a flirt in public is seen by whoever is there (D-053). A
@@ -6800,7 +6800,7 @@ func _seen_encounter(ev: Dictionary, quarter: int, where: Dictionary) -> void:
 	for id: String in Gossip.witnesses(record, where):
 		gossip = Gossip.learn(gossip, id, record, record["day"], true)
 		if _gossip.blames(kind):
-			_think_less(id, ev["a"], _gossip.drop(true))
+			_blame(id, ev["a"], kind, Gossip.story_id(record), true)
 
 
 ## Life events of the week start as news in the family (D-053).
@@ -6837,6 +6837,15 @@ func _think_less(viewer: String, culprit: String, amount: int) -> void:
 	links[NpcInteractions.key(viewer, culprit)] = l
 
 
+## `viewer` learns that `culprit` did something wrong (D-174).
+func _blame(viewer: String, culprit: String, kind: String, sid: String, seen: bool) -> void:
+	if viewer == culprit or not people_by_id.has(viewer) or not people_by_id.has(culprit):
+		return
+	_think_less(viewer, culprit, 0)  # makes sure the link is stored
+	var l: Dictionary = links[NpcInteractions.key(viewer, culprit)]
+	l["warmth"][viewer] = clampi(int(l["warmth"][viewer]) - Feelings.blame(l, viewer, kind, sid, _gossip.drop(seen)), -100, 100)
+
+
 func _lose_trust(viewer: String, culprit: String, by: int) -> void:
 	var l: Dictionary = links.get(NpcInteractions.key(viewer, culprit), {})
 	if not l.is_empty():
@@ -6858,7 +6867,7 @@ func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictio
 	for id: String in seen:
 		gossip = Gossip.learn(gossip, id, res["record"], day, true)
 		for c: String in who:
-			_think_less(id, c, _gossip.drop(true))
+			_blame(id, c, kind, Gossip.story_id(record), true)
 			_lose_trust(id, c, 15)
 	custody = res["custody"]
 	crimes = _crimes.add(crimes, res["record"])
@@ -7461,8 +7470,8 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		if (told["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty():
 			reputation = _rep.learned(reputation, npc_id, str(told["kind"]), false)
 		if _gossip.blames(str(told["kind"])):
-			for c: String in told["who"]:
-				_think_less(npc_id, c, _gossip.drop(false))
+			for c: String in Gossip.guilty(told):
+				_blame(npc_id, c, str(told["kind"]), story, false)
 	if int(r["promise"]) > 0:
 		promises.append({"npc": npc_id, "cents": int(r["promise"]), "due": clock.day() + int(_ops.promise_terms()["days"])})
 	for id: String in r["learn"]:

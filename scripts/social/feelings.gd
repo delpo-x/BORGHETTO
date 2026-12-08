@@ -5,6 +5,9 @@ extends RefCounted
 ## rich, successful or famous at work changes none of this. Pure functions.
 
 const DISLIKE := -40    # from here on dislike shows
+const BLAME_FADE := 0.25  # episodes a week that stop counting as repeated (D-174)
+const BLAME_KEEP := 40    # stories remembered per pair and kind
+const MOTIVE := 3         # a drop from here on is a new reason to clash
 const UP := 3.0         # points a week
 const DOWN := 6.0
 const BETRAYAL := 60
@@ -38,9 +41,36 @@ static func week_link(l: Dictionary, weeks: float) -> void:
 	var t: Dictionary = l.get_or_add("trust", {})
 	for id: String in l.get("warmth", {}):
 		t[id] = step(of_link(l, id), goal(int(l.get("familiarity", 0)), int(l["warmth"][id])), weeks)
+	for id: String in l.get("blame", {}):
+		for kind: String in l["blame"][id]:
+			l["blame"][id][kind]["n"] = maxf(0.0, float(l["blame"][id][kind]["n"]) - BLAME_FADE * weeks)
 
 
+## D-174: how much warmth `viewer` loses on learning story `sid` about the
+## other person. The same story counts once, even if forgotten and heard
+## again; each further episode of the same kind weighs less: 1, 1/2, 1/3...
+## Fractions add up, so going on still costs something.
+static func blame(l: Dictionary, viewer: String, kind: String, sid: String, amount: int) -> int:
+	var of: Dictionary = (l.get_or_add("blame", {}) as Dictionary).get_or_add(viewer, {})
+	var b: Dictionary = of.get_or_add(kind, {"n": 0.0, "rest": 0.0, "ids": []})
+	var mark := hash(sid)
+	if mark in b["ids"]:
+		return 0
+	b["ids"].append(mark)
+	while b["ids"].size() > BLAME_KEEP:
+		b["ids"].pop_front()
+	var full := amount / (1.0 + float(b["n"])) + float(b["rest"])
+	var out := int(full + 0.0001)
+	b["rest"] = maxf(0.0, full - out)
+	b["n"] = float(b["n"]) + 1.0
+	if out >= MOTIVE:
+		l.erase("cool")
+	return out
+
+
+## Trust hit by something serious: also a new reason to clash (D-174).
 static func hit_link(l: Dictionary, id: String, by: int) -> void:
+	l.erase("cool")
 	var now := of_link(l, id)
 	l.get_or_add("trust", {})[id] = clampi(now + by, 0, 100)
 

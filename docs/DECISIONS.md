@@ -1732,3 +1732,12 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **«Cambia titolo»:** in ogni momento, senza toccare aiutanti, pagamenti e avanzamento.
 - **Cancellare:** la conferma dice quanti aiutanti si perdono e quanti soldi già pagati non tornano; la prima scelta è «Non cancellare».
 - **Campo libero:** non esiste ancora; la stessa correzione è ora un requisito in PIANI_LIBERI.md §8.
+
+## D-174 — Voci che pesano una volta, nemici che si raffreddano
+
+- **Problema:** le voci dimenticate tornavano in giro e colpivano di nuovo; la voce di un tradimento colpiva anche chi era corteggiato. Un abitante era odiato da 64 persone insieme. Poche coppie di nemici si scontravano quasi ogni giorno.
+- **Voci:** in un tradimento la colpa è solo di chi tradisce. La stessa storia pesa una volta; gli episodi successivi dello stesso tipo pesano un mezzo, un terzo e così via. Le frazioni si sommano: chi continua paga ancora. Ogni quattro settimane un episodio smette di contare come ripetuto. Vale anche per furti e risse.
+- **Nemici:** dopo uno scontro, 28 giorni senza litigi: nel 60% degli incontri si evitano, negli altri sono civili. Poi si evitano una volta su due. Un motivo nuovo (tradimento, ricatto, reato visto, voce pesante) toglie il raffreddamento.
+- **Non toccata:** la frequenza con cui nascono litigi e antipatie tra chi non è nemico.
+- **Prova, otto paesi per 12 mesi, prima e dopo:** nemici contro una persona al massimo 64 e 3; scontri tra nemici 484 e 36; antipatie riconciliate 6% e 29%; ancora attive 60% e 39%; risse 38 e 35. Dati in `tools/relations_eval`.
+- **Prossimo ciclo, separato:** le risse nascono tutte da una lite furiosa casuale. Il committente vuole causa identificabile, peso di relazione e carattere, contesto e conseguenze; la rissa resta una possibilità, mai automatica. Le quattro settimane non si accorciano per ora.

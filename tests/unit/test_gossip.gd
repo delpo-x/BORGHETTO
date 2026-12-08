@@ -72,3 +72,9 @@ func test_any_story_travels_but_only_blame_lowers_opinion() -> void:
 	assert_true(g.spread(st, _p("w1"), _p("m"), "chat", 4, 0)["story"].is_empty(), "non si racconta ai genitori")
 	var back := Gossip.from_saved(JSON.parse_string(JSON.stringify(told["state"])))
 	assert_eq(back["b"].values()[0]["extra"], ["baby"])
+
+
+func test_only_who_betrays_is_to_blame() -> void:
+	var G := load("res://scripts/social/gossip.gd")
+	assert_eq(G.guilty({"kind": "tradimento", "who": ["a", "b"]}), ["a"])
+	assert_eq(G.guilty({"kind": "rissa", "who": ["a", "b"]}), ["a", "b"])

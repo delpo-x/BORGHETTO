@@ -12,6 +12,7 @@ extends RefCounted
 
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Feelings := preload("res://scripts/social/feelings.gd")
+const CLASHES := ["argue", "feud", "snub", "spite", "provoke"]
 const PATH := "res://data/definitions/social/npc_interactions.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -135,7 +136,7 @@ func tick(links: Dictionary, people: Dictionary, where: Dictionary, quarter: int
 func meet(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, workplaces: Dictionary,
 		h: int, day: int) -> Dictionary:
 	var l := link(links, a, b, people, workplaces).duplicate(true)
-	var kind := _pick(a, b, l, people, absi(h))
+	var kind := _pick(a, b, l, people, absi(h), day)
 	if kind.is_empty():
 		return {}
 	var wa := Feelings.hurt(int(kind["wa"]), a)
@@ -146,6 +147,8 @@ func meet(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, w
 	l["familiarity"] = clampi(int(l["familiarity"]) + int(kind["familiarity"]), 0, 100)
 	l["warmth"][a["id"]] = clampi(int(l["warmth"][a["id"]]) + wa, -100, 100)
 	l["warmth"][b["id"]] = clampi(int(l["warmth"][b["id"]]) + wb, -100, 100)
+	if kind["id"] in CLASHES and _enemies(l):
+		l["cool"] = Calendar.date_of(day) + int(data["cool_days"])
 	var entries: Array = l["log"]
 	entries.append({"day": day, "kind": kind["id"], "by": a["id"]})
 	while entries.size() > int(data["log_keep"]):
@@ -155,14 +158,25 @@ func meet(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, w
 		"rare": (data["rare"] as Array).has(kind)}
 
 
-func _pick(a: Dictionary, b: Dictionary, l: Dictionary, people: Dictionary, h: int) -> Dictionary:
+func _pick(a: Dictionary, b: Dictionary, l: Dictionary, people: Dictionary, h: int, day: int) -> Dictionary:
+	# D-174: after a clash enemies cool down: they mostly keep apart, and when
+	# they do meet they are civil. Later they clash less often, until one of
+	# them has a new reason (Feelings.blame, hit_link).
+	var enemies := _enemies(l)
+	var cooling := enemies and Calendar.date_of(day) < int(l.get("cool", -1))
+	if cooling and absi(hash([h, "evita"])) % 100 < int(data["cool_avoid_pct"]):
+		return {}
+	if enemies and not cooling and l.has("cool") and absi(hash([h, "stanchi"])) % 100 < int(data["after_avoid_pct"]):
+		return {}
 	# D-172: half the times, who cannot stand the other acts by character.
-	if int(l["warmth"][a["id"]]) <= Feelings.DISLIKE and absi(hash([h, "antipatia"])) % 100 < int(data.get("dislike_pct", 0)):
+	if not cooling and int(l["warmth"][a["id"]]) <= Feelings.DISLIKE and absi(hash([h, "antipatia"])) % 100 < int(data.get("dislike_pct", 0)):
 		return data["dislike"].get(Feelings.style(a), {})  # "avoid": they do not meet
 	# Rare turns first (D-036): the norm holds, with the odd exception.
 	var r := float(h % 10000) / 100.0
 	var wild := str(a.get("exceptional", "")) == "wildcard" or str(b.get("exceptional", "")) == "wildcard"
 	for k: Dictionary in data["rare"]:
+		if cooling and k["id"] in CLASHES:
+			continue
 		var rate := float(k["rate"]) * (float(data.get("wildcard_rare", 1.0)) if wild else 1.0)
 		if r < rate:
 			return k
@@ -173,6 +187,8 @@ func _pick(a: Dictionary, b: Dictionary, l: Dictionary, people: Dictionary, h: i
 	var total := 0.0
 	for k: Dictionary in data["kinds"]:
 		var w := float(k["weight"])
+		if cooling and k["id"] in CLASHES:
+			w = 0.0
 		if k.has("trait_up"):
 			w *= float(traits.get(k["trait_up"], 50)) / 50.0
 		if int(l["familiarity"]) < int(k.get("min_familiarity", 0)):
@@ -193,6 +209,10 @@ func _pick(a: Dictionary, b: Dictionary, l: Dictionary, people: Dictionary, h: i
 		if x < 0.0:
 			return data["kinds"][i]
 	return data["kinds"][-1]
+
+
+func _enemies(l: Dictionary) -> bool:
+	return (l["warmth"] as Dictionary).values().any(func(w: Variant) -> bool: return int(w) <= Feelings.DISLIKE)
 
 
 func _flirt_factor(a: Dictionary, b: Dictionary, people: Dictionary) -> float:
@@ -247,6 +267,10 @@ func describe(id: String, links: Dictionary, names: Dictionary) -> String:
 	return text + "."
 
 
+static func _dict(v: Variant) -> Dictionary:
+	return v if typeof(v) == TYPE_DICTIONARY else {}
+
+
 ## Cleans links read from a save.
 static func from_saved(d: Variant) -> Dictionary:
 	var out := {}
@@ -264,6 +288,14 @@ static func from_saved(d: Variant) -> Dictionary:
 			if typeof(e) == TYPE_DICTIONARY:
 				entries.append({"day": int(e.get("day", 0)), "kind": str(e.get("kind", "")), "by": str(e.get("by", ""))})
 		out[k] = {"familiarity": int(l.get("familiarity", 0)), "warmth": w, "log": entries}
+		if l.has("cool"):
+			out[k]["cool"] = int(l["cool"])
+		for id: String in _dict(l.get("blame")):
+			for kind: String in _dict(l["blame"][id]):
+				var b := _dict(l["blame"][id][kind])
+				if typeof(b.get("ids")) == TYPE_ARRAY:
+					out[k].get_or_add("blame", {}).get_or_add(id, {})[kind] = {"n": float(b.get("n", 0.0)), "rest": float(b.get("rest", 0.0)),
+						"ids": (b["ids"] as Array).map(func(x: Variant) -> int: return int(x))}
 		if typeof(l.get("trust")) == TYPE_DICTIONARY:
 			out[k]["trust"] = {}
 			for id: String in l["trust"]:

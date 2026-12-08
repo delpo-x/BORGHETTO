@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Voci ripetute che pesano sempre meno, colpa del tradimento solo a chi tradisce, nemici che si raffreddano dopo uno scontro (D-174).
 - Diario: «Non intendevo questo», «Cambia titolo» e avviso su aiutanti e soldi prima di cancellare un progetto (D-173).
 - Fiducia nei rapporti, antipatia mostrata secondo il carattere, «Come stai davvero?» (D-172).
 - Catalogo di oggetti da ordinare al telefono, usare e regalare (D-171).

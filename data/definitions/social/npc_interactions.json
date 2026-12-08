@@ -29,6 +29,9 @@
 	"bubble_seconds": 4.0,
 	"far": {"greet": "Ciao!", "chat": "...", "joke": "Ah ah!", "help": "...", "argue": "!", "flirt": "...", "feud": "!!", "bond": "...", "snub": "...", "spite": "...", "provoke": "!!"},
 	"dislike_pct": 50,
+	"cool_days": 28,
+	"cool_avoid_pct": 60,
+	"after_avoid_pct": 50,
 	"dislike": {
 		"cold": {"id": "snub", "familiarity": 0, "wa": 0, "wb": -3, "label": "ha risposto male"},
 		"sly": {"id": "spite", "familiarity": 0, "wa": 0, "wb": 0, "label": "ha sorriso e poi ha sparlato"},
