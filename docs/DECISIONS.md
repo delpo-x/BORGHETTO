@@ -1433,3 +1433,13 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Dolci:** un vassoio da mangiare o regalare. **Cartomante:** rivela il sogno vero di un adulto del paese.
 - **Errore corretto:** una persona sconosciuta che entrava come cliente veniva accompagnata alla porta subito dopo.
 - **Manca:** clienti visibili nelle case. Gli abitanti spendono già in queste attività con la spesa settimanale (D-132).
+
+## D-137 — Meteo e particelle
+
+- **Contesto:** il gioco non aveva effetti in movimento. Il committente ha scelto di partire da fumo, pioggia e polvere dei passi.
+- **Meteo:** sereno, pioggia o neve, a blocchi di quattro ore, estratti dal seme del mondo e dalla data con le probabilità di ogni mese (`weather.json`). Non si salva nulla. Per ora è solo visivo.
+- **Camini:** uno o due sulle case con il tetto abbastanza profondo. Da ottobre a marzo, la mattina e la sera, fuma circa il 70% dei camini.
+- **Passi e colpi:** polvere sotto i piedi del giocatore, schizzi se piove, neve se nevica. Scintille quando un colpo va a segno.
+- **Tecnica:** solo `CPUParticles2D`, senza programmi esterni. Con i movimenti ridotti non si muove niente: pioggia e neve restano come velo di colore.
+- **Prova:** 457 test su 457, autotest 54 su 54. Immagini controllate con sereno, pioggia e neve; 144 fotogrammi al secondo sul computer di sviluppo. Per vederli: `--show-weather=rain` o `snow`.
+- **Manca:** prova sul telefono, neve a terra, ombrelli, effetti del meteo su abitanti e turisti, polvere sotto gli abitanti.

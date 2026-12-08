@@ -45,6 +45,44 @@ func setup(zone: ZoneData, tile_size: int) -> void:
 		_tex["car_%s_side" % n] = load("%s/car_%s_side.png" % [DIR, n])
 
 
+## Chimney tops, px (D-137): one per house, two on long ones, on the far
+## slope of a roof at least three cells deep. Churches and the winery: none.
+static func chimneys(zone: ZoneData, ts: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var seen := {}
+	for y in zone.height:
+		for x in zone.width:
+			var start := Vector2i(x, y)
+			if seen.has(start) or not zone.tile_id_at(start) in BUILDINGS:
+				continue
+			var cells: Array[Vector2i] = [start]
+			seen[start] = true
+			var i := 0
+			var house := true
+			while i < cells.size():
+				var c := cells[i]
+				i += 1
+				house = house and not zone.tile_id_at(c) in ["church", "winery"]
+				for d in ZoneData.NEIGHBOURS_4:
+					if zone.tile_id_at(c + d) in BUILDINGS and not seen.has(c + d):
+						seen[c + d] = true
+						cells.append(c + d)
+			if not house:
+				continue
+			var tops := cells.filter(func(c: Vector2i) -> bool:
+				return zone.tile_id_at(c) == "house" and not zone.tile_id_at(c + Vector2i.UP) in BUILDINGS \
+					and zone.tile_id_at(c + Vector2i.DOWN) in BUILDINGS and zone.tile_id_at(c + Vector2i(0, 2)) in BUILDINGS)
+			if tops.is_empty():
+				continue
+			tops.sort()
+			var picks := [tops[tops.size() / 4]]
+			if tops.size() >= 8:
+				picks.append(tops[tops.size() * 3 / 4])
+			for c: Vector2i in picks:
+				out.append((Vector2(c) + Vector2(0.5, 0.25)) * ts)
+	return out
+
+
 func _is_building(c: Vector2i) -> bool:
 	return _zone.tile_id_at(c) in BUILDINGS
 
@@ -73,6 +111,11 @@ func _draw() -> void:
 			_markings(c)
 			if _is_building(c) and not seen.has(c):
 				_building(c, seen)
+	for at in chimneys(_zone, _ts):
+		draw_rect(Rect2(at + Vector2(-4, -1), Vector2(8, 11)), Color("#2a1712"))
+		draw_rect(Rect2(at + Vector2(-3, 3), Vector2(6, 6)), Color("#a8624a"))
+		draw_rect(Rect2(at + Vector2(1, 3), Vector2(2, 6)), Color("#7d4436"))
+		draw_rect(Rect2(at + Vector2(-3, 0), Vector2(6, 2)), Color("#d9c3a6"))
 
 
 ## A repeated picture, aligned to the map so neighbours join up.

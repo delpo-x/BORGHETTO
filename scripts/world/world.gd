@@ -14,6 +14,8 @@ const BuildingRegistry := preload("res://scripts/world/building_registry.gd")
 const TilesetBuilder := preload("res://scripts/world/tileset_builder.gd")
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const WorldAutotest := preload("res://scripts/world/world_autotest.gd")
+const Weather := preload("res://scripts/simulation/weather.gd")
+const EffectsView := preload("res://scripts/world/effects_view.gd")
 const PopulationGenerator := preload("res://scripts/simulation/population_generator.gd")
 const NpcPlacement := preload("res://scripts/npc/npc_placement.gd")
 const NpcView := preload("res://scripts/npc/npc_view.gd")
@@ -247,6 +249,9 @@ var _tried: Dictionary = {}
 var _turns: Dictionary = {}
 var _views: Dictionary = {}               # npc id -> view, current zone only
 var _pathing: RefCounted
+var _weather := Weather.new()             # D-137
+var _effects: Node2D
+var _forced_weather := ""                 # dev: --show-weather=rain
 var _anchors: Dictionary = {}
 var population: Dictionary = {}
 var people_by_id: Dictionary = {}
@@ -265,6 +270,11 @@ func _ready() -> void:
 	_combat_view = CombatView.new()
 	_combat_view.z_index = 5
 	_player.add_child(_combat_view)
+	_effects = EffectsView.new()
+	add_child(_effects)
+	if not _weather.load_default():
+		for e in _weather.errors:
+			Log.error("World", e)
 	_hud.map_pressed.connect(toggle_map.bind(true))
 	_hud.map_panel.closed.connect(func() -> void: _player.input_enabled = not _transitioning)
 	_hud.settings_pressed.connect(open_settings)
@@ -471,6 +481,8 @@ func _ready() -> void:
 		enter_zone("int_casa_giocatore", "bed")
 		go_to_bed()
 	for a in args:
+		if a.begins_with("--show-weather="):
+			_forced_weather = a.trim_prefix("--show-weather=")
 		if a.begins_with("--show-zone="):
 			# Dev: start inside a building (D-045).
 			enter_zone(a.trim_prefix("--show-zone="), "entrance")
@@ -574,6 +586,8 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	current_zone = zone
 	StreetView.day = clock.day()
 	_zone_view.build(zone, _tile_set, _tile_size)
+	var none: Array[Vector2] = []
+	_effects.set_chimneys(StreetView.chimneys(zone, _tile_size) if zone.kind == "exterior" else none)
 	_pathing = Pathing.new(zone)
 	_stalls_up = false
 	_update_stalls()
@@ -640,6 +654,20 @@ func _process(_delta: float) -> void:
 		save_world()
 	if current_zone != null:
 		_update_camera(false)
+		_effects_tick()
+
+
+## Weather, chimneys and steps as particles (D-137).
+func _effects_tick() -> void:
+	var seed := int(population.get("seed", 0))
+	var date := Calendar.date_of(clock.day())
+	var minute := clock.minute_of_day()
+	var lit: Array = []
+	for i in _effects.chimneys.size():
+		lit.append(_weather.smokes(seed, date, minute, i))
+	var size := get_viewport_rect().size / _camera.zoom
+	_effects.refresh(current_zone.kind == "exterior", _forced_weather if _forced_weather != "" else _weather.at(seed, date, minute),
+		Rect2(_camera.get_screen_center_position() - size / 2.0, size), lit, _player.position + Vector2(0, 7), _player.velocity.length() > 20.0)
 
 
 func _physics_process(_delta: float) -> void:
@@ -4040,6 +4068,7 @@ func _foe_acts(id: String, v: Node2D) -> bool:
 func _flash(n: CanvasItem) -> void:
 	n.self_modulate = Color(1.0, 0.45, 0.45)
 	n.create_tween().tween_property(n, "self_modulate", Color.WHITE, 0.2)
+	_effects.sparks((n as Node2D).position)
 
 
 ## The Attack button.

@@ -1,0 +1,12 @@
+{
+	"schema_version": 1,
+	"_doc": "Weather, v1 (D-137): only what you see, it changes nothing in the simulation. The day is split in blocks of block_minutes; each block is drawn from the world seed and the date, so nothing is saved. rain_pct and snow_pct: chance per block, January to December. smoke: chimneys work in these months (0 = January) and minutes of the day, house_pct % of the houses each day.",
+	"block_minutes": 240,
+	"rain_pct": [10, 12, 16, 20, 20, 16, 12, 14, 16, 20, 24, 14],
+	"snow_pct": [12, 8, 1, 0, 0, 0, 0, 0, 0, 0, 1, 8],
+	"smoke": {
+		"months": [0, 1, 2, 9, 10, 11],
+		"hours": [[360, 600], [1020, 1410]],
+		"house_pct": 70
+	}
+}
