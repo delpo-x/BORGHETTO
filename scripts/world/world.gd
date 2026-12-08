@@ -4547,7 +4547,7 @@ func _brawl(who: Array, place: String, quarter: int, where: Dictionary, now: boo
 		_brawl_goes_on(b)
 		return
 	_brawl_now = b
-	_ask("brawl", "Rissa", "%s mette le mani addosso a %s, per %s!" % [NpcCard.title_of(people_by_id[who[0]], knows(who[0], "name")), NpcCard.title_of(people_by_id[who[1]], knows(who[1], "name")), _brawls.text(why["kind"])],
+	_ask("brawl", "Rissa", "%s mette le mani addosso a %s, per %s!" % [NpcCard.title_of(people_by_id[who[0]], knows(who[0], "name")), NpcCard.title_of(people_by_id[who[1]], true) if knows(who[1], "name") else "un'altra persona", _brawls.text(why["kind"])],
 		[{"id": "split", "label": "Separali
 Puoi prendere un pugno"}], "Non immischiarti")
 
