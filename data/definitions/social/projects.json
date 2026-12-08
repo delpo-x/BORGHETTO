@@ -8,7 +8,7 @@
 	"host_keep": 100000,
 	"host_warmth": 6,
 	"projects": [
-		{"id": "sfiducia", "event": "sfiducia", "player_only": true, "words": ["sfiduc", "mandare a casa il sindaco", "cacciare il sindaco"], "label": "Sfiducia al sindaco", "trait": "ambition", "helpers": 12, "cost": 0, "needs": "mayor"},
+		{"id": "sfiducia", "event": "sfiducia", "player_only": true, "words": ["sfiduc", "mandare a casa il sindaco", "cacciare il sindaco"], "label": "Sfiducia al sindaco", "trait": "ambition", "familiarity": 15, "helpers": 12, "cost": 0, "needs": "mayor"},
 		{"id": "pulizie", "event": "pulizie", "words": ["puli"], "label": "Giornata di pulizia", "trait": "generosity", "helpers": 4, "cost": 3000, "to": "fuori", "cost_for": "scope e sacchi", "needs": "holiday"},
 		{"id": "colletta", "event": "colletta", "words": ["collett", "raccolta fondi", "raccogliere soldi"], "label": "Colletta per una famiglia", "trait": "empathy", "helpers": 4, "cost": 0, "needs": "poor"},
 		{"id": "assemblea", "event": "assemblea", "words": ["assemblea", "riunione"], "label": "Assemblea sulla sicurezza", "trait": "ambition", "helpers": 5, "cost": 0},
@@ -36,6 +36,7 @@
 		"missed": "Si è fatto, ma tu non c'eri. Persone in piazza: {crowd}.",
 		"topic": "Chiedi una mano: {label}",
 		"keywords": ["mi aiuti", "mi dai una mano", "mi daresti una mano", "organizz"],
+		"say_stranger": "Firmare contro il sindaco? Ma se ci conosciamo appena.",
 		"say_yes": "Volentieri, conta su di me.",
 		"say_no": "Non posso, mi spiace. Magari un'altra volta.",
 		"say_cold": "Aiutare te? No, grazie.",

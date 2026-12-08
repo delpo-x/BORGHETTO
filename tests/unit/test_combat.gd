@@ -32,6 +32,14 @@ func test_minors_have_no_guns_and_state_is_saved() -> void:
 	c.data["gun_pct"] = 100
 	assert_eq(c.arms({"id": "k", "age": 17}, 1), "fists")
 	assert_eq(c.arms({"id": "a", "age": 30}, 1), "pistol")
-	var s := {"owned": ["knife"], "held": "knife", "hp": 60, "out": {"a": 900}}
+	var s := {"owned": ["knife"], "held": "knife", "hp": 60, "out": {"a": 900}, "ammo": 7}
 	assert_eq(c.from_saved(JSON.parse_string(JSON.stringify(s))), s)
 	assert_eq(c.from_saved({"held": "rifle"})["held"], "")
+
+
+func test_only_hostile_impulsive_adults_start_fights() -> void:
+	var p := {"id": "a", "age": 30, "traits": {"impulsiveness": 90}}
+	assert_true(c.starts(p, -90, 0))
+	assert_true(not c.starts(p, 0, 0) and not c.starts(p, -90, 99))
+	p["age"] = 17
+	assert_true(not c.starts(p, -90, 0))

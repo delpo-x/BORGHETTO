@@ -11,6 +11,7 @@
 	"log_keep": 100,
 	"kinds": {
 		"rissa": {"label": "rissa", "hours": 48},
-		"furto": {"label": "furto in negozio", "hours": 12}
+		"furto": {"label": "furto in negozio", "hours": 12},
+		"ricatto": {"label": "ricatto", "hours": 24}
 	}
 }

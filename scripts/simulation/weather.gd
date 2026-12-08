@@ -48,6 +48,48 @@ func smokes(world_seed: int, date: int, minute: int, house: int) -> bool:
 	return false
 
 
+## Extra percent of falling ill after the day `date` (D-148).
+func chill(world_seed: int, date: int, warm: bool) -> int:
+	if data.is_empty() or warm or date < 0:
+		return 0
+	var c: Dictionary = data["chill"]
+	return (int(c["wet"]) if at(world_seed, date, 1080) != CLEAR else 0) + (int(c["cold"]) if float(Trade.month_of(date)) in c["months"] else 0)
+
+
+## How good the last vintage is, 1 = normal (D-148). The wine sold from
+## October on comes from the grapes of that August and September.
+func harvest(world_seed: int, date: int) -> float:
+	var year := floori((date - 273) / 365.0)  # 1 October is day 273
+	if data.is_empty() or year < 0:
+		return 1.0
+	var from := year * 365 + 212
+	var off := 0.0
+	for d in range(from, from + 61):
+		var usual := float(data["rain_pct"][Trade.month_of(d)]) / 100.0
+		for minute: int in [480, 720, 960]:
+			off += usual - (0.0 if at(world_seed, d, minute) == CLEAR else 1.0)
+	return clampf(1.0 + float(data["harvest"]["strength"]) * off / 183.0, 0.5, 1.5)
+
+
+## The news on the first wake-up of October, "" otherwise.
+func harvest_news(world_seed: int, date: int, span: int) -> String:
+	if data.is_empty() or posmod(date - 273, 365) >= span:
+		return ""
+	var h := harvest(world_seed, date)
+	return str(data["harvest"]["good" if h >= 1.1 else ("bad" if h <= 0.9 else "normal")])
+
+
+## What people say about the sky.
+func talk(sky: String, world_seed: int, date: int, id: String) -> String:
+	var t: Dictionary = data["talk"]
+	var key := sky
+	if sky == CLEAR:
+		var m := Trade.month_of(date)
+		key = "cold" if m in [0, 1, 10, 11] else ("hot" if m in [5, 6, 7] else CLEAR)
+	var lines: Array = t[key]
+	return str(lines[absi(hash([world_seed, date, id, "chiacchiere"])) % lines.size()])
+
+
 ## Open-air places: the piazza and the street in front of the buildings.
 static func is_open_air(place: String) -> bool:
 	return place == "piazza" or place.ends_with("_out")

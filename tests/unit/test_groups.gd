@@ -56,3 +56,15 @@ func test_saved() -> void:
 	s["mine"]["asked"] = {"a": 3}
 	assert_eq(Groups.from_saved(JSON.parse_string(JSON.stringify(s))), s)
 	assert_eq(Groups.from_saved(null), Groups.empty())
+
+
+func test_racket_follows_the_cash_and_the_deputy_recruits() -> void:
+	assert_eq(m.racket(1000), 0)
+	assert_true(m.racket(2000000) > m.racket(200000))
+	var clan := Groups.found("clan")
+	clan["members"] = ["v"]
+	assert_eq(m.recruit(clan, [_p("a", 10)], 0), "")
+	clan["vice"] = "v"
+	assert_eq(m.recruit(clan, [_p("k", 10, 17), _p("b", 90)], 0), "")
+	assert_eq(m.recruit(clan, [_p("a", 10)], 99), "")
+	assert_eq(m.recruit(clan, [_p("a", 10)], 0), "a")

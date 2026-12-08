@@ -53,6 +53,8 @@ func _ready() -> void:
 ## is none.
 static func icon_of(o: Dictionary) -> Texture2D:
 	var path := "res://assets/sprites/furniture/item_%s.png" % str(o.get("icon", ""))
+	if str(o.get("icon", "")).begins_with("cloth_"):
+		path = "res://assets/sprites/furniture/%s.png" % o["icon"]
 	return load(path) if o.get("icon", "") != "" and ResourceLoader.exists(path) else null
 
 

@@ -155,6 +155,32 @@ func text(key: String, seed: int = 0) -> String:
 	return str(t)
 
 
+## A text of `shop`, its own if it has one (D-148).
+func shop_text(shop: String, key: String) -> String:
+	return str(data["shops"].get(shop, {}).get("texts", {}).get(key, data["texts"][key]))
+
+
+## Puts on `id`, or takes it off if already worn. worn: {slot: item}.
+func wear(worn: Dictionary, id: String) -> Dictionary:
+	var out := worn.duplicate()
+	var slot := str(item(id).get("wear", ""))
+	if slot != "" and out.get(slot, "") == id:
+		out.erase(slot)
+	elif slot != "":
+		out[slot] = id
+	return out
+
+
+## Only clothes the player still owns stay on.
+func worn_from(v: Variant, goods: Dictionary) -> Dictionary:
+	var out := {}
+	if typeof(v) == TYPE_DICTIONARY:
+		for slot: String in v:
+			if int(goods.get(str(v[slot]), 0)) > 0 and str(item(str(v[slot])).get("wear", "")) == slot:
+				out[slot] = str(v[slot])
+	return out
+
+
 static func from_saved(d: Variant) -> Dictionary:
 	var out := {}
 	if typeof(d) != TYPE_DICTIONARY:

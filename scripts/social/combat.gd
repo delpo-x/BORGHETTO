@@ -15,7 +15,7 @@ func load_default() -> bool:
 
 
 static func empty() -> Dictionary:
-	return {"owned": [], "held": "", "hp": 100, "out": {}}
+	return {"owned": [], "held": "", "hp": 100, "out": {}, "ammo": 0}
 
 
 func from_saved(v: Variant) -> Dictionary:
@@ -27,6 +27,7 @@ func from_saved(v: Variant) -> Dictionary:
 			out["owned"].append(str(w))
 	if str(v.get("held", "")) in out["owned"]:
 		out["held"] = str(v["held"])
+	out["ammo"] = maxi(0, int(v.get("ammo", data["ammo"]["box"] if out["owned"].any(func(w: String) -> bool: return weapon(w)["gun"]) else 0)))
 	out["hp"] = clampi(int(v.get("hp", 100)), 1, int(data["health"]))
 	for id: String in v.get("out", {}):
 		out["out"][id] = int(v["out"][id])
@@ -52,6 +53,14 @@ func arms(p: Dictionary, seed: int) -> String:
 	if p.get("job", "") == "police_officer":
 		return "pistol"
 	return "pistol" if int(p["age"]) >= int(data["min_age"]) and absi(hash([seed, p["id"], "arma"])) % 100 < int(data["gun_pct"]) else "fists"
+
+
+## Does `p`, who feels `warmth` for the player, start a fight (D-151)?
+## Once per quarter hour near them; roll in 0..99.
+func starts(p: Dictionary, warmth: int, roll: int) -> bool:
+	var s: Dictionary = data["starts"]
+	return int(p.get("age", 0)) >= int(data["min_age"]) and p.get("job", "") != "police_officer" and not p.get("tourist", false) \
+		and warmth <= int(s["warmth"]) and int(p.get("traits", {}).get("impulsiveness", 50)) >= int(s["impulsiveness"]) and roll < int(s["pct"])
 
 
 func fights_back(p: Dictionary) -> bool:

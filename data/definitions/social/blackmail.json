@@ -11,6 +11,22 @@
 	"refused_warmth": -25,
 	"confess_honesty": 70,
 	"label": "Ricatta: so della tua relazione",
+	"crime": {
+		"_doc": "D-149: a theft or a brawl nobody was caught for is a lever too, and can be told to the police. fear: replaces the attachment to the partner.",
+		"fear": 40,
+		"label": "Ricatta: so cosa hai fatto",
+		"topic": "Denuncia quello che sai",
+		"paid": ["Va bene, pago. Ma tu non hai visto niente.", "Tieni. E dimenticati quella storia."],
+		"refused": ["Non hai prove. Sparisci.", "Chi vuoi che ti creda?"],
+		"confess": ["Sai che c'è? Vado a dirlo io, alla polizia."]
+	},
+	"villagers": {
+		"_doc": "D-149: at each wake-up an adult with honesty up to `honesty` who knows of somebody's affair may demand money, with pct %. The victim pays like with the player, or the affair comes out, or they report it with the weekly chance of `revenge`.",
+		"honesty": 30,
+		"pct": 12,
+		"warmth": -50,
+		"news": "La polizia ha fermato {name} per ricatto."
+	},
 	"lines": {
 		"paid": [
 			"Va bene. Tieni, e non farti più vedere.",

@@ -1,0 +1,37 @@
+{
+	"schema_version": 1,
+	"_doc": "Ideas and pacts, v1 (D-152). Ideas: the player carries one idea at a time and explains it to adults; chance = base + warmth / 2 + familiarity / 4 + (trait - 50) / 2 %, within 3..95, one answer per played day. At each wake-up every believer convinces a friend (somebody they like at least friend_warmth) with spread_pct %. With majority_pct % of the adults, the Comune pays cents x cpi and the idea becomes real for good: caught = extra percent to catch criminals, tourists = extra share of visitors, event = a party in the piazza. Pacts: an adult with at least this warmth and familiarity agrees to mutual help. An ally always helps with projects, gives their vote, and gives give_share of the household's money over `keep` once every `rest` wake-ups. At each wake-up, with ask_pct %, they ask for ask_cents x cpi: the player has `wakes` wake-ups, then the pact breaks. Values are defaults to tune.",
+	"base": 25, "spread_pct": 15, "friend_warmth": 20, "majority_pct": 50,
+	"pact": {"warmth": 40, "familiarity": 40, "ask_pct": 10, "ask_cents": 6000, "wakes": 2, "give_share": 0.05, "keep": 30000, "rest": 4, "broken_warmth": -40, "kept_warmth": 8},
+	"ideas": {
+		"lampioni": {"label": "Più lampioni e telecamere", "trait": "competitiveness", "cents": 80000, "to": "fuori", "caught": 15, "done": "Nuovi lampioni e telecamere in paese: chi ruba verrà preso più spesso."},
+		"mercatino": {"label": "Un mercatino per i turisti", "trait": "ambition", "cents": 60000, "to": "fuori", "tourists": 0.1, "done": "Nasce il mercatino: da oggi arrivano più turisti."},
+		"festa": {"label": "Una grande festa per tutti", "trait": "extraversion", "cents": 60000, "to": "bld_bar_campanile", "event": "festa_tua", "done": "Il Comune paga la grande festa: si fa in piazza appena è libera."}
+	},
+	"texts": {
+		"title": "La tua idea per il paese",
+		"none": "Scegli un'idea e parlane con la gente. Se convince metà degli adulti, il Comune la realizza.",
+		"now": "{label}. Persone convinte: {n} su {all}. Ne servono {need}.",
+		"all_done": "Le tue idee sono diventate realtà.",
+		"chosen": "La tua idea: {label}. Ora parlane con la gente.",
+		"drop": "Lascia perdere questa idea",
+		"dropped": "Hai lasciato perdere.",
+		"poor": "Il paese è d'accordo con la tua idea, ma il Comune non ha i soldi. Per ora.",
+		"topic_idea": "Parla della tua idea: {label}",
+		"topic_pact": "Proponi un patto di aiuto",
+		"topic_favour": "Chiedi aiuto per il patto",
+		"topic_keep": "Mantieni il patto: dai {cents}",
+		"say_kid": "Bello! Ma io non decido niente.",
+		"say_already": "Sono già d'accordo con te. Ne parlo anche in giro.",
+		"say_again": "Ci sto ancora pensando.",
+		"say_yes": "Sai che hai ragione? Ne parlerò anche agli altri.",
+		"say_no": "Non mi convince, scusa.",
+		"say_pact": "Ci sto. Se uno ha bisogno, l'altro c'è.",
+		"say_gave": "I patti sono patti. Tieni {cents}.",
+		"say_broke": "Vorrei, ma sono senza soldi anch'io.",
+		"say_rest": "Ti ho aiutato da poco. Dammi respiro.",
+		"say_kept": "Sapevo di poter contare su di te.",
+		"news_ask": "{name} ha bisogno di {cents}: avete un patto. Vai a parlarci entro due risvegli.",
+		"news_broken": "Non hai aiutato {name}. Il patto è rotto."
+	}
+}

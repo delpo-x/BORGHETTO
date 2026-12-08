@@ -66,3 +66,9 @@ func test_helpers_come_first() -> void:
 		free.append({"id": "p%d" % i, "age": 40, "household": "h%d" % i, "traits": {"extraversion": 95}})
 	free[7]["traits"]["extraversion"] = 5
 	assert_true(t.crowd("torneo", free, 1, 1, ["p7"]).has("p7"))
+
+
+func test_strangers_do_not_sign_against_the_mayor() -> void:
+	var pr := {"id": "sfiducia", "helpers": [], "asked": {}}
+	assert_eq(pj.ask(pr, {"id": "a", "age": 40}, {}, 1, 0), "stranger")
+	assert_eq(pj.ask(pr, {"id": "a", "age": 40}, {"familiarity": 30}, 2, 0), "yes")

@@ -34,6 +34,7 @@ const Needs := preload("res://scripts/npc/needs.gd")
 const Custody := preload("res://scripts/social/custody.gd")
 const Crimes := preload("res://scripts/social/crimes.gd")
 const Gossip := preload("res://scripts/social/gossip.gd")
+const Bonds := preload("res://scripts/social/bonds.gd")
 const Phone := preload("res://scripts/social/phone.gd")
 const Shop := preload("res://scripts/economy/shop.gd")
 const Market := preload("res://scripts/economy/market.gd")
@@ -191,6 +192,7 @@ var goods: Dictionary = {}  # the player's goods {item: qty} (D-074)
 var _gifted: Dictionary = {}  # "npc|day" -> true: one gift per villager and day
 var phone_log: Array = []  # calls made (D-073)
 var _on_call := ""
+var worn: Dictionary = {}  # D-148: clothes the player has on, {slot: item}
 var _shop_open := ""  # villager on the phone with the player, "" if none
 var gossip: Dictionary = {}  # who knows what about crimes (D-049)
 var _calendar := Calendar.new()
@@ -204,6 +206,9 @@ var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101); wi
 var _blackmail_news := PackedStringArray()   # told at the wake-up
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
 var jail_until := 0  # D-143: game minute when the player leaves the cell, 0 = free
+var _bonds := Bonds.new()
+var bonds := Bonds.empty()  # D-152: the player's idea for the town and pacts
+var escaped := 0  # D-150: real hours still to serve after an escape, 0 = not wanted
 var jail_case := {"lawyer": false, "serious": false}  # D-144: this arrest: lawyer already seen, no bail
 var bail_paid := 0  # D-144: cents given back at the next wake-up
 var arrest_hours := 0  # D-108: the player is to be held this many real hours
@@ -356,6 +361,8 @@ func _ready() -> void:
 			Log.error("World", e)
 	if not _combat.load_default():
 		Log.error("World", "combattimento: JSON non valido")
+	if not _bonds.load_default():
+		Log.error("World", "idee e patti: JSON non valido")
 	if not _groups.load_default():
 		Log.error("World", "gruppi: JSON non valido")
 	if not _politics.load_default():
@@ -664,6 +671,7 @@ func _process(_delta: float) -> void:
 	_closing_tick()
 	_visit_tick()
 	_night_tick()
+	_fight_starts()
 	_fight_tick(_delta)
 	var hour := int(clock.total_minutes / 60.0)
 	if hour != _last_saved_hour and not people_by_id.is_empty():
@@ -848,6 +856,10 @@ func try_interact() -> void:
 		return
 	if _focus.get("id", "") == "alim_counter" and not _shop.data.is_empty():
 		open_shop("bld_alimentari")
+		interacted.emit(_focus["id"])
+		return
+	if _focus.get("id", "") == "sud_sartoria" and not _shop.data.is_empty():
+		open_shop("bld_portici_sud")
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "casa_bed" and not _calendar.data.is_empty():
@@ -1100,10 +1112,12 @@ func _generate_population() -> void:
 		sick_until = int(saved.get("sick_until", 0))
 		arrest_hours = int(saved.get("arrest_hours", 0))
 		jail_until = int(saved.get("jail_until", 0))
+		escaped = int(saved.get("escaped", 0))
+		bonds = _bonds.from_saved(saved.get("bonds"))
 		bail_paid = int(saved.get("bail_paid", 0))
 		var jc: Variant = saved.get("jail_case")
 		if typeof(jc) == TYPE_DICTIONARY:
-			jail_case = {"lawyer": bool(jc.get("lawyer", false)), "serious": bool(jc.get("serious", false))}
+			jail_case = {"lawyer": bool(jc.get("lawyer", false)), "serious": bool(jc.get("serious", false)), "visited": bool(jc.get("visited", false)), "tried": bool(jc.get("tried", false))}
 		sick_slow = float(saved.get("sick_slow", 0.6))
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		diary = Diary.from_saved(saved.get("player", {}).get("diary") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
@@ -1117,6 +1131,7 @@ func _generate_population() -> void:
 		dream_state = _dreams.from_saved(saved.get("player", {}).get("dream") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
 		goods = Shop.from_saved(saved.get("player", {}).get("goods", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
+		worn = _shop.worn_from(saved.get("player", {}).get("worn") if typeof(saved.get("player")) == TYPE_DICTIONARY else {}, goods)
 		promises = saved.get("promises", []) if typeof(saved.get("promises")) == TYPE_ARRAY else []
 		economy = Purse.from_saved(saved.get("economy", {}))
 		player = PlayerProfile.from_saved(saved.get("player", {}), _gen.appearance)
@@ -1191,8 +1206,8 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
-		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "escaped": escaped, "bonds": bonds, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "worn": worn, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
 		"households": population["households"]})
 	if not ok:
 		Log.error("World", "; ".join(saver.errors))
@@ -1350,6 +1365,10 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	fight["out"] = {}
 	var crate_news := _smuggle_morning()
 	dream_news.append_array(_groups_week())
+	dream_news.append_array(_bonds_week())
+	var vintage := _weather.harvest_news(int(population.get("seed", 0)), Calendar.date_of(clock.day()), _span_passed)
+	if vintage != "":
+		dream_news.append(vintage)
 	dream_news.append_array(_politics_week())
 	var hung := false
 	if not _subst.data.is_empty():
@@ -1367,6 +1386,8 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	var was_held := jail_until > 0
 	if was_held and jail_until <= clock.total_minutes:
 		jail_until = 0
+	if escaped > 0 and absi(hash([int(population.get("seed", 0)), clock.day(), "latitante"])) % 100 < int(_legal.data["escape"]["dawn_pct"]):
+		arrest_hours = maxi(arrest_hours, escaped)
 	var taken := arrest_hours > 0
 	var bail_news := _bail_back(not taken)
 	if taken:
@@ -1397,7 +1418,8 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	if payslip != "":
 		why += payslip + " "
 	var ps: Dictionary = _quirks.data.get("player_sick", {})
-	if not ps.is_empty() and absi(hash([int(population.get("seed", 0)), clock.day(), "giocatore malato"])) % 100 < int(ps["pct"]):
+	var chill := _weather.chill(int(population.get("seed", 0)), Calendar.date_of(clock.day()) - 1, _shop.item(worn.get("top", "")).get("warm", false))
+	if not ps.is_empty() and absi(hash([int(population.get("seed", 0)), clock.day(), "giocatore malato"])) % 100 < int(ps["pct"]) + chill:
 		var ill := _illness(absi(hash([int(population.get("seed", 0)), clock.day(), "quale malattia"])))
 		sick_until = clock.total_minutes + 1440 * int(ill["days"])
 		sick_slow = float(ill["slow"])
@@ -1645,7 +1667,13 @@ func _taxi_menu() -> void:
 	var opts: Array = []
 	for stop: String in _trade.data["taxi"]["stops"]:
 		opts.append({"id": stop, "label": "%s — %s" % [_trade.data["taxi"]["stops"][stop], Purse.money(taxi_fare(stop))]})
-	_ask("taxi", "Taxi", "Dove ti porto?", opts)
+	var wait := _taxi_wait()
+	_ask("taxi", "Taxi", "Dove ti porto?" if wait == 0 else "Sto finendo una corsa: tra %d minuti sono da te. Dove ti porto?" % wait, opts)
+
+
+## Minutes before the taxi is free again (D-147).
+func _taxi_wait() -> int:
+	return maxi(0, ceili(_taxi_until - clock.total_minutes))
 
 
 func _taxi_ride(stop: String) -> void:
@@ -1654,8 +1682,10 @@ func _taxi_ride(stop: String) -> void:
 		return
 	if not _charge(str(drv.get("household", Business.OUTSIDE)), taxi_fare(stop), "corsa in taxi"):
 		return
+	var wait := _taxi_wait()
 	enter_zone("ext_borghetto", stop)
-	clock.total_minutes += 10
+	clock.total_minutes += wait + 10
+	_taxi_until = clock.total_minutes
 	_message_cell = player_cell()
 	_hud.show_message("Taxi", "%s ti lascia davanti a: %s." % [NpcCard.title_of(drv, true), _trade.data["taxi"]["stops"][stop]])
 
@@ -2151,6 +2181,25 @@ func _fine_villager(p: Dictionary, kind: String) -> void:
 	Log.info("World", "multa a %s per %s: %s, avvocato %s" % [p["id"], kind, Purse.money(fine), Purse.money(fee)])
 
 
+## D-150: an arrested villager who can afford it calls the lawyer.
+func _villager_lawyer(p: Dictionary) -> void:
+	if economy.is_empty() or _legal.data.is_empty() or not Custody.is_held(custody, p["id"], clock.day(), clock.minute_of_day()):
+		return
+	var l := _cell_lawyer()
+	var hh := str(p.get("household", ""))
+	if l.is_empty() or l["id"] == p["id"] or Purse.balance(economy, hh) - _cell_fee() < int(_legal.data["villager_lawyer"]["keep"]) or not _group_pay(hh, _lawyer_account(), _cell_fee(), "avvocato: arresto"):
+		return
+	var won := _legal.cell_won(absi(hash([int(population.get("seed", 0)), clock.day(), p["id"], "avvocato in cella"])) % 100)
+	if won:
+		var now := (clock.day() - 1) * 1440 + clock.minute_of_day()
+		var c: Dictionary = custody[p["id"]]
+		var end := (int(c["until_day"]) - 1) * 1440 + int(c["until_minute"])
+		end = ceili(now + (end - now) * float(_legal.data["cell"]["cut"]))
+		c["until_day"] = end / 1440 + 1
+		c["until_minute"] = end % 1440
+	Log.info("World", "avvocato per %s: %s" % [p["id"], "pena dimezzata" if won else "niente da fare"])
+
+
 ## Someone let go for lack of money disputes it: the employer settles if it
 ## can, the lawyer keeps a share. Returns what the worker is left with.
 func _dispute(id: String, account: String, job: Dictionary) -> int:
@@ -2628,6 +2677,7 @@ func _couples_week() -> void:
 		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
 		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
 	_affairs_week(events)
+	_villager_blackmail(events)
 	_blackmail_revenge()
 	_player_birth()
 	if not events.is_empty():
@@ -2921,7 +2971,9 @@ func _trade_week() -> void:
 	var seed := int(population.get("seed", 0))
 	var f := _span_passed / 7.0
 	var ex := _trade.export_week(_trade.carriers(living()), cpi, seed, clock.day(), f)
-	tourists_week = _trade.tourists(Trade.month_of(Calendar.date_of(clock.day())), cpi, seed, clock.day(), f * _weather.tourist_factor(seed, Calendar.date_of(clock.day()), _span_passed))
+	tourists_week = _trade.tourists(Trade.month_of(Calendar.date_of(clock.day())), cpi, seed, clock.day(), f * _weather.tourist_factor(seed, Calendar.date_of(clock.day()), _span_passed) * (1.0 + _bonds.effect(bonds, "tourists")))
+	if ex.has("cantina"):  # a good or a bad vintage (D-148)
+		ex["cantina"] = int(int(ex["cantina"]) * _weather.harvest(seed, Calendar.date_of(clock.day())))
 	var tour := _trade.tourist_spend(tourists_week, cpi)
 	var total := 0
 	for part: Dictionary in [ex, tour]:
@@ -3411,11 +3463,11 @@ func _quote() -> void:
 func open_shop(shop: String) -> void:
 	_message_cell = player_cell()
 	if not _someone_here(str(_shop.data["shops"][shop]["clerk"])):
-		_hud.show_message(_shop.text("shop_title"), _shop.text("no_clerk"))
+		_hud.show_message(_shop.shop_text(shop, "shop_title"), _shop.shop_text(shop, "no_clerk"))
 		return
 	shop_stock = _shop.setup(shop_stock)
 	_shop_open = shop
-	_ask("shop", _shop.text("shop_title"), _shop.text("shop_text"), _shop.menu(shop_stock, shop, int(player.get("age", 18)) >= 18, _market, _prices()))
+	_ask("shop", _shop.shop_text(shop, "shop_title"), _shop.shop_text(shop, "shop_text"), _shop.menu(shop_stock, shop, int(player.get("age", 18)) >= 18, _market, _prices()))
 
 
 func _goods_menu() -> Array:
@@ -3425,7 +3477,7 @@ func _goods_menu() -> Array:
 	for id: String in ids:
 		var it := _shop.item(id)
 		if not it.is_empty():
-			out.append({"id": "g:" + id, "label": "%s (%d)" % [it["label"], int(goods[id])], "icon": id})
+			out.append({"id": "g:" + id, "label": "%s (%d)%s" % [it["label"], int(goods[id]), _shop.text("worn") if id in worn.values() else ""], "icon": id})
 	return out
 
 
@@ -3439,13 +3491,13 @@ func _buy(id: String) -> void:
 			Purse.money(Purse.balance(economy, Purse.PLAYER))])
 		return
 	if not r["ok"]:
-		_hud.show_message(_shop.text("shop_title"), _shop.text("sold_out").format({"item": it.get("label", id)}))
+		_hud.show_message(_shop.shop_text(_shop_open, "shop_title"), _shop.text("sold_out").format({"item": it.get("label", id)}))
 		return
 	shop_stock = r["stock"]
 	goods = r["goods"]
 	economy = r["economy"]
 	Log.info("World", "spesa: %s" % id)
-	_hud.show_message(_shop.text("shop_title"), _shop.text("bought").format({"item": "%s, %s" % [it["label"], Purse.money(int(r["cents"]))]}))
+	_hud.show_message(_shop.shop_text(_shop_open, "shop_title"), _shop.text("bought").format({"item": "%s, %s" % [it["label"], Purse.money(int(r["cents"]))]}))
 
 
 ## The player gives `id` to the villager in the dialogue (D-074).
@@ -3465,6 +3517,8 @@ func _give(id: String) -> void:
 		return
 	_gifted[key] = true
 	goods = Shop.take(goods, id)
+	worn = _shop.worn_from(worn, goods)
+	_dress_player()
 	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
 	rel["warmth"] = clampi(int(rel["warmth"]) + _shop.gift_warmth(id, p), -100, 100)
 	relations[npc_id] = rel
@@ -3483,6 +3537,7 @@ func open_pocket() -> void:
 	var empty := items.is_empty()
 	if not _groups.data.is_empty() and not economy.is_empty():
 		items.append({"id": "group", "label": _groups.text("title")})
+		items.append({"id": "idea", "label": _bonds.text("title")})
 	if not _dreams.data.is_empty():
 		var now := str(dream_state["id"])
 		items.append({"id": "dream", "label": _dreams.text("pick") if now == "" else _dreams.text("see").format({"dream": _dreams.dream(now)["label"]})})
@@ -3968,6 +4023,8 @@ func _project_asked(npc_id: String, p: Dictionary, pr: Dictionary) -> void:
 	var roll := absi(hash([int(population.get("seed", 0)), clock.day(), npc_id, "progetto"])) % 100
 	if groups["mine"].get("kind", "") == "club" and npc_id in groups["mine"]["members"]:
 		roll = 0  # the player's club always helps (D-135)
+	if bonds["pacts"].has(npc_id):
+		roll = 0  # so does an ally (D-152)
 	var key := _projects.ask(pr, p, rel, clock.day(), roll)
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _projects.text("say_" + key), false)
 	if key == "yes":
@@ -4106,7 +4163,9 @@ func open_town_hall() -> void:
 		options.append({"id": "run", "label": _politics.text("run")})
 	if mine:
 		options.append({"id": "resign", "label": _politics.text("resign")})
-	if not "rifle" in fight["owned"]:
+	if "rifle" in fight["owned"]:
+		options.append({"id": "ammo", "label": "%d cartucce: %s\nNe hai %d" % [int(_combat.data["ammo"]["box"]), Purse.money(_ammo_price()), int(fight["ammo"])]})
+	else:
 		options.append({"id": "rifle", "label": "Porto d'armi e fucile: %s" % Purse.money(int(float(_combat.data["licence_cents"]) * _market.cpi(market)))})
 	_ask("town_hall", _politics.text("title"), told, options)
 
@@ -4116,6 +4175,8 @@ func _town_hall_choice(id: String) -> void:
 	match id:
 		"rifle":
 			told = _buy_rifle()
+		"ammo":
+			told = _buy_ammo()
 			if told == "":
 				return
 		"run", "unrun":
@@ -4155,7 +4216,7 @@ func _mayor_decides(id: String) -> String:
 
 func _vote_asked(npc_id: String, p: Dictionary) -> void:
 	var seed := int(population.get("seed", 0))
-	var key := _politics.ask(politics, p, _likes(npc_id, PLAYER_ID), clock.day(), absi(hash([seed, clock.day(), npc_id, "voto"])) % 100,
+	var key := _politics.ask(politics, p, _likes(npc_id, PLAYER_ID), clock.day(), 0 if bonds["pacts"].has(npc_id) else absi(hash([seed, clock.day(), npc_id, "voto"])) % 100,
 		npc_id in _politics.candidates(politics, living(), seed))
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _politics.text("say_" + key), false)
 	save_world()
@@ -4234,6 +4295,32 @@ func _fight_tick(delta: float) -> void:
 			return
 
 
+var _attackers := {}         # D-151: who started a fight with the player today, {id: day}
+var _starts_quarter := -1
+
+
+## Somebody who cannot stand the player loses their temper (D-151).
+func _fight_starts() -> void:
+	if clock.quarter() == _starts_quarter or not _can_fight() or not _foes.is_empty() or not visit.is_empty() or _autotest():
+		return
+	_starts_quarter = clock.quarter()
+	for id: String in _attackers.keys():
+		if _attackers[id] != clock.day():
+			_attackers.erase(id)
+	if not _attackers.is_empty():
+		return
+	var s: Dictionary = _combat.data["starts"]
+	for id: String in _views:
+		var v: Node2D = _views[id]
+		if is_instance_valid(v) and v.visible and v.place_id != Custody.CELLS and v.position.distance_to(_player.position) <= float(s["cells"]) * _tile_size \
+				and _combat.starts(people_by_id[id], int(relations.get(id, {}).get("warmth", 0)), absi(hash([int(population.get("seed", 0)), id, clock.quarter(), "attacca"])) % 100):
+			_attackers[id] = clock.day()
+			_foes[id] = 1.5
+			v.say(str(s["lines"][absi(hash([id, clock.day()])) % (s["lines"] as Array).size()]), 2.5, _camera.zoom.x)
+			Log.info("World", "%s attacca il giocatore" % id)
+			return
+
+
 ## One move of a villager who fights the player. True when the fight is over.
 func _foe_acts(id: String, v: Node2D) -> bool:
 	var p: Dictionary = people_by_id[id]
@@ -4283,6 +4370,11 @@ func attack() -> void:
 	var v: Node2D = _views[id]
 	_hud.hide_message()
 	if w["gun"]:
+		if int(fight["ammo"]) <= 0:
+			_message_cell = player_cell()
+			_hud.show_message(_texts()["pocket_title"], "Niente cartucce. Si comprano in Municipio.")
+			return
+		fight["ammo"] = int(fight["ammo"]) - 1
 		_combat_view.shot(_player.position, v.position)
 	_offence(id)
 	if not _combat.hits(fight["held"], false, randf() * 100.0):
@@ -4300,6 +4392,8 @@ func attack() -> void:
 ## The first blow on someone today is a crime: fine, cells, talk.
 func _offence(id: String) -> void:
 	var o: Dictionary = _combat.data["offence"]["fists" if fight["held"] == "" else "weapon"]
+	if fight["held"] == "" and _attackers.has(id):
+		return  # self-defence (D-151)
 	if int(_offended.get(id, 0)) >= int(o["hours"]):
 		return
 	var first := not _offended.has(id)
@@ -4355,6 +4449,8 @@ func _player_down() -> void:
 	if police:
 		_arrest_now()
 		return
+	for q: String in _attackers:  # whoever started it answers for it (D-151)
+		_crime_solved({"kind": "rissa", "who": [q], "crime_day": clock.day()})
 	visit = {}
 	fast_forward(clock.total_minutes + int(_combat.data["ko_minutes"]))
 	enter_zone(str(_quirks.data["player_sick"]["clinic_zone"]), "entrance")
@@ -4364,7 +4460,7 @@ func _player_down() -> void:
 
 
 ## Straight to the cells; weapons are taken away.
-func _arrest_now() -> void:
+func _arrest_now(why: String = "La polizia locale ti ha arrestato per aggressione.") -> void:
 	_end_fight()
 	_offended.clear()
 	fight["owned"] = []
@@ -4376,7 +4472,7 @@ func _arrest_now() -> void:
 	_serve()
 	_to_cell()
 	_message_cell = player_cell()
-	var told := "La polizia locale ti ha arrestato per aggressione. Esci dalla cella %s. Le armi sono sequestrate e la multa si paga in banca. %s" % [_jail_end(), lost]
+	var told := "%s Esci dalla cella %s. Le armi sono sequestrate e le multe si pagano in banca. %s" % [why, _jail_end(), lost]
 	_diary_note(told)
 	_hud.show_message("Arresto", told)
 	save_world()
@@ -4396,6 +4492,7 @@ func _serve() -> void:
 	var serious := not _legal.data.is_empty() and arrest_hours >= int(_legal.data["cell"]["serious_hours"])
 	jail_case = {"lawyer": false, "serious": serious or (jail_until > 0 and jail_case["serious"])}
 	arrest_hours = 0
+	escaped = 0
 	jail_until = maxi(jail_until, ceili(clock.total_minutes)) + mins
 
 
@@ -4419,6 +4516,13 @@ func _update_cells() -> void:
 
 
 func _jail_tick() -> void:
+	if escaped > 0 and jail_until == 0 and not _transitioning and _player.input_enabled and current_zone != null:
+		for id: String in _views:
+			var v: Node2D = _views[id]
+			if is_instance_valid(v) and people_by_id[id].get("job", "") == "police_officer" and v.position.distance_to(_player.position) <= float(_legal.data["escape"]["sight"]) * _tile_size:
+				arrest_hours = maxi(arrest_hours, escaped)
+				_arrest_now("La polizia locale ti ha riconosciuto e ti ha ripreso.")
+				return
 	if jail_until == 0 or _transitioning or current_zone == null:
 		return
 	if clock.total_minutes >= jail_until:
@@ -4467,7 +4571,69 @@ func _cell_menu() -> void:
 			text += " Reato grave: niente cauzione, se l'avvocato non la ottiene."
 		else:
 			options.append({"id": "bail", "label": "Paga la cauzione — %s\nTorna al risveglio, se non ti arrestano di nuovo" % Purse.money(_bail_now())})
+	if not _legal.data.is_empty():
+		var friend := _cell_visitor()
+		if friend != "":
+			options.append({"id": "visit", "label": "Ricevi la visita di %s" % NpcCard.title_of(people_by_id[friend], knows(friend, "name"))})
+		if not jail_case.get("tried", false):
+			options.append({"id": "escape", "label": "Prova a scappare — %d%%\nSe ti prendono, resti dentro di più" % _escape_pct()})
 	_ask("cell", "In cella", text, options)
+
+
+## Who comes to see the player now (D-150), "" if nobody.
+func _cell_visitor() -> String:
+	var v: Dictionary = _legal.data["visit"]
+	var m := clock.minute_of_day()
+	var best := ""
+	if jail_case.get("visited", false) or m < int(v["from"]) or m >= int(v["to"]):
+		return best
+	for p: Dictionary in living():
+		var w := int(relations.get(p["id"], {}).get("warmth", 0))
+		if int(p["age"]) >= 18 and not p.get("tourist", false) and w >= int(v["warmth"]) and quirk_today(p) != "sick" and not Custody.is_held(custody, p["id"], clock.day(), m) \
+				and (best == "" or w > int(relations[best]["warmth"])):
+			best = p["id"]
+	return best
+
+
+func _cell_visit() -> void:
+	var id := _cell_visitor()
+	if id == "":
+		return
+	jail_case["visited"] = true
+	_group_warm([id], int(_legal.data["visit"]["gain"]))
+	var told := "%s ti porta qualcosa da mangiare e resta un po' a parlare." % NpcCard.title_of(people_by_id[id], knows(id, "name"))
+	var story := Gossip.freshest(gossip, id)
+	if not story.is_empty() and not PLAYER_ID in story["who"]:
+		told += " Ti racconta: %s" % story_text(story)
+	fast_forward(mini(jail_until, ceili(clock.total_minutes) + int(_legal.data["visit"]["minutes"])))
+	_message_cell = player_cell()
+	_diary_note(told)
+	_hud.show_message("Una visita", told)
+	save_world()
+
+
+func _escape_pct() -> int:
+	var e: Dictionary = _legal.data["escape"]
+	return int(e["pct"]) + (0 if _someone_here("police_officer") else int(e["alone"]))
+
+
+func _try_escape() -> void:
+	if jail_case.get("tried", false):
+		return
+	jail_case["tried"] = true
+	var span := maxi(1, Config.get_int("time.days_per_played_day", 7))
+	var more := int(_legal.data["escape"]["hours"])
+	_message_cell = player_cell()
+	if absi(hash([int(population.get("seed", 0)), jail_until, "evasione"])) % 100 >= _escape_pct():
+		jail_until += roundi(more * 60.0 / span)
+		_hud.show_message("In cella", "La serratura fa rumore e ti scoprono. Esci %s." % _jail_end())
+		save_world()
+		return
+	var left := ceili((jail_until - clock.total_minutes) * span / 60.0) + more
+	_release("Sei fuori dalla cella, di nascosto. Stai lontano dalla polizia: ti cercano.")
+	escaped = left
+	_player_deed("evasione", "bld_municipio", _staff_of("bld_municipio"))
+	save_world()
 
 
 ## The town's lawyer, {} when there is none or they are in a cell too.
@@ -4537,6 +4703,12 @@ func _cell_choice(id: String) -> void:
 	if id == "bail":
 		_pay_bail()
 		return
+	if id == "visit":
+		_cell_visit()
+		return
+	if id == "escape":
+		_try_escape()
+		return
 	if id != "wait":
 		open_dialogue(id)
 		return
@@ -4563,7 +4735,20 @@ func _buy_rifle() -> String:
 	if not _charge(Business.OUTSIDE, cents, "porto d'armi e fucile"):
 		return ""
 	fight["owned"].append("rifle")
-	return "Licenza concessa. Il fucile da caccia è nella tasca: da lì puoi impugnarlo."
+	fight["ammo"] = int(fight["ammo"]) + int(_combat.data["ammo"]["box"])
+	return "Licenza concessa. Il fucile da caccia è nella tasca, con %d cartucce: da lì puoi impugnarlo." % int(_combat.data["ammo"]["box"])
+
+
+func _ammo_price() -> int:
+	return _market.price(_prices(), str(_combat.data["ammo"]["good"]))
+
+
+func _buy_ammo() -> String:
+	if not _charge(Business.OUTSIDE, _ammo_price(), "cartucce"):
+		return ""
+	market = Market.note(_prices(), str(_combat.data["ammo"]["good"]))
+	fight["ammo"] = int(fight["ammo"]) + int(_combat.data["ammo"]["box"])
+	return "Adesso hai %d cartucce." % int(fight["ammo"])
 
 
 # --- groups (D-135) ---------------------------------------------------------------------
@@ -4595,7 +4780,11 @@ func _group_text() -> String:
 	if not g.is_empty():
 		var names := ", ".join(PackedStringArray(g["members"].filter(func(i: String) -> bool: return knows(i, "name")).map(func(i: String) -> String: return NpcCard.title_of(people_by_id[i], true))))
 		out = _groups.text(g["kind"], {"n": g["members"].size(), "names": "" if names == "" else " (%s)" % names, "cash": Purse.money(Purse.balance(economy, Groups.ACCOUNT)),
-			"fee": Purse.money(_group_cents("fee")), "shops": g["paying"].size(), "min": int(_groups.data["clan_min"])})
+			"fee": Purse.money(_group_cents("fee")), "shops": g["paying"].size(), "min": int(_groups.data["clan_min"])}) + _groups.text("meet_hint")
+		if g["name"] != "":
+			out = _groups.text("name_now", {"name": g["name"]}) + out
+		if g["vice"] in g["members"]:
+			out += _groups.text("vice_now", {"name": NpcCard.title_of(people_by_id[g["vice"]], true)})
 	var t: Dictionary = groups["town"]
 	if t.get("joined", false):
 		out += ("" if out == "" else "\n") + _groups.text("joined", {"name": _mayor_name(t["leader"]), "n": t["members"].size() + 2})
@@ -4611,19 +4800,56 @@ func open_group() -> void:
 	else:
 		if g["kind"] == "club" and not g["members"].is_empty():
 			options.append({"id": "dinner", "label": _groups.text("dinner", {"cents": Purse.money(_group_cents("dinner") * (g["members"].size() + 1))})})
+		if _group_meeting(clock.minute_of_day()) and current_zone.building_id == str(_groups.data["dinner_to"]) and g["met"] != clock.day() and not g["members"].is_empty():
+			options.append({"id": "meet", "label": _groups.text("meet")})
+		options.append({"id": "name", "label": _groups.text("name")})
+		if not g["members"].is_empty():
+			options.append({"id": "vice", "label": _groups.text("vice")})
 		options.append({"id": "close", "label": _groups.text("close")})
 	if groups["town"].get("joined", false):
 		options.append({"id": "leave", "label": _groups.text("leave", {"name": _mayor_name(groups["town"]["leader"])})})
 	_ask("group", _groups.text("title"), told, options)
 
 
+func _group_meeting(minute: int) -> bool:
+	return minute >= int(_groups.data["meet"][0]) and minute < int(_groups.data["meet"][1])
+
+
+## The name or the deputy picked from the list.
+func _group_pick(id: String) -> void:
+	var g: Dictionary = groups["mine"]
+	if g.is_empty():
+		return
+	var told := ""
+	if id.begins_with("n:"):
+		g["name"] = id.substr(2)
+		told = _groups.text("named", {"name": g["name"]})
+	elif id in g["members"]:
+		g["vice"] = id
+		told = _groups.text("vice_done", {"name": NpcCard.title_of(people_by_id[id], true)})
+	_message_cell = player_cell()
+	_hud.show_message(_groups.text("title"), told)
+	save_world()
+
+
 func _group_choice(id: String) -> void:
+	if id == "name":
+		_ask("group_pick", _groups.text("name"), "", (_groups.data["names"][groups["mine"]["kind"]] as Array).map(func(n: String) -> Dictionary: return {"id": "n:" + n, "label": n}))
+		return
+	if id == "vice":
+		_ask("group_pick", _groups.text("vice"), "", (groups["mine"]["members"] as Array).map(func(i: String) -> Dictionary: return {"id": i, "label": NpcCard.title_of(people_by_id[i], true)}))
+		return
 	var told := ""
 	var g: Dictionary = groups["mine"]
 	match id:
 		"club", "clan":
 			groups["mine"] = Groups.found(id)
 			told = _groups.text("founded_" + id)
+		"meet":
+			g["met"] = clock.day()
+			_group_warm(g["members"], int(_groups.data["weekly_warmth"]))
+			fast_forward(clock.total_minutes + 30)
+			told = _groups.text("met")
 		"dinner":
 			told = _groups.text("dinner_done")
 			if _group_pay(Groups.ACCOUNT, str(_groups.data["dinner_to"]), _group_cents("dinner") * (g["members"].size() + 1), "cena del circolo"):
@@ -4737,6 +4963,13 @@ func _groups_week() -> PackedStringArray:
 			_group_close()
 		else:
 			out.append_array(_clan_money(g))
+	g = groups["mine"]
+	if not g.is_empty() and g["vice"] in g["members"]:
+		var vice: String = g["vice"]
+		var friends := living().filter(func(p: Dictionary) -> bool: return int((links.get(NpcInteractions.key(vice, p["id"]), {}).get("warmth", {}) as Dictionary).get(p["id"], 0)) > 0)
+		var got := _groups.recruit(g, friends, absi(hash([seed, clock.day(), vice, "recluta"])) % 100)
+		if got != "":
+			out.append(_groups.text("news_vice", {"vice": NpcCard.title_of(people_by_id[vice], true), "name": NpcCard.title_of(people_by_id[got], true)}))
 	_town_club(seed, out)
 	return out
 
@@ -4744,8 +4977,9 @@ func _groups_week() -> PackedStringArray:
 func _clan_money(g: Dictionary) -> PackedStringArray:
 	var got := 0
 	for b: String in g["paying"]:
-		if Purse.balance(economy, b) - _group_cents("pay") >= int(_groups.data["keep"]) and _group_pay(b, Purse.PLAYER, _group_cents("pay"), "pizzo"):
-			got += _group_cents("pay")
+		var cents := _groups.racket(Purse.balance(economy, b))
+		if cents > 0 and _group_pay(b, Purse.PLAYER, cents, "pizzo"):
+			got += cents
 	if got == 0:
 		return PackedStringArray()
 	var share: int = got / (g["members"].size() + 1)
@@ -4773,6 +5007,134 @@ func _town_club(seed: int, out: PackedStringArray) -> void:
 	if t["joined"]:
 		if _group_pay(Purse.PLAYER, bar, _group_cents("fee"), "serata del circolo"):
 			_group_warm(t["members"] + [t["leader"]], int(_groups.data["weekly_warmth"]))
+
+
+# --- ideas and pacts (D-152) -----------------------------------------------------------
+
+func _bond_topics(p: Dictionary) -> Array:
+	var out: Array = []
+	if economy.is_empty() or int(p["age"]) < 18 or p.get("tourist", false):
+		return out
+	if bonds["idea"] != "" and not p["id"] in bonds["believers"]:
+		out.append({"id": "bond_idea", "label": _bonds.text("topic_idea", {"label": _bonds.idea(bonds["idea"])["label"]}), "keywords": []})
+	if _bonds.can_pact(bonds, p, relations.get(p["id"], {})):
+		out.append({"id": "bond_pact", "label": _bonds.text("topic_pact"), "keywords": []})
+	elif bonds["pacts"].has(p["id"]):
+		var due := int(bonds["pacts"][p["id"]]["due"])
+		out.append({"id": "bond_keep", "label": _bonds.text("topic_keep", {"cents": Purse.money(due)}), "keywords": []} if due > 0 \
+			else {"id": "bond_favour", "label": _bonds.text("topic_favour"), "keywords": []})
+	return out
+
+
+func _bond_asked(npc_id: String, p: Dictionary, what: String) -> void:
+	var rel: Dictionary = _with_fame(npc_id, relations.get(npc_id, PlayerRelations.empty()))
+	var key := ""
+	var cents := 0
+	var pact: Dictionary = bonds["pacts"].get(npc_id, {})
+	match what:
+		"idea":
+			if bonds["idea"] == "":
+				return
+			key = _bonds.pitch(bonds, p, rel, clock.day(), absi(hash([int(population.get("seed", 0)), clock.day(), npc_id, "idea"])) % 100)
+		"pact":
+			if not _bonds.can_pact(bonds, p, relations.get(npc_id, {})):
+				return
+			bonds["pacts"][npc_id] = {"used": -99, "due": 0, "left": 0}
+			key = "pact"
+		"favour":
+			if pact.is_empty():
+				return
+			cents = int((Purse.balance(economy, p["household"]) - int(_bonds.data["pact"]["keep"])) * float(_bonds.data["pact"]["give_share"]))
+			if clock.day() - int(pact["used"]) < int(_bonds.data["pact"]["rest"]):
+				key = "rest"
+			elif cents <= 0 or not _group_pay(p["household"], Purse.PLAYER, cents, "patto di aiuto"):
+				key = "broke"
+			else:
+				key = "gave"
+				pact["used"] = clock.day()
+		"keep":
+			if int(pact.get("due", 0)) <= 0 or not _charge(p["household"], int(pact["due"]), "patto di aiuto"):
+				return
+			pact["due"] = 0
+			_group_warm([npc_id], int(_bonds.data["pact"]["kept_warmth"]))
+			key = "kept"
+		_:
+			return
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _bonds.text("say_" + key, {"cents": Purse.money(cents)}), false)
+	save_world()
+	Log.info("World", "%s: %s risponde %s" % [what, npc_id, key])
+
+
+func open_idea() -> void:
+	var options: Array = []
+	var told := _bonds.text("none")
+	if bonds["idea"] != "":
+		var all := Politics.voters(living()).size()
+		told = _bonds.text("now", {"label": _bonds.idea(bonds["idea"])["label"], "n": bonds["believers"].size(), "all": all, "need": ceili(all * int(_bonds.data["majority_pct"]) / 100.0)})
+		options.append({"id": "drop", "label": _bonds.text("drop")})
+	else:
+		for id: String in _bonds.data["ideas"]:
+			if not id in bonds["done"]:
+				options.append({"id": id, "label": _bonds.idea(id)["label"]})
+		if options.is_empty():
+			told = _bonds.text("all_done")
+	_ask("idea", _bonds.text("title"), told, options)
+
+
+func _idea_choice(id: String) -> void:
+	bonds["idea"] = "" if id == "drop" else id
+	bonds["believers"] = []
+	bonds["asked"] = {}
+	_message_cell = player_cell()
+	_hud.show_message(_bonds.text("title"), _bonds.text("dropped") if id == "drop" else _bonds.text("chosen", {"label": _bonds.idea(id)["label"]}))
+	save_world()
+
+
+func _bonds_week() -> PackedStringArray:
+	var out := PackedStringArray()
+	if economy.is_empty():
+		return out
+	var seed := int(population.get("seed", 0))
+	var voters := Politics.voters(living())
+	var ids := {}
+	for p: Dictionary in voters:
+		ids[p["id"]] = true
+	bonds["believers"] = (bonds["believers"] as Array).filter(func(i: String) -> bool: return ids.has(i))
+	for id: String in bonds["pacts"].keys():
+		if not ids.has(id):
+			bonds["pacts"].erase(id)
+	if bonds["idea"] != "":
+		var friends := {}
+		for k: String in links:
+			var two := k.split("|")
+			if two.size() != 2 or not ids.has(two[0]) or not ids.has(two[1]):
+				continue
+			for i in 2:
+				# the friend listens to people they like
+				if int((links[k].get("warmth", {}) as Dictionary).get(two[1 - i], 0)) >= int(_bonds.data["friend_warmth"]):
+					friends.get_or_add(two[i], []).append(two[1 - i])
+		_bonds.spread(bonds, friends, func(i: String) -> int: return absi(hash([seed, clock.day(), i, "convince"])) % 100)
+		if _bonds.passes(bonds, voters.size()):
+			var d := _bonds.idea(bonds["idea"])
+			if _group_pay("comune", str(d["to"]), int(float(d["cents"]) * _market.cpi(market)), "idea: " + str(d["label"])):
+				bonds["done"].append(bonds["idea"])
+				politics["order"] = str(d.get("event", politics["order"]))
+				bonds["idea"] = ""
+				bonds["believers"] = []
+				bonds["asked"] = {}
+				out.append(str(d["done"]))
+				_player_deed("sindaco_bene", "bld_municipio", _staff_of("bld_municipio"))
+			else:
+				out.append(_bonds.text("poor"))
+	var ask := int(float(_bonds.data["pact"]["ask_cents"]) * _market.cpi(market))
+	var r := _bonds.pact_week(bonds, ask, func(i: String) -> int: return absi(hash([seed, clock.day(), i, "patto"])) % 100)
+	for id: String in r["asked"]:
+		out.append(_bonds.text("news_ask", {"name": NpcCard.title_of(people_by_id[id], true), "cents": Purse.money(ask)}))
+	for id: String in r["broken"]:
+		out.append(_bonds.text("news_broken", {"name": NpcCard.title_of(people_by_id[id], true)}))
+		_group_warm([id], int(_bonds.data["pact"]["broken_warmth"]))
+		_player_deed("promessa_mancata", "", [id])
+	return out
 
 
 # --- smuggling of protected animals (D-126) --------------------------------------------
@@ -5065,6 +5427,15 @@ func _on_choice(id: String) -> void:
 	if mode == "pocket" and id == "group":
 		open_group()
 		return
+	if mode == "pocket" and id == "idea":
+		open_idea()
+		return
+	if mode == "idea":
+		_idea_choice(id)
+		return
+	if mode == "group_pick":
+		_group_pick(id)
+		return
 	if mode == "group":
 		_group_choice(id)
 		return
@@ -5164,6 +5535,12 @@ func _on_choice(id: String) -> void:
 		return
 	if mode == "pocket" and id.begins_with("g:"):
 		var gid := id.substr(2)
+		if _shop.item(gid).has("wear"):
+			worn = _shop.wear(worn, gid)
+			_dress_player()
+			_hud.show_message(_texts()["pocket_title"], _shop.text("wear" if gid in worn.values() else "unwear").format({"item": _shop.item(gid)["label"]}))
+			save_world()
+			return
 		goods = Shop.take(goods, gid)
 		_hud.show_message(_texts()["pocket_title"], _shop.text("ate").format({"item": _shop.item(gid).get("label", gid)}))
 		return
@@ -5348,6 +5725,7 @@ func _with_fame(id: String, rel: Dictionary) -> Dictionary:
 	var fame := Reputation.opinion(reputation, id)
 	if lesson_day == clock.day():
 		fame += int(_biz.type_of("home_lessons")["service"]["warmth"])
+	fame += int(_shop.item(worn.get("top", "")).get("smart", 0))  # well dressed (D-148)
 	if fame == 0:
 		return rel
 	var out := rel.duplicate()
@@ -5732,10 +6110,15 @@ func open_dialogue(npc_id: String) -> void:
 		topics.insert(maxi(topics.size() - 1, 0), _phone.data["topic"])
 	if not _goals.data.is_empty():
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "dream", "label": _goals.text("topic"), "keywords": []})
+	if p.get("job", "") == "police_officer" and not _crime_known().is_empty():
+		topics.insert(maxi(topics.size() - 1, 0), {"id": "report_crime", "label": _blackmail.data["crime"]["topic"], "keywords": []})
+	topics.insert(maxi(topics.size() - 1, 0), {"id": "weather", "label": _weather.data["talk"]["topic"], "keywords": []})
 	if politics["running"]:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "vote", "label": _politics.text("topic"), "keywords": []})
 	if not _service_of(p).is_empty():
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "service", "label": _service_of(p)["service"]["label"], "keywords": []})
+	for bt: Dictionary in _bond_topics(p):
+		topics.insert(maxi(topics.size() - 1, 0), bt)
 	for gt: String in _group_topics(p):
 		topics.insert(maxi(topics.size() - 1, 0), {"id": gt, "label": _groups.text(gt), "keywords": []})
 	var pr := _project_gathering()
@@ -5745,6 +6128,19 @@ func open_dialogue(npc_id: String) -> void:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "gift", "label": _shop.text("gift_topic"), "keywords": []})
 	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), topics)
 	_refresh_actions(npc_id)
+
+
+## Small talk about the sky: once a day it brings people a little closer (D-148).
+func _weather_talk(npc_id: String, p: Dictionary) -> void:
+	var seed := int(population.get("seed", 0))
+	var date := Calendar.date_of(clock.day())
+	var key := "weather|%s|%d" % [npc_id, clock.day()]
+	if not _tried.has(key):
+		_tried[key] = true
+		var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
+		rel["familiarity"] = clampi(int(rel["familiarity"]) + 1, 0, 100)
+		relations[npc_id] = rel
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), _weather.talk(sky(clock.minute_of_day()), seed, date, npc_id), false)
 
 
 ## Composer choices: people the player knows by name, levers that are true.
@@ -5762,6 +6158,8 @@ func _refresh_actions(npc_id: String) -> void:
 	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel)
 	if _affair_known(npc_id) != "":
 		court.append({"id": "blackmail", "label": str(_blackmail.data.get("label", "Ricatta"))})
+	elif not _crime_known(npc_id).is_empty():
+		court.append({"id": "blackmail", "label": str(_blackmail.data["crime"]["label"])})
 	_hud.dialogue_panel.set_courtship(court, _courtship.stage_label(rel))
 
 
@@ -5908,7 +6306,7 @@ func story_text(s: Dictionary) -> String:
 			var lover: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
 			var who := "te" if not extra.is_empty() and extra[0] == PLAYER_ID else "%s %s" % [lover.get("first_name", "qualcuno"), lover.get("surname", "")]
 			return "%s %s ha scoperto che %s se la intendeva con %s. Una notte di urla." % [when, names[0], names[1], who]
-	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else "%s ha rubato in negozio" % names[0]
+	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else ("%s ha ricattato qualcuno" if s["kind"] == "ricatto" else "%s ha rubato in negozio") % names[0]
 	var end := {"arrested": "Li hanno arrestati." if plural else "L'hanno arrestato.",
 		"reported": "Li hanno denunciati." if plural else "L'hanno denunciato.",
 		"unsolved": "Ma nessuno l'ha fermato." if not plural else "Ma nessuno li ha fermati."}
@@ -5996,7 +6394,7 @@ func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictio
 	var day := int(quarter * 15 / 1440) + 1
 	var record := {"day": day, "minute": (quarter * 15) % 1440, "kind": kind, "who": who, "place": place}
 	var seen: Array = Gossip.witnesses(record, where) if not _gossip.data.is_empty() else []
-	var bonus := seen.size() * int(_gossip.data.get("caught_per_witness", 0))
+	var bonus := seen.size() * int(_gossip.data.get("caught_per_witness", 0)) + int(_bonds.effect(bonds, "caught"))
 	var res := _crimes.settle(kind, who, place, day, record["minute"], officers, r, custody, _custody, people_by_id, bonus, Calendar.span)
 	for id: String in seen:
 		gossip = Gossip.learn(gossip, id, res["record"], day, true)
@@ -6007,6 +6405,7 @@ func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictio
 	if res["record"]["outcome"] != "unsolved":
 		for id: String in who:
 			_fine_villager(people_by_id[id], kind)
+			_villager_lawyer(people_by_id[id])
 	Log.info("World", "reato: %s di %s a %s, %s" % [kind, ", ".join(who), place, res["record"]["outcome"]])
 
 
@@ -6093,6 +6492,9 @@ func npc_where(p: Dictionary, minute: int) -> String:
 	var usual := routine_where(p, minute, clock.day())
 	usual = _needs.where(usual, needs.get(p["id"], {}))
 	var place := _quirks.where(p, usual, minute, quirk_today(p), str(_workplaces.get(p["job"], "")))
+	if place == p["home"] and not _groups.data.is_empty() and _group_meeting(minute) and (p["id"] in groups["mine"].get("members", []) or p["id"] in groups["town"].get("members", []) or p["id"] == groups["town"].get("leader", "")) \
+			and quirk_today(p) != "sick" and not p.has("mourning_until") and BuildingRegistry.is_open(data.buildings.get_building(str(_groups.data["dinner_to"])), minute, holiday()):
+		return str(_groups.data["dinner_to"])  # the group's evening at the bar (D-152)
 	return place if place == str(_workplaces.get(p["job"], "")) else _sheltered(p, place, minute)
 
 
@@ -6139,8 +6541,9 @@ func _dress_player() -> void:
 		return
 	var age := float(player.get("age", 25))
 	var beard := str(a.get("beard", "none")) in ["short", "full"]
-	_player.set_look(Color(str(player.get("choice", {}).get("clothes", "#2b4c7e"))), _gen.appearance.hair_color(a, age), _gen.appearance.skin_color(a), beard,
-		_gen.appearance.body_sprite(player), _gen.appearance.hairstyle(player))
+	var top := str(_shop.item(worn.get("top", "")).get("color", player.get("choice", {}).get("clothes", "#2b4c7e")))
+	_player.set_look(Color(top), _gen.appearance.hair_color(a, age), _gen.appearance.skin_color(a), beard,
+		_gen.appearance.body_sprite(player), _gen.appearance.hairstyle(player), Color(str(_shop.item(worn.get("bottom", "")).get("color", "#2b2f3a"))))
 
 
 func _on_player_created(choice: Dictionary) -> void:
@@ -6166,6 +6569,105 @@ func _affair_known(npc_id: String) -> String:
 			if lovers.has(k):
 				return k
 	return ""
+
+
+## D-149: the freshest theft, brawl or blackmail the player has heard of,
+## with nobody caught; by `npc_id`, or by anyone when "".
+func _crime_known(npc_id: String = "") -> Dictionary:
+	var best := {}
+	if _blackmail.data.is_empty() or _crimes.data.is_empty():
+		return best
+	for s: Dictionary in gossip.get(PLAYER_ID, {}).values():
+		if not _crimes.data["kinds"].has(str(s["kind"])) or str(s["outcome"]) != "unsolved" or (npc_id != "" and not npc_id in s["who"]) \
+				or not (s["who"] as Array).all(func(i: String) -> bool: return people_by_id.has(i) and Lifecycle.is_alive(people_by_id[i]) and int(people_by_id[i]["age"]) >= 18):
+			continue
+		if best.is_empty() or int(s["crime_day"]) > int(best["crime_day"]):
+			best = s
+	return best
+
+
+## The police learn who did it: cells and a fine, and everybody's story changes.
+func _crime_solved(s: Dictionary) -> void:
+	var kind := str(s["kind"])
+	var who: Array = s["who"]
+	var outcome := "reported"
+	for id: String in who:
+		var p: Dictionary = people_by_id[id]
+		var r: Dictionary = _custody.hold(custody, p, clock.day(), clock.minute_of_day(), int(_crimes.data["kinds"][kind]["hours"]), str(_crimes.data["kinds"][kind]["label"]), Calendar.span)
+		if r["ok"]:
+			custody = r["custody"]
+			outcome = "arrested"
+		_fine_villager(p, kind)
+		_villager_lawyer(p)
+	for k: String in gossip:
+		for x: Dictionary in gossip[k].values():
+			if x["kind"] == kind and x["who"] == who and int(x["crime_day"]) == int(s["crime_day"]):
+				x["outcome"] = outcome
+	for c: Dictionary in crimes:
+		if c["kind"] == kind and c["who"] == who and int(c["day"]) == int(s["crime_day"]):
+			c["outcome"] = outcome
+
+
+## The player tells an officer what they know.
+func _crime_told(npc_id: String, p: Dictionary) -> void:
+	var s := _crime_known()
+	if s.is_empty():
+		return
+	var names := " e ".join(PackedStringArray((s["who"] as Array).map(func(i: String) -> String: return NpcCard.title_of(people_by_id[i], true))))
+	var told := "Grazie. Di %s ci occupiamo subito noi." % names
+	if npc_id in s["who"]:
+		told = "Parli di me? Fuori di qui."
+	else:
+		_crime_solved(s)
+		for id: String in s["who"]:  # they guess who talked
+			if absi(hash([int(population.get("seed", 0)), id, clock.day(), "chi ha parlato"])) % 100 < 50:
+				_group_warm([id], -40)
+		var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
+		rel["warmth"] = clampi(int(rel["warmth"]) + 5, -100, 100)
+		relations[npc_id] = rel
+	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), told, false)
+	_refresh_actions(npc_id)
+	save_world()
+	Log.info("World", "denuncia del giocatore: %s" % s["kind"])
+
+
+## D-149: villagers with few scruples squeeze each other over affairs.
+func _villager_blackmail(events: Array) -> void:
+	var v: Dictionary = _blackmail.data.get("villagers", {})
+	if v.is_empty() or economy.is_empty() or _crimes.data.is_empty():
+		return
+	var seed := int(population.get("seed", 0))
+	for k: String in lovers.keys():
+		for id: String in gossip:
+			var p: Dictionary = people_by_id.get(id, {})
+			if p.is_empty() or not Lifecycle.is_alive(p) or p.get("tourist", false) or int(p["age"]) < 18 or int(p["traits"].get("honesty", 50)) > int(v["honesty"]) \
+					or id in k.split("|") or absi(hash([seed, clock.day(), id, k, "ricatto tra abitanti"])) % 100 >= int(v["pct"]):
+				continue
+			var victim := ""
+			for s: Dictionary in gossip[id].values():
+				if s["kind"] == "tradimento" and s["who"].size() == 2 and NpcInteractions.key(s["who"][0], s["who"][1]) == k:
+					victim = s["who"][0]
+			var t: Dictionary = people_by_id.get(victim, {})
+			if t.is_empty() or not Lifecycle.is_alive(t) or int(t["age"]) < 18 or str(t.get("partner", "")) in ["", id] or t["household"] == p["household"]:
+				continue
+			var have := Purse.balance(economy, t["household"])
+			var ask := _blackmail.demand(have)
+			var lk := NpcInteractions.key(victim, str(t["partner"]))
+			var r := _blackmail.resolve(t, int((links.get(lk, {}).get("warmth", {}) as Dictionary).get(victim, 0)), have >= ask, absi(hash([seed, victim, id, clock.day(), "paga"])) % 100)
+			_think_less(victim, id, -int(v["warmth"]))
+			if r["paid"]:
+				_group_pay(t["household"], p["household"], ask, "ricatto")
+			elif r["confess"]:
+				var ids := k.split("|")
+				_affair_found({"key": k, "partner": t["partner"], "cheater": victim, "lover": ids[1] if ids[0] == victim else ids[0]}, events)
+			var record := {"day": clock.day(), "minute": 0, "kind": "ricatto", "who": [id], "place": "", "outcome": "unsolved"}
+			crimes = _crimes.add(crimes, record)
+			gossip = Gossip.learn(gossip, victim, record, clock.day(), true)
+			if _blackmail.reports(t, absi(hash([seed, victim, id, clock.day(), "denuncia tra abitanti"])) % 100):
+				_crime_solved({"kind": "ricatto", "who": [id], "crime_day": clock.day()})
+				_blackmail_news.append(str(v["news"]).format({"name": NpcCard.title_of(p, true)}))
+			Log.info("World", "ricatto tra abitanti: %s su %s, %s" % [id, victim, "pagato" if r["paid"] else "rifiutato"])
+			break
 
 
 ## D-101: who paid may go to the carabinieri.
@@ -6265,7 +6767,8 @@ func _blackmail_npc(npc_id: String) -> void:
 	var p: Dictionary = people_by_id[npc_id]
 	var k := _affair_known(npc_id)
 	var key := "court|blackmail|%s|%d" % [npc_id, clock.day()]
-	if k == "" or _tried.has(key):
+	var crime := _crime_known(npc_id) if k == "" else {}
+	if (k == "" and crime.is_empty()) or _tried.has(key):
 		return
 	_tried[key] = true
 	var hid := str(p.get("household", ""))
@@ -6273,8 +6776,10 @@ func _blackmail_npc(npc_id: String) -> void:
 	var ask := _blackmail.demand(have)
 	var mate := str(p["partner"])
 	var attach := int((links.get(NpcInteractions.key(npc_id, mate), {}).get("warmth", {}) as Dictionary).get(npc_id, 0))
-	var r := _blackmail.resolve(p, attach, have >= ask, absi(hash([int(population.get("seed", 0)), npc_id, clock.day(), "ricatto"])) % 100)
-	_hud.dialogue_panel.add_line("Tu", "(So della tua relazione. Il mio silenzio costa %s.)" % Purse.money(ask), true)
+	if k == "":
+		attach = int(_blackmail.data["crime"]["fear"])
+	var r := _blackmail.resolve(p, attach, have >= ask, absi(hash([int(population.get("seed", 0)), npc_id, clock.day(), "ricatto"])) % 100, k == "")
+	_hud.dialogue_panel.add_line("Tu", "(%s. Il mio silenzio costa %s.)" % ["So della tua relazione" if k != "" else "So cosa hai fatto", Purse.money(ask)], true)
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
 	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
 	rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"]), -100, 100)
@@ -6287,6 +6792,8 @@ func _blackmail_npc(npc_id: String) -> void:
 		blackmails.append({"npc": npc_id, "cents": ask, "day": clock.day()})
 		if not _rep.data.is_empty():
 			reputation = _rep.learned(reputation, npc_id, "ricatto", true)  # in private: only the victim knows
+	elif r["confess"] and k == "":
+		_crime_solved(crime)
 	elif r["confess"]:
 		var ids := k.split("|")
 		var events: Array = []
@@ -6560,6 +7067,15 @@ func _on_line_sent(topic: String, text: String) -> void:
 		return
 	if not _goals.data.is_empty() and (topic == "dream" or (_goals.data["texts"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k))):
 		_dream_asked(npc_id, p)
+		return
+	if topic.begins_with("bond_"):
+		_bond_asked(npc_id, p, topic.substr(5))
+		return
+	if topic == "report_crime":
+		_crime_told(npc_id, p)
+		return
+	if topic == "weather" or (_weather.data["talk"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k)):
+		_weather_talk(npc_id, p)
 		return
 	if topic == "service":
 		if not _service_of(p).is_empty():

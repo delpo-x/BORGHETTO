@@ -19,6 +19,9 @@
 		]
 	},
 	"retainer": 3500,
-	"villager_fines": {"rissa": 30000, "furto": 15000},
-	"cell": {"from": 480, "to": 1200, "fee_share": 0.2, "win": 60, "cut": 0.5, "bail_hour": 2000, "serious_hours": 72}
+	"villager_fines": {"rissa": 30000, "furto": 15000, "ricatto": 40000},
+	"cell": {"from": 480, "to": 1200, "fee_share": 0.2, "win": 60, "cut": 0.5, "bail_hour": 2000, "serious_hours": 72},
+	"visit": {"_doc": "D-150: once per stay, between from and to, the person who likes the player most (at least `warmth`) comes to the cell.", "from": 540, "to": 1080, "warmth": 30, "minutes": 30, "gain": 4},
+	"escape": {"_doc": "D-150: one try per stay. pct, plus `alone` with no officer in the room. Failed: `hours` more. Out: officers within `sight` cells arrest on sight, and every dawn the carabinieri find the player with dawn_pct %, for the hours left plus `hours`.", "pct": 12, "alone": 25, "hours": 48, "sight": 5, "dawn_pct": 60},
+	"villager_lawyer": {"_doc": "D-150: an arrested villager whose household keeps at least `keep` calls the lawyer, like the player.", "keep": 100000}
 }

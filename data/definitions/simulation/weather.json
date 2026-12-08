@@ -6,6 +6,23 @@
 	"snow_pct": [12, 8, 1, 0, 0, 0, 0, 0, 0, 0, 1, 8],
 	"shelter": {"brave_pct": 20, "bar_pct": 40, "bar": "bld_bar_campanile"},
 	"tourists": 0.6,
+	"chill": {"_doc": "D-148: extra percent of falling ill at wake-up, without warm clothes on.", "wet": 4, "cold": 3, "months": [0, 1, 10, 11]},
+	"harvest": {
+		"_doc": "D-148: rain in August and September, more or less than usual, changes what the winery exports for the next year.",
+		"strength": 4.0,
+		"good": "Vendemmia ottima: estate asciutta, la cantina venderà di più per un anno.",
+		"normal": "La vendemmia è finita: un'annata normale.",
+		"bad": "Vendemmia scarsa: troppa pioggia, la cantina venderà di meno per un anno."
+	},
+	"talk": {
+		"topic": "Parla del tempo",
+		"keywords": ["che tempo", "tempo fa", "bella giornata", "brutta giornata"],
+		"clear": ["Si sta bene oggi, né caldo né freddo.", "Giornata da passare in piazza.", "Finché dura, me la godo."],
+		"hot": ["Che caldo. Sotto i portici almeno si respira.", "Le vigne hanno sete, ma il vino ringrazia.", "Con questo sole, solo acqua fresca."],
+		"cold": ["C'è il sole, ma il freddo entra nelle ossa.", "Copriti bene: in giro è pieno di influenza.", "Stasera accendo il camino."],
+		"rain": ["Piove di nuovo. Le mie ginocchia lo sapevano già.", "Serve l'impermeabile, oggi.", "Con quest'acqua il bar sarà pieno."],
+		"snow": ["Guarda che neve! Il paese sembra un presepe.", "Bella la neve, finché non devi spalarla.", "Cappotto e camino: non serve altro."]
+	},
 	"smoke": {
 		"months": [0, 1, 2, 9, 10, 11],
 		"hours": [[360, 600], [1020, 1410]],

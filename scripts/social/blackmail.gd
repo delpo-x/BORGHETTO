@@ -25,11 +25,11 @@ func chance(npc: Dictionary, attachment: int) -> int:
 
 
 ## {paid, confess, warmth, text}; roll 0..99.
-func resolve(npc: Dictionary, attachment: int, can_pay: bool, roll: int) -> Dictionary:
+func resolve(npc: Dictionary, attachment: int, can_pay: bool, roll: int, crime: bool = false) -> Dictionary:
 	var paid := can_pay and roll < chance(npc, attachment)
 	var confess := not paid and int((npc.get("traits", {}) as Dictionary).get("honesty", 50)) >= int(data["confess_honesty"])
 	var key := "paid" if paid else ("confess" if confess else "refused")
-	var lines: Array = data["lines"][key]
+	var lines: Array = data["crime" if crime else "lines"][key]
 	return {"paid": paid, "confess": confess, "warmth": int(data["paid_warmth"] if paid else data["refused_warmth"]),
 		"text": str(lines[roll % lines.size()])}
 

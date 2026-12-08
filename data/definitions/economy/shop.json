@@ -48,6 +48,21 @@
 					"town_per_100": 1
 				}
 			}
+		},
+		"bld_portici_sud": {
+			"clerk": "tailor",
+			"texts": {"shop_title": "Sartoria", "shop_text": "Vuoi provare qualcosa?", "no_clerk": "Il sarto non c'è."},
+			"items": {
+				"cloth_coat": {"label": "Cappotto", "stock": 3, "gift_warmth": 10, "town_per_100": 0.6, "wear": "top", "color": "#5a4636", "warm": true},
+				"cloth_sweater": {"label": "Maglione", "stock": 4, "gift_warmth": 7, "town_per_100": 0.6, "wear": "top", "color": "#8c3f3a", "warm": true},
+				"cloth_raincoat": {"label": "Impermeabile", "stock": 3, "gift_warmth": 10, "town_per_100": 0.6, "wear": "top", "color": "#d9b13b", "warm": true},
+				"cloth_shirt": {"label": "Camicia bianca", "stock": 4, "gift_warmth": 7, "town_per_100": 0.6, "wear": "top", "color": "#e8e6df", "smart": 4},
+				"cloth_tuxedo": {"label": "Abito elegante", "stock": 2, "gift_warmth": 10, "town_per_100": 0.6, "wear": "top", "color": "#1d1f27", "smart": 8},
+				"cloth_leather_jacket": {"label": "Giacca di pelle", "stock": 2, "gift_warmth": 10, "town_per_100": 0.6, "wear": "top", "color": "#2a2320"},
+				"cloth_football_shirt": {"label": "Maglia della squadra", "stock": 4, "gift_warmth": 7, "town_per_100": 0.6, "wear": "top", "color": "#2f7d4f"},
+				"cloth_jeans": {"label": "Jeans", "stock": 5, "gift_warmth": 7, "town_per_100": 0.6, "wear": "bottom", "color": "#3d5a80"},
+				"cloth_shorts": {"label": "Pantaloncini", "stock": 4, "gift_warmth": 7, "town_per_100": 0.6, "wear": "bottom", "color": "#a08a5f"}
+			}
 		}
 	},
 	"texts": {
@@ -56,6 +71,9 @@
 		"no_clerk": "La cassa è incustodita. Non c'è nessuno a servire.",
 		"sold_out": "{item} è finito. Arriva con la consegna della settimana.",
 		"bought": "Hai preso: {item}.",
+		"wear": "Adesso indossi: {item}.",
+		"unwear": "Hai tolto: {item}.",
+		"worn": " (addosso)",
 		"ate": "Hai mangiato: {item}.",
 		"gift_topic": "Regala qualcosa",
 		"gift_title": "Cosa regali?",

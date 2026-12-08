@@ -1528,3 +1528,41 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Da sapere:** i minori calano piano, da 55 a 44 in cinque anni. Su tempi molto lunghi la popolazione invecchia.
 - **Corretto:** errore in console quando un menu si chiudeva subito; "troppe assenze" scritto anche a chi era licenziato per lavoro fatto male; la tastiera del telefono si sarebbe aperta a ogni dialogo.
 - **Telefono:** solo orizzontale, perché in verticale il testo è troppo piccolo.
+
+## D-147 — Nascite, taxi, sfiducia e pizzo
+
+- **Nascite:** fertilità alzata di circa il 40% in ogni fascia d'età, perché i minori calavano.
+- **Taxi:** se sta portando qualcun altro, il giocatore aspetta che finisca la corsa.
+- **Sfiducia:** firma solo chi conosce il giocatore (familiarità 15).
+- **Pizzo:** non più una cifra fissa. Ogni negozio paga il 6% di quello che ha in cassa sopra i 200 euro.
+
+## D-148 — Meteo e vestiti
+
+- **Chiacchiere:** con chiunque si può parlare del tempo. Le battute seguono cielo e stagione; una volta al giorno ci si conosce un po' di più.
+- **Vendemmia:** la pioggia di agosto e settembre, rispetto al solito, cambia per un anno quanto esporta la cantina (da metà a una volta e mezza). La notizia arriva al primo risveglio di ottobre.
+- **Raffreddori:** pioggia e freddo alzano la probabilità di ammalarsi. Cappotto, maglione o impermeabile la riportano al valore normale.
+- **Sartoria:** nove capi a prezzi di mercato. Si indossano dalla tasca e cambiano il colore di maglia e pantaloni. Camicia e abito elegante fanno una buona impressione. La forma del corpo non cambia.
+
+## D-149 — Altri segreti
+
+- **Reati:** chi sa di un furto, una rissa o un ricatto rimasti senza colpevole può ricattare il responsabile o denunciarlo a un agente. Il denunciato può capire chi ha parlato.
+- **Tra abitanti:** un adulto poco onesto che conosce una relazione segreta può chiedere soldi. La vittima paga, confessa o denuncia.
+
+## D-150 — Visite, fuga, avvocato per tutti
+
+- **Visite:** una per arresto, dalle 9 alle 18, dalla persona più affezionata al giocatore.
+- **Fuga:** un tentativo per arresto, 12%, o 37% senza agenti nella stanza. Se fallisce, 48 ore reali in più. Se riesce, gli agenti vicini riprendono il giocatore e ogni alba i carabinieri lo trovano nel 60% dei casi.
+- **Abitanti:** chi è arrestato e ha abbastanza soldi chiama l'avvocato.
+
+## D-151 — Chi attacca per primo, munizioni
+
+- **Attacchi:** un adulto impulsivo che odia il giocatore può attaccarlo, al massimo uno al giorno. Difendersi a mani nude non è reato. Se il giocatore perde i sensi, chi ha cominciato viene arrestato.
+- **Cartucce:** il fucile le consuma. Si comprano in Municipio a prezzo di mercato.
+- **Manca:** gli abitanti non lottano tra loro con queste regole.
+
+## D-152 — Gruppi, idee e patti
+
+- **Gruppi:** nome, braccio destro che porta gente nuova, ritrovo al bar dalle 20 alle 22 per chi è libero.
+- **Idee:** il giocatore sceglie un'idea per il paese e ne parla. Chi è convinto la passa agli amici. Con metà degli adulti il Comune la paga e diventa vera: più sicurezza, più turisti o una festa.
+- **Patti:** con un amico stretto si fa un patto di aiuto. L'alleato aiuta nei progetti, dà il voto e presta soldi; ogni tanto chiede, e chi non aiuta rompe il patto.
+- **Prova:** (D-147–D-152) 471 test su 471, autotest 54 su 54. Quattro partite a caso da 70 giornate senza errori né blocchi, con il denaro totale costante. Cinque anni di paese su due mondi: 147-155 abitanti nei controlli letti, minori da 55-56 a 48-49. Il calo è più lento di prima (arrivavano a 44), ma c'è ancora.

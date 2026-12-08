@@ -6,6 +6,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Gruppi con nome, braccio destro e serate al bar; idee per il paese che si diffondono e diventano vere; patti di aiuto (D-152).
+- Chi odia il giocatore può attaccarlo; il fucile consuma cartucce (D-151).
+- In cella si ricevono visite e si può tentare la fuga; anche gli abitanti arrestati chiamano l'avvocato (D-150).
+- Si può ricattare o denunciare chi ha commesso un reato; anche gli abitanti si ricattano tra loro (D-149).
+- Sartoria con vestiti da comprare e indossare; il meteo cambia chiacchiere, malattie e vendemmia (D-148).
+- Più nascite, taxi occupato, sfiducia più difficile, pizzo in base alla cassa del negozio (D-147).
 - Nuova partita dalle impostazioni, con un paese diverso ogni volta; istruzioni di gioco; copia di riserva del salvataggio; eseguibile per Windows e pacchetto per Android (D-145).
 - Dalla cella si può chiamare l'avvocato, che può far dimezzare la pena, o pagare la cauzione (D-144).
 - Chi viene arrestato sconta la pena in una cella del Municipio: può muoversi, parlare con chi c'è o aspettare l'uscita (D-143).

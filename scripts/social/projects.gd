@@ -64,8 +64,8 @@ func chance(k: Dictionary, p: Dictionary, rel: Dictionary) -> int:
 		+ (int(p.get("traits", {}).get(k["trait"], 50)) - 50) / 2, 5, 95)
 
 
-## `p` answers the request for help: "kid", "already", "again", "yes", "no"
-## or "cold". Changes the project. `roll` is seeded, 0..99.
+## `p` answers the request for help: "kid", "already", "again", "stranger", "yes",
+## "no" or "cold". Changes the project. `roll` is seeded, 0..99.
 func ask(pr: Dictionary, p: Dictionary, rel: Dictionary, day: int, roll: int) -> String:
 	if int(p.get("age", 0)) < 18:
 		return "kid"
@@ -74,6 +74,8 @@ func ask(pr: Dictionary, p: Dictionary, rel: Dictionary, day: int, roll: int) ->
 	if int(pr["asked"].get(p["id"], -1)) == day:
 		return "again"
 	pr["asked"][p["id"]] = day
+	if int(rel.get("familiarity", 0)) < int(kind(pr["id"]).get("familiarity", 0)):
+		return "stranger"  # a signature against the mayor is not for strangers (D-147)
 	if roll < chance(kind(pr["id"]), p, rel):
 		pr["helpers"].append(p["id"])
 		return "yes"

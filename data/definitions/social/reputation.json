@@ -84,6 +84,7 @@
 			"points": 3,
 			"text": "{when} c'era anche {who} al funerale{where}. Un bel gesto."
 		},
+		"evasione": {"points": -12, "text": "{when} {who} è scappat{o} dalla cella del Municipio!"},
 		"aggressione": {
 			"points": -15,
 			"text": "{when} {who} ha messo le mani addosso a qualcuno{where}."

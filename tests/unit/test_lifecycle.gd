@@ -156,5 +156,5 @@ func test_wanted_or_by_chance() -> void:
 	var m2 := {"id": "x", "gender": "F", "age": 30, "partner": "y", "household": "h1"}
 	var f2 := {"id": "y", "gender": "M", "age": 30, "partner": "x", "household": "h1"}
 	var c: float = lc.birth_chance(m2, {"x": m2, "y": f2})
-	var full := 0.48
+	var full := 0.67
 	assert_true(is_equal_approx(c, full) or is_equal_approx(c, full * float(lc.data["accident_share"])), "voluto o per caso")

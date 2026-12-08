@@ -2,7 +2,8 @@ extends RefCounted
 ## Groups (D-135): clubs and clans. Pure: the world moves the money and
 ## shows things. Two places in the state, {} when empty:
 ##   mine = {kind: "club" or "clan", members: [ids], asked: {id: day},
-##   paying: [buildings], caught: "" or who told the police}
+##   paying: [buildings], caught: "" or who told the police, name, vice: the
+##   deputy or "", met: day of the last evening with the player (D-152)}
 ##   town = {leader: id, members: [ids], joined: the player is a member}
 
 const PATH := "res://data/definitions/social/groups.json"
@@ -26,7 +27,7 @@ static func empty() -> Dictionary:
 
 
 static func found(kind: String) -> Dictionary:
-	return {"kind": kind, "members": [], "asked": {}, "paying": [], "caught": ""}
+	return {"kind": kind, "members": [], "asked": {}, "paying": [], "caught": "", "name": "", "vice": "", "met": -1}
 
 
 static func _strings(v: Variant) -> Array:
@@ -43,6 +44,9 @@ static func from_saved(v: Variant) -> Dictionary:
 		out["mine"]["members"] = _strings(m.get("members"))
 		out["mine"]["paying"] = _strings(m.get("paying"))
 		out["mine"]["caught"] = str(m.get("caught", ""))
+		out["mine"]["name"] = str(m.get("name", ""))
+		out["mine"]["vice"] = str(m.get("vice", ""))
+		out["mine"]["met"] = int(m.get("met", -1))
 		if typeof(m.get("asked")) == TYPE_DICTIONARY:
 			for id: String in m["asked"]:
 				out["mine"]["asked"][id] = int(m["asked"][id])
@@ -78,6 +82,20 @@ func invite(g: Dictionary, p: Dictionary, rel: Dictionary, day: int, roll: int) 
 	return "yes"
 
 
+## Who the deputy brings in this wake-up, "" if nobody. friends: adults the
+## deputy gets on with. roll 0..99.
+func recruit(g: Dictionary, friends: Array, roll: int) -> String:
+	if not g.get("vice", "") in g["members"] or roll >= int(data["vice_pct"]):
+		return ""
+	var pool := friends.filter(func(p: Dictionary) -> bool:
+		return int(p["age"]) >= 18 and not p.get("tourist", false) and not p["id"] in g["members"] and (g["kind"] == "club" or (_trait(p, "honesty") <= int(data["clan_honesty"]) and p.get("job", "") != "police_officer")))
+	if pool.is_empty():
+		return ""
+	var id: String = pool[roll % pool.size()]["id"]
+	g["members"].append(id)
+	return id
+
+
 func can_squeeze(g: Dictionary, p: Dictionary, building: String) -> bool:
 	return g.get("kind", "") == "clan" and g["members"].size() >= int(data["clan_min"]) and int(p.get("age", 0)) >= 18 \
 		and building in data["targets"] and not p["id"] in g["members"]
@@ -98,6 +116,11 @@ func squeeze(g: Dictionary, p: Dictionary, building: String, armed: bool, day: i
 		g["caught"] = "shop"
 		return "report"
 	return "no"
+
+
+## What a shop with `cash` pays: a share of what it can spare (D-147).
+func racket(cash: int) -> int:
+	return maxi(0, int((cash - int(data["keep"])) * float(data["pay_share"])))
 
 
 ## A new wake-up for a clan: who talked, "" if nobody. `rolls`: id -> 0..99,

@@ -134,7 +134,17 @@
 			"es": 0.5,
 			"capacity": 3,
 			"shock": 0.35
-		}
+		},
+		"cartridges": {"anchor": 1500, "ed": 0.5, "es": 1.5, "capacity": 20, "shock": 0.1},
+		"cloth_coat": {"anchor": 12000, "ed": 1.2, "es": 1.0, "capacity": 3, "shock": 0.1},
+		"cloth_sweater": {"anchor": 5000, "ed": 1.2, "es": 1.0, "capacity": 4, "shock": 0.1},
+		"cloth_raincoat": {"anchor": 7000, "ed": 1.2, "es": 1.0, "capacity": 3, "shock": 0.1},
+		"cloth_shirt": {"anchor": 4500, "ed": 1.2, "es": 1.0, "capacity": 4, "shock": 0.1},
+		"cloth_tuxedo": {"anchor": 25000, "ed": 1.2, "es": 1.0, "capacity": 2, "shock": 0.1},
+		"cloth_leather_jacket": {"anchor": 16000, "ed": 1.2, "es": 1.0, "capacity": 2, "shock": 0.1},
+		"cloth_football_shirt": {"anchor": 6000, "ed": 1.2, "es": 1.0, "capacity": 4, "shock": 0.1},
+		"cloth_jeans": {"anchor": 6000, "ed": 1.2, "es": 1.0, "capacity": 5, "shock": 0.1},
+		"cloth_shorts": {"anchor": 3000, "ed": 1.2, "es": 1.0, "capacity": 4, "shock": 0.1}
 	},
 	"spend_ref": 20000,
 	"spend_weight": 0.3

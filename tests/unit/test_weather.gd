@@ -80,3 +80,20 @@ func test_wet_weeks_bring_fewer_tourists() -> void:
 		low = minf(low, f)
 	assert_true(absf(sum / 400.0 - 1.0) < 0.03, "in media non cambia: %f" % (sum / 400.0))
 	assert_true(low < 0.9 and low > 0.3, str(low))
+
+
+func test_harvest_and_chill() -> void:
+	assert_eq(w.harvest(1, 100), 1.0, "prima vendemmia non ancora fatta")
+	var seen := {}
+	for s in 60:
+		var h: float = w.harvest(s, 300)
+		assert_true(h >= 0.5 and h <= 1.5)
+		assert_eq(h, w.harvest(s, 273 + 364), "vale un anno")
+		seen[w.harvest_news(s, 275, 7)] = true
+	assert_true(seen.size() == 3 and not seen.has(""), "buone, normali e cattive")
+	assert_eq(w.harvest_news(1, 290, 7), "")
+	assert_eq(w.chill(1, 5, true), 0)
+	assert_true(w.chill(1, 5, false) > 0)
+	for sky: String in [Weather.CLEAR, Weather.RAIN, Weather.SNOW]:
+		for d in [10, 100, 200]:
+			assert_true(w.talk(sky, 1, d, "a") != "")

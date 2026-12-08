@@ -36,8 +36,8 @@ func _ready() -> void:
 
 ## Colours of the body: clothes, hair, skin; beard on or off; which body
 ## of the sheet (D-065).
-func set_look(clothes: Color, hair: Color, skin: Color, beard: bool, body: int = 0, hairstyle: String = "") -> void:
-	material = VillagerSprite.material(clothes, hair, skin, Color("#2b2f3a"), beard)
+func set_look(clothes: Color, hair: Color, skin: Color, beard: bool, body: int = 0, hairstyle: String = "", pants: Color = Color("#2b2f3a")) -> void:
+	material = VillagerSprite.material(clothes, hair, skin, pants, beard)
 	_body = body
 	_hairstyle = hairstyle
 	queue_redraw()

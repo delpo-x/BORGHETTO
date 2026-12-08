@@ -17,6 +17,7 @@ const NEW_GAME_SURE := "Sicuro? Premi ancora"
 const HELP := """Muoviti: WASD, frecce o joystick. Interagisci: E, Spazio o il pulsante grande.
 Mappa M, diario J, attacca F. Rotellina o due dita: zoom.
 Lavoro e soldi: bacheca del Municipio. Letto: dalle 21, a casa tua.
+Dalla tasca: vestiti, armi, il tuo gruppo, la tua idea per il paese.
 La partita si salva da sola."""
 const SCALE_MIN := 1.0
 const SCALE_MAX := 2.0
