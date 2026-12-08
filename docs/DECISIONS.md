@@ -1479,3 +1479,14 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Parcheggio:** auto di muso o di coda, una per posto tra le righe. Il camion occupa due posti, quindi i mezzi fermi sono quattro e non cinque.
 - **Altri posti:** ambulanza accanto al poliambulatorio, polizia a bordo strada davanti al municipio, tre auto in scala nell'autosalone, auto sollevata tra le colonne del ponte in officina.
 - **Limite:** case e strade restano piccole rispetto alle persone, come prima.
+
+## D-142 — Il contro-ricatto
+
+- **Decisione:** chi ha pagato un ricatto al giocatore (D-100) e ha onestà sotto 60, invece di denunciarlo, può ricattarlo a sua volta. A ogni risveglio la probabilità è 60 meno l'onestà. Chiede una volta e mezza i soldi pagati, con un messaggio sul telefono. Una richiesta alla volta.
+- **Risposte:**
+  - pagare: finita lì, ma chi ha onestà sotto 25 può chiedere una seconda volta;
+  - non rispondere, o lasciar passare la notte: 70% di denuncia (D-101), altrimenti lascia perdere;
+  - "Se parli tu, parlo anch'io", solo se la relazione segreta dura ancora: chi è timido cede più spesso, gli altri denunciano.
+- **Corretto:** il messaggio di denuncia per ricatto o minacce veniva coperto da quello del risveglio. Ora è tra le notizie del mattino.
+- **Prova:** 463 test su 463, autotest 54 su 54. Risposte provate sul mondo vero: pagamento, rifiuto, silenzio e "parlo anch'io" respinto.
+- **Manca:** ricatto per altri segreti; abitanti che si ricattano tra loro.

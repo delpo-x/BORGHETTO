@@ -31,6 +31,23 @@
 		"fine_share": 0.5,
 		"hours": 24
 	},
+	"counter": {
+		"_doc": "D-142: who paid and is not honest (honesty < honesty_below) may blackmail the player back instead of reporting: each wake-up chance = (honesty_below - honesty) %, at least min_pct. They want the money paid x factor, by message on the phone, one at a time. The player can pay (if greedy, honesty < greedy_below, they ask once more later; max_asks in all), refuse or say nothing until the next wake-up (report_pct % they go to the carabinieri, D-101, otherwise they drop it), or, while the affair goes on, answer 'if you talk, I talk': they give in with chance = standoff_base + (50 - assertiveness) / 2 %, otherwise they report it.",
+		"honesty_below": 60,
+		"min_pct": 5,
+		"factor": 1.5,
+		"greedy_below": 25,
+		"max_asks": 2,
+		"report_pct": 70,
+		"standoff_base": 55,
+		"news": "{name} ti ha scritto un messaggio. Guarda il telefono.",
+		"text": "\"Ho le prove che mi hai ricattato. Voglio {money}, o vado dai carabinieri. Hai tempo fino a domani.\"",
+		"paid": "Hai pagato {money}. {name} dice che è finita qui.",
+		"refused": "Non rispondi alla richiesta. Domani saprai se {name} faceva sul serio.",
+		"standoff_ok": "\"Va bene, stiamo zitti tutti e due.\" {name} non ti cercherà più.",
+		"standoff_no": "\"Non mi fai paura.\" {name} va dai carabinieri.",
+		"dropped": "{name} non è andat{o} dai carabinieri. Ha lasciato perdere."
+	},
 	"threat": {
 		"_doc": "D-109: a villager the player threatened (D-071) may report it too, with the same weekly chance and window as blackmail (revenge): fine fine_cents x cpi to 'fuori' and `hours` real hours in the cells.",
 		"fine_cents": 20000,

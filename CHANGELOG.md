@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Chi hai ricattato può ricattarti a sua volta, con un messaggio sul telefono (D-142). Le denunce ora si leggono al risveglio.
 - Anche abitanti e turisti prendono il taxi, che si vede girare per il paese (D-140).
 - Veicoli in scala con le persone e parcheggiati nei posti giusti (D-141).
 - Con pioggia e neve la gente apre l'ombrello o va al coperto, e i turisti cambiano con il tempo (D-139).

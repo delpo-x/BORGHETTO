@@ -43,3 +43,31 @@ func reports(npc: Dictionary, roll: int) -> bool:
 ## Fine for `cents` taken.
 func fine(cents: int) -> int:
 	return int(float(cents) * float(data["revenge"]["fine_share"]))
+
+
+static func _trait(npc: Dictionary, id: String) -> int:
+	return int((npc.get("traits", {}) as Dictionary).get(id, 50))
+
+
+## D-142: does the victim blackmail the player back? asks: how many times
+## already. roll 0..99.
+func counters(npc: Dictionary, asks: int, roll: int) -> bool:
+	var c: Dictionary = data["counter"]
+	var honesty := _trait(npc, "honesty")
+	if honesty >= int(c["honesty_below"]) or asks >= int(c["max_asks"]) or (asks > 0 and honesty >= int(c["greedy_below"])):
+		return false
+	return roll < maxi(int(c["honesty_below"]) - honesty, int(c["min_pct"]))
+
+
+## Does the player's payment leave the door open to another demand?
+func asks_again(npc: Dictionary, asks: int) -> bool:
+	return _trait(npc, "honesty") < int(data["counter"]["greedy_below"]) and asks < int(data["counter"]["max_asks"])
+
+
+## "If you talk, I talk": do they give in?
+func gives_in(npc: Dictionary, roll: int) -> bool:
+	return roll < int(data["counter"]["standoff_base"]) + (50 - _trait(npc, "assertiveness")) / 2
+
+
+func counter_text(key: String, p: Dictionary, money: String = "") -> String:
+	return str(data["counter"][key]).format({"name": p.get("first_name", ""), "money": money, "o": "a" if p.get("gender", "") == "F" else "o"})

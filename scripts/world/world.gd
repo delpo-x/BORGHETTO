@@ -200,7 +200,8 @@ var _couples := Couples.new()
 var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var _blackmail := Blackmail.new()
 var appeals: Array = []  # [{cents, day}] fines of the Comune the player appealed (D-112)
-var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101)
+var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101); with asks, demand, answer when they strike back (D-142)
+var _blackmail_news := PackedStringArray()   # told at the wake-up
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
 var arrest_hours := 0  # D-108: the player is to be held this many real hours
 var sick_slow := 1.0  # D-107
@@ -1469,6 +1470,8 @@ I tuoi figli:
 ".join(kids)  # D-103
 	if smuggle["stage"] == "offer":
 		contacts.push_front({"id": "smuggling", "label": "Leggi il messaggio del numero sconosciuto"})
+	if not _blackmail.data.is_empty() and not _counter_demand().is_empty():
+		contacts.push_front({"id": "counter", "label": "Leggi il messaggio di %s" % people_by_id.get(str(_counter_demand()["npc"]), {}).get("first_name", "?"), "icon": "letter"})
 	_ask("phone", _phone.text("title"), text, contacts)
 
 
@@ -4890,6 +4893,12 @@ func _on_choice(id: String) -> void:
 	if mode == "phone" and id == "smuggling":
 		_smuggle_menu("offer")
 		return
+	if mode == "phone" and id == "counter":
+		_counter_menu()
+		return
+	if mode == "counter":
+		_counter_choice(id)
+		return
 	if mode == "smuggling":
 		_smuggle_choice(id)
 		return
@@ -5254,6 +5263,8 @@ func live_week() -> Dictionary:
 		Log.info("World", "settimana: " + " ".join(out["news"]))
 	_family_news(out["events"])
 	_couples_week()
+	(out["news"] as PackedStringArray).append_array(_blackmail_news)
+	_blackmail_news.clear()
 	if not _funerals.data.is_empty():
 		funerals = funerals.filter(func(f: Dictionary) -> bool: return int(f["day"]) >= clock.day())
 		for id: String in out["deaths"]:
@@ -5938,7 +5949,18 @@ func _blackmail_revenge() -> void:
 		var p: Dictionary = people_by_id.get(str(b["npc"]), {})
 		if p.is_empty() or not Lifecycle.is_alive(p) or clock.day() - int(b["day"]) > 7 * int(_blackmail.data["revenge"]["weeks"]):
 			continue
-		if not _blackmail.reports(p, absi(hash([int(population.get("seed", 0)), b["npc"], clock.day(), "denuncia"])) % 100):
+		var seed := int(population.get("seed", 0))
+		var asked := int(b.get("demand", 0)) > 0
+		if asked and str(b.get("answer", "")) != "report" and absi(hash([seed, b["npc"], clock.day(), "minaccia vera"])) % 100 >= int(_blackmail.data["counter"]["report_pct"]):
+			_blackmail_news.append(_blackmail.counter_text("dropped", p))
+			continue
+		if not asked and not _blackmail.reports(p, absi(hash([seed, b["npc"], clock.day(), "denuncia"])) % 100):
+			if str(b.get("kind", "ricatto")) == "ricatto" and not keep.any(func(x: Dictionary) -> bool: return int(x.get("demand", 0)) > 0) \
+					and _blackmail.counters(p, int(b.get("asks", 0)), absi(hash([seed, b["npc"], clock.day(), "contro-ricatto"])) % 100):
+				b["asks"] = int(b.get("asks", 0)) + 1
+				b["demand"] = int(float(b["cents"]) * float(_blackmail.data["counter"]["factor"]))
+				_blackmail_news.append(_blackmail.counter_text("news", p))
+				Log.info("World", "contro-ricatto di %s: %s" % [p["id"], Purse.money(int(b["demand"]))])
 			keep.append(b)
 			continue
 		if str(b.get("kind", "ricatto")) == "minaccia":
@@ -5946,8 +5968,7 @@ func _blackmail_revenge() -> void:
 			var tf := int(float(th["fine_cents"]) * _market.cpi(market))
 			_player_fine(Business.OUTSIDE, tf, "multa per minacce")
 			arrest_hours = maxi(arrest_hours, int(th["hours"]))
-			_message_cell = player_cell()
-			_hud.show_message("Denuncia", "%s ti ha denunciato per le minacce: multa di %s, da pagare in banca entro due settimane.%s" % [p["first_name"], Purse.money(tf), _fee_text(_fine_lawyer(Purse.PLAYER, tf))])
+			_blackmail_news.append("%s ti ha denunciato per le minacce: multa di %s, da pagare in banca entro due settimane.%s" % [p["first_name"], Purse.money(tf), _fee_text(_fine_lawyer(Purse.PLAYER, tf))])
 			continue
 		var cents := int(b["cents"])
 		var back := mini(cents, Purse.balance(economy, Purse.PLAYER))
@@ -5957,10 +5978,58 @@ func _blackmail_revenge() -> void:
 		_player_fine(Business.OUTSIDE, fine, "multa per ricatto")
 		_player_deed("ricatto", "", [p["id"]])
 		arrest_hours = maxi(arrest_hours, int(_blackmail.data["revenge"].get("hours", 0)))
-		_message_cell = player_cell()
-		_hud.show_message("Denuncia", "%s ti ha denunciato per il ricatto. Restituisci %s e hai una multa di %s, da pagare in banca entro due settimane.%s Ora lo sa tutto il paese." % [p["first_name"], Purse.money(back), Purse.money(fine), _fee_text(_fine_lawyer(Purse.PLAYER, fine))])
+		_blackmail_news.append("%s ti ha denunciato per il ricatto. Restituisci %s e hai una multa di %s, da pagare in banca entro due settimane.%s Ora lo sa tutto il paese." % [p["first_name"], Purse.money(back), Purse.money(fine), _fee_text(_fine_lawyer(Purse.PLAYER, fine))])
 		Log.info("World", "denuncia per ricatto da %s" % p["id"])
 	blackmails = keep
+
+
+## The demand waiting for an answer (D-142), {} if none.
+func _counter_demand() -> Dictionary:
+	for b: Dictionary in blackmails:
+		if int(b.get("demand", 0)) > 0 and str(b.get("answer", "")) == "":
+			return b
+	return {}
+
+
+func _counter_menu() -> void:
+	var b := _counter_demand()
+	var p: Dictionary = people_by_id.get(str(b.get("npc", "")), {})
+	if p.is_empty():
+		return
+	var money := Purse.money(int(b["demand"]))
+	var options: Array = [{"id": "pay", "label": "Paga %s" % money}, {"id": "refuse", "label": "Non rispondere"}]
+	if _affair_known(p["id"]) != "":
+		options.append({"id": "standoff", "label": "Se parli tu, parlo anch'io"})
+	_ask("counter", NpcCard.title_of(p, true), _blackmail.counter_text("text", p, money), options, "Decido dopo")
+
+
+func _counter_choice(id: String) -> void:
+	var b := _counter_demand()
+	var p: Dictionary = people_by_id.get(str(b.get("npc", "")), {})
+	if p.is_empty():
+		return
+	var cents := int(b["demand"])
+	var told := "refused"
+	match id:
+		"pay":
+			if not _charge(str(p["household"]), cents, "contro-ricatto"):
+				return
+			told = "paid"
+			b["demand"] = 0
+			if not _blackmail.asks_again(p, int(b["asks"])):
+				blackmails.erase(b)
+		"standoff":
+			if _blackmail.gives_in(p, absi(hash([int(population.get("seed", 0)), b["npc"], clock.day(), "parlo anch'io"])) % 100):
+				told = "standoff_ok"
+				blackmails.erase(b)
+			else:
+				told = "standoff_no"
+				b["answer"] = "report"
+		_:
+			b["answer"] = "refused"
+	_message_cell = player_cell()
+	_hud.show_message(NpcCard.title_of(p, true), _blackmail.counter_text(told, p, Purse.money(cents)))
+	Log.info("World", "contro-ricatto di %s: %s" % [p["id"], told])
 
 
 ## D-100: the player demands money for keeping quiet.
