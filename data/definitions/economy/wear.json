@@ -16,10 +16,11 @@
 	"place_uses": 4,
 	"player_life": 0.05,
 	"mine": {"casa_bed": "bed", "casa_wardrobe": "wardrobe", "casa_fridge": "fridge", "casa_table": "table", "casa_chair": "chair", "casa_sink": "tap"},
+	"van": {"_doc": "D-168: who does these jobs has a vehicle of the firm, also for their free time: km a week for work, town_km added. The firm is the shop that employs them, `outside` firms for who drives for companies out of town, else ditta_<job>: it keeps up to `reserve` repairs aside, taken from at most `share` of what the work brings in. A household with one buys no car and sells its own when it breaks. depot: where the player works for that firm; the firm cashes the work, pays the wage and gives the player what it has above `keep` cents.", "km": {"plumber": 120, "electrician": 120, "bricklayer": 120, "carpenter": 60, "blacksmith": 60, "taxi_driver": 400, "truck_driver": 700, "courier": 500}, "outside": ["truck_driver", "courier", "taxi_driver"], "share": 0.15, "reserve": 2, "depot": {"plumber": "bld_officina", "electrician": "bld_officina", "bricklayer": "bld_officina"}, "keep": 100000},
 	"car": {
 		"new": 1200000, "used": 350000, "used_wear": 0.4, "resale": 0.6, "supplier": 0.8, "ed": 1.0, "es": 1.0,
 		"service_km": 5000, "service_hours": 200, "town_km": 40, "town_hours": 1,
-		"job_km": {"taxi_driver": 400, "truck_driver": 700, "courier": 500, "actor": 300, "actress": 300},
+		"job_km": {"actor": 300, "actress": 300},
 		"repair": {"job": "mechanic", "hours": 6, "parts": 12000},
 		"household_pct": 70, "trip_km": 0.2, "trip_minutes": 0.25, "trips": 7
 	}

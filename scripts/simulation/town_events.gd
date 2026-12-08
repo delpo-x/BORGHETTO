@@ -113,4 +113,4 @@ func from_saved(v: Variant) -> Dictionary:
 	if typeof(v) != TYPE_DICTIONARY or event(str(v.get("id", ""))).is_empty() or typeof(v.get("crowd")) != TYPE_ARRAY:
 		return {}
 	return {"id": str(v["id"]), "day": int(v.get("day", 0)), "start": int(v.get("start", 0)), "end": int(v.get("end", 0)), "crowd": v["crowd"],
-		"family": str(v.get("family", "")), "family_name": str(v.get("family_name", "")), "begun": bool(v.get("begun", false)), "joined": bool(v.get("joined", false)), "own": bool(v.get("own", false)), "host": str(v.get("host", "")), "host_name": str(v.get("host_name", ""))}
+		"family": str(v.get("family", "")), "family_name": str(v.get("family_name", "")), "begun": bool(v.get("begun", false)), "joined": bool(v.get("joined", false)), "own": bool(v.get("own", false)), "host": str(v.get("host", "")), "host_name": str(v.get("host_name", "")), "fresh": float(v.get("fresh", 1.0))}

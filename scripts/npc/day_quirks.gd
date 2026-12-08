@@ -9,6 +9,7 @@ const PATH := "res://data/definitions/social/day_quirks.json"
 
 var errors: PackedStringArray = PackedStringArray()
 var data: Dictionary = {}
+var classes: Dictionary = {}  # {job: physical class}, from jobs.json
 
 
 func load_default() -> bool:
@@ -30,6 +31,16 @@ func load_text(text: String) -> bool:
 	return true
 
 
+## How much a job wears the body out (D-167), 1 = no job. `cls` for jobs that
+## are not in `classes`.
+func strain(job: String, age: int, cls := "") -> float:
+	var s: Dictionary = data.get("strain", {})
+	if job == "" or s.is_empty():
+		return 1.0
+	var v := float(s["by_job"].get(job, s["by_class"].get(classes.get(job, cls), 1.0)))
+	return v * float(s["old"]) if v > 1.0 and age > int(s["old_age"]) else v
+
+
 ## Chance in percent that `p` has quirk `q` on a day.
 func rate(q: Dictionary, p: Dictionary) -> float:
 	match str(q["who"]):
@@ -46,6 +57,8 @@ func rate(q: Dictionary, p: Dictionary) -> float:
 	var traits: Dictionary = p.get("traits", {})
 	if int(traits.get("impulsiveness", 50)) > int(m["impulsive_above"]):
 		r *= float(m["impulsive"])
+	if q["id"] == "sick":
+		r *= strain(str(p.get("job", "")), int(p["age"]))
 	if q["id"] == "skip_work" and int(traits.get("prudence", 50)) > int(m["prudent_above"]):
 		r *= float(m["prudent_skip_work"])
 	return r

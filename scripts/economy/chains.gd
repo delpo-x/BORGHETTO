@@ -98,6 +98,22 @@ func buys(job: String, ctx: Dictionary) -> Dictionary:
 	return out
 
 
+## People from outside at a feast (D-166). month 0..11; quality 0.65..1.4, as
+## rate(); name 0.8..1.2; fresh 0..1, years since the last one; luck 0..1.
+func visitors(base: int, month: int, wet: bool, quality: float, name: float, fresh: float, luck: float) -> int:
+	var v: Dictionary = data["visitors"]
+	return roundi(base * float(v["month"][month]) * (float(v["rain"]) if wet else 1.0) * quality * name
+		* lerpf(float(v["stale"]), 1.0, clampf(fresh, 0.0, 1.0)) * (1.0 + float(v["luck"]) * (2.0 * luck - 1.0)))
+
+
+## The dearest wedding a couple with `cents` can pay, 0 if none.
+func wedding_cost(cents: int, cpi: float) -> int:
+	for c: float in data["wedding"]["costs"]:
+		if int(c * cpi) <= (cents - int(float(data["wedding"]["keep"]) * cpi)) / 2:
+			return int(c * cpi)
+	return 0
+
+
 ## The event under way: {id, left} or {}. At most one at a time.
 func next_shock(now: Dictionary, weeks: float, seed: int, day: int) -> Dictionary:
 	if not now.is_empty():

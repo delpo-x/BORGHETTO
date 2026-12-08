@@ -36,6 +36,15 @@ func test_most_days_are_ordinary() -> void:
 	assert_eq(q.quirk(_p("npc_001"), 5, 7), q.quirk(_p("npc_001"), 5, 7))
 
 
+func test_hard_work_makes_ill() -> void:
+	q.classes = {"notary": "office", "bricklayer": "heavy"}
+	assert_true(q.strain("bricklayer", 40) > 3.0 * q.strain("notary", 40))
+	assert_true(q.strain("bricklayer", 60) > q.strain("bricklayer", 40))
+	assert_eq(q.strain("", 40), 1.0)
+	assert_true(q.strain("garage_help", 30, "heavy") > 1.0, "anche i lavori del giocatore")
+	assert_true(int(_count(_p("npc_001", "bricklayer"), 4000).get("sick", 0)) > int(_count(_p("npc_001", "notary"), 4000).get("sick", 0)))
+
+
 func test_wildcard_has_more_odd_days() -> void:
 	var calm := 0
 	var wild := 0

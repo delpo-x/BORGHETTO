@@ -38,6 +38,14 @@
 		"prudent_above": 75,
 		"prudent_skip_work": 0.3
 	},
+	"strain": {
+		"_doc": "D-167: hard work makes people ill more often. The chance of falling ill is multiplied by the job's value (by_job, else the physical class of jobs.json; without a job 1). Above old_age hard jobs (value over 1) weigh old times as much. back: how many times as likely a blocked back is for the player, when the job's value is over 1.",
+		"by_class": {"office": 0.6, "fine": 0.75, "community": 0.9, "athlete": 1.0, "active": 1.2, "bench": 1.5, "heavy": 2.2},
+		"by_job": {"plumber": 1.9, "electrician": 1.7, "caregiver": 1.5, "nurse": 1.4, "truck_driver": 1.3, "courier": 1.5, "baker": 1.5, "taxi_driver": 1.0, "tailor": 0.9},
+		"old_age": 50,
+		"old": 1.3,
+		"back": 4
+	},
 	"house_calls": {
 		"_doc": "D-093: a sick villager may call the doctor home instead of going to the clinic: always from age `age`, else with chance pct %, only if a doctor lives in town and is not sick. The doctor goes round the patients' homes from `start` (in the lunch break), `minutes` each, in order of id; the patient stays home all day. Visits are paid (D-155).",
 		"doctor_job": "doctor",

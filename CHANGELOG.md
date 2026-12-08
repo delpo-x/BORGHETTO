@@ -6,6 +6,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Furgone della ditta per artigiani e trasportatori; il giocatore può fare l'idraulico, l'elettricista o il muratore (D-168).
+- I lavori fisici fanno ammalare più spesso (D-167).
+- Sagra a spese del giocatore, matrimoni, visitatori delle feste nei negozi vicini (D-166).
 - Filiere economiche: clienti che scelgono, forniture tra negozi, bravura e fama, ristrutturazioni, eventi (D-165).
 - Insegnanti per elementari, medie e superiori, organico secondo gli alunni, supplenze, voti e carriera (D-164).
 - La paga di un lavoro si scopre solo facendolo (D-163).

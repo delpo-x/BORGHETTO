@@ -20,7 +20,7 @@ Piano del committente: i guadagni nascono dalle filiere, non da un listino di st
 | 3 | Filiere di fornitura | Primo passo (D-165): forniture tra negozi, pubblicità, trasporto |
 | 4 | Guadagni variabili degli artigiani | Fatto (D-165): tariffa per bravura e fama, ristrutturazioni |
 | 5 | Istruzione e specializzazione | Primo passo: lauree (D-161), livelli e lavori complessi (D-165). Mancano corsi e apprendisti |
-| 6 | Eventi e opportunità | Primo passo (D-165): sette eventi, feste che comprano dai negozi. Mancano la sagra con investimento del giocatore, i matrimoni, la posizione della festa |
+| 6 | Eventi e opportunità | Fatto (D-165, D-166): sette eventi, sagra pagata dal giocatore, matrimoni, visitatori da fuori che spendono nei negozi vicini alla piazza. Tutte le feste sono in piazza |
 | 7 | Concorrenza, investimenti, fallimenti | Primo passo (D-165): i rivali tolgono clienti, un investitore riapre chi è fermo. Mancano soci, dividendi, compravendita di aziende, un secondo supermercato |
 | 8 | Ricalibrare le paghe | Da fare dopo 3, 5, 6 e 7 |
 

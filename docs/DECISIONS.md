@@ -1672,3 +1672,21 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Lavori in casa:** le famiglie proprietarie con risparmi rifanno cucina, bagno, impianto, tetto, cancello, mobili. Paga la famiglia; se in paese nessuno è capace o libero si chiama da fuori. Chi compra casa paga notaio e agenzia; chi apre un locale paga gli artigiani.
 - **Eventi:** crisi, ripresa, rincari, carne scarsa, cerimonie, case da sistemare, incendio. Uno alla volta.
 - **Prova:** quattro paesi per due anni, stabili: 148-160 abitanti, nessun negozio sotto i 3.000 € ai controlli trimestrali, Comune sempre sopra i 40.000 € nei controlli letti.
+
+## D-166 — Sagra e matrimoni
+
+- **Sagra:** il giocatore scrive «sagra» nei piani, trova 6 aiutanti e investe 2.000 €, che vanno a macellaio, fornaio, viticoltore, ristoratore, fioraio, elettricista e stampa; il resto fuori. L'incasso è suo. I visitatori dipendono da mese, pioggia, bravura dei fornitori, fama del giocatore, fortuna e tempo dall'ultima sagra. Si può perdere: d'estate rende, d'inverno no.
+- **Matrimoni:** si sposano le coppie nate nel gioco che convivono da 20 settimane e parte delle giovani coppie già conviventi, se possono pagare (1.500, 4.000 o 8.000 €). Incassano parrocchia, ristorante, sarto, fioraio, pasticcere, viticoltore, parrucchiere, giornalista. Gli invitati fanno un regalo in denaro. Il giocatore sposato può fare la sua festa («nozze», 3.000 €, 2 testimoni).
+- **Posizione:** chi viene da fuori per una festa spende anche nei negozi aperti, prima in quelli vicini alla piazza.
+
+## D-167 — Il mestiere pesa sulla salute
+
+- **Richiesta del committente:** i lavori fisici espongono di più alle malattie; è un vantaggio per chi ha studiato.
+- **Scelta:** la probabilità di ammalarsi si moltiplica secondo il mestiere, da 0,6 (ufficio) a 2,2 (lavori pesanti); idraulico 1,9, elettricista 1,7. Dopo i 50 anni i lavori duri pesano 1,3 volte tanto. Vale per abitanti e giocatore; al giocatore con un lavoro duro si blocca più spesso la schiena. Chi è malato non lavora e paga il medico.
+
+## D-168 — Veicolo della ditta
+
+- **Richiesta del committente:** chi offre servizi, come idraulici ed elettricisti, usa il veicolo aziendale anche nel tempo libero, a spese dell'azienda.
+- **Chi:** idraulico, elettricista, muratore, falegname, fabbro, tassista, camionista, corriere. La loro famiglia parte senza auto propria; se ne ha una, quando si rompe la vende.
+- **Chi paga:** la bottega; un'azienda di fuori per tassista, camionista e corriere; per idraulico, elettricista e muratore la loro ditta, che mette da parte fino al 15% dei compensi finché ha due riparazioni in cassa.
+- **Giocatore:** può essere assunto come idraulico, elettricista o muratore quando il posto è libero, con sede in officina. La ditta incassa i lavori, paga lo stipendio e gli gira quello che supera la riserva. Il furgone si usa dal telefono.

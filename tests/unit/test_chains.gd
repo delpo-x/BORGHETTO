@@ -48,6 +48,21 @@ func test_skill_and_name_change_the_rate() -> void:
 	assert_true(c.fame(60.0, 0.6, 0.5, 10.0) < 60.0, "il lavoro in ritardo rovina il nome")
 
 
+func test_a_feast_can_gain_or_lose() -> void:
+	var good: int = c.visitors(130, 6, false, 1.1, 1.1, 1.0, 0.5)
+	var bad: int = c.visitors(130, 0, true, 0.9, 1.0, 0.2, 0.5)
+	assert_true(good * 1500 > 200000 and bad * 1500 < 60000, "%d %d" % [good, bad])
+	assert_true(c.visitors(130, 6, false, 1.0, 1.0, 0.15, 0.5) * 1500 < 200000, "una sagra ogni due mesi stanca")
+
+
+func test_a_wedding_within_means() -> void:
+	assert_eq(c.wedding_cost(200000, 1.0), 0)
+	assert_eq(c.wedding_cost(500000, 1.0), 150000)
+	assert_eq(c.wedding_cost(9000000, 1.0), 800000)
+	for buys: Dictionary in [c.data["wedding"]["buys"], c.data["event_buys"]]:
+		assert_true(buys.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0) <= 1.0)
+
+
 func test_money_is_not_created_and_the_best_shop_gains() -> void:
 	var hh := [{"id": "hh_1", "kind": "family"}]
 	var people := [{"id": "a", "age": 40, "status": "retired", "household": "hh_1", "job": ""}]

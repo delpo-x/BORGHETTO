@@ -16,15 +16,17 @@ func before_each() -> void:
 func test_every_project_has_its_event() -> void:
 	var t := TownEvents.new()
 	assert_true(t.load_default())
-	assert_eq(pj.data["projects"].size(), 6)
+	assert_eq(pj.data["projects"].size(), 8)
 	for k: Dictionary in pj.data["projects"]:
 		assert_true(not t.event(k["event"]).is_empty(), k["id"])
 	for date in range(0, 7 * 520, 7):
-		assert_true(not t.pick(date, 7, {"poor": true, "crimes": true, "holiday": true}, {}, 3) in ["festa_tua", "torneo", "sfiducia"])
+		assert_true(not t.pick(date, 7, {"poor": true, "crimes": true, "holiday": true}, {}, 3) in ["festa_tua", "torneo", "sfiducia", "sagra", "matrimonio", "nozze_tue"])
 
 
 func test_titles() -> void:
 	assert_eq(pj.from_title("Una festa in piazza").get("id"), "festa")
+	assert_eq(pj.from_title("Festa di nozze").get("id"), "nozze")
+	assert_eq(pj.from_title("La sagra").get("id"), "sagra")
 	assert_eq(pj.from_title("Pulire il paese").get("id"), "pulizie")
 	assert_eq(pj.from_title("Comprare casa"), {})
 	assert_eq(pj.from_title("Fare una manifestazione"), {})
