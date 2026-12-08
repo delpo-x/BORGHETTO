@@ -250,6 +250,7 @@ var _tried: Dictionary = {}
 var _turns: Dictionary = {}
 var _views: Dictionary = {}               # npc id -> view, current zone only
 var _pathing: RefCounted
+const UMBRELLAS: Array[Color] = [Color.WHITE, Color(0.45, 0.45, 0.5), Color(1.0, 0.75, 0.6), Color(0.7, 0.55, 0.9)]
 var _weather := Weather.new()             # D-137
 var _effects: Node2D
 var _forced_weather := ""                 # dev: --show-weather=rain
@@ -670,7 +671,8 @@ func _effects_tick() -> void:
 	for i in _effects.chimneys.size():
 		lit.append(_weather.smokes(seed, date, minute, i))
 	var size := get_viewport_rect().size / _camera.zoom
-	_effects.refresh(current_zone.kind == "exterior", _forced_weather if _forced_weather != "" else _weather.at(seed, date, minute),
+	_update_umbrellas(current_zone.kind == "exterior" and sky(minute) != Weather.CLEAR)
+	_effects.refresh(current_zone.kind == "exterior", sky(minute),
 		Rect2(_camera.get_screen_center_position() - size / 2.0, size), lit, _player.position + Vector2(0, 7), _player.velocity.length() > 20.0)
 
 
@@ -2762,7 +2764,7 @@ func _trade_week() -> void:
 	var seed := int(population.get("seed", 0))
 	var f := _span_passed / 7.0
 	var ex := _trade.export_week(_trade.carriers(living()), cpi, seed, clock.day(), f)
-	tourists_week = _trade.tourists(Trade.month_of(Calendar.date_of(clock.day())), cpi, seed, clock.day(), f)
+	tourists_week = _trade.tourists(Trade.month_of(Calendar.date_of(clock.day())), cpi, seed, clock.day(), f * _weather.tourist_factor(seed, Calendar.date_of(clock.day()), _span_passed))
 	var tour := _trade.tourist_spend(tourists_week, cpi)
 	var total := 0
 	for part: Dictionary in [ex, tour]:
@@ -5744,7 +5746,7 @@ func npc_where(p: Dictionary, minute: int) -> String:
 	if TownEvents.is_on(town_event, clock.day(), minute) and (town_event["crowd"] as Array).has(p["id"]):
 		return str(_town.data["place"])  # in the piazza (D-120)
 	if p.get("tourist", false):
-		return _trade.tourist_where(p, minute, clock.day())
+		return _sheltered(p, _trade.tourist_where(p, minute, clock.day()), minute)
 	var calls := house_calls_today()
 	var hc_job := str(_quirks.data.get("house_calls", {}).get("doctor_job", ""))
 	if not calls.is_empty() and p.get("job", "") == hc_job and minute >= 7 * 60 and minute < 22 * 60:
@@ -5755,7 +5757,44 @@ func npc_where(p: Dictionary, minute: int) -> String:
 		return str(p["home"])  # waits for the doctor at home
 	var usual := routine_where(p, minute, clock.day())
 	usual = _needs.where(usual, needs.get(p["id"], {}))
-	return _quirks.where(p, usual, minute, quirk_today(p), str(_workplaces.get(p["job"], "")))
+	var place := _quirks.where(p, usual, minute, quirk_today(p), str(_workplaces.get(p["job"], "")))
+	return place if place == str(_workplaces.get(p["job"], "")) else _sheltered(p, place, minute)
+
+
+## Rain and snow send idle people indoors (D-139).
+func _sheltered(p: Dictionary, place: String, minute: int) -> String:
+	if not Weather.is_open_air(place):
+		return place
+	var open := BuildingRegistry.is_open(data.buildings.get_building("bld_bar_campanile"), minute, holiday())
+	return _weather.shelter(p, place, sky(minute), open, int(population.get("seed", 0)), Calendar.date_of(clock.day()), minute)
+
+
+func sky(minute: int) -> String:
+	return _forced_weather if _forced_weather != "" else _weather.at(int(population.get("seed", 0)), Calendar.date_of(clock.day()), minute)
+
+
+## An umbrella over everyone who is out in the rain or the snow (D-139).
+func _update_umbrellas(wet: bool) -> void:
+	for id: String in _views:
+		var v: Variant = _views[id]
+		if is_instance_valid(v):
+			_umbrella(v, wet, 0.7 if int(people_by_id[id]["age"]) < 13 else 1.0, id, v.side())
+	_umbrella(_player, wet and fight["held"] == "", 1.0, PLAYER_ID, Vector2.ZERO)
+
+
+func _umbrella(who: Node2D, on: bool, k: float, id: String, side: Vector2) -> void:
+	var u: Sprite2D = who.get_node_or_null("Umbrella")
+	if u == null:
+		if not on:
+			return
+		u = Sprite2D.new()
+		u.name = "Umbrella"
+		u.texture = preload("res://assets/sprites/furniture/item_umbrella.png")
+		u.scale = Vector2.ONE * 0.625 * k
+		u.modulate = UMBRELLAS[absi(hash(id)) % UMBRELLAS.size()]
+		who.add_child(u)
+	u.visible = on
+	u.position = side + Vector2(3, -17) * k
 
 
 ## The player's body takes skin, hair and beard from their looks (D-064).

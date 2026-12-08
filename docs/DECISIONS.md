@@ -1452,3 +1452,12 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Bacheca:** dice l'evento del giorno e la data delle elezioni.
 - **Menu:** icone per merci, regali e armi.
 - **Non usati:** vestiti (solo icone), quasi tutti gli attrezzi, festone. Serve prima una funzione di gioco.
+
+## D-139 — Il meteo cambia cosa fa la gente
+
+- **Riparo:** con pioggia o neve chi è fuori senza lavorare (piazza, portici) va al bar se è aperto e se è adulto (40%), resta fuori (20%) o va a casa. I turisti, che qui non hanno casa, spariscono dalla strada. Ognuno decide una volta per blocco di quattro ore.
+- **Feste:** si fanno lo stesso, la folla resta in piazza.
+- **Ombrelli:** li apre chiunque sia all'aperto, anche il giocatore se non ha un'arma in mano.
+- **Turisti:** una settimana più piovosa del solito per la stagione ne porta meno, una più asciutta di più. In media il totale non cambia.
+- **Prova:** 459 test su 459, autotest 54 su 54.
+- **Manca:** battute sul tempo, raccolto della vigna, malanni da freddo.

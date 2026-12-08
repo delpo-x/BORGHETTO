@@ -52,3 +52,31 @@ func test_chimneys_stand_on_roofs() -> void:
 	assert_true(spots.size() > 5, "ci sono camini")
 	for s in spots:
 		assert_eq(zone.tile_id_at(Vector2i((s / 16.0).floor())), "house")
+
+
+## D-139
+func test_rain_sends_idle_people_indoors() -> void:
+	var n := {}
+	for i in 300:
+		var p := {"id": "p%d" % i, "age": 40, "home": "house_1"}
+		assert_eq(w.shelter(p, "piazza", Weather.CLEAR, true, 1, 10, 600), "piazza")
+		assert_eq(w.shelter(p, "bld_chiesa", Weather.RAIN, true, 1, 10, 600), "bld_chiesa")
+		var to: String = w.shelter(p, "piazza", Weather.RAIN, true, 1, 10, 600)
+		n[to] = int(n.get(to, 0)) + 1
+		assert_eq(to, w.shelter(p, "piazza", Weather.RAIN, true, 1, 10, 610), "non cambia idea")
+		p["age"] = 10
+		assert_true(w.shelter(p, "piazza", Weather.RAIN, true, 1, 10, 600) != "bld_bar_campanile", "bambini non al bar")
+		p["tourist"] = true
+		assert_true(w.shelter(p, "bar_out", Weather.SNOW, false, 1, 10, 600) in ["bar_out", ""])
+	assert_true(n["house_1"] > n["piazza"] and n["bld_bar_campanile"] > n["piazza"], str(n))
+
+
+func test_wet_weeks_bring_fewer_tourists() -> void:
+	var sum := 0.0
+	var low := 9.0
+	for i in 400:
+		var f: float = w.tourist_factor(1, 7 + i * 7, 7)
+		sum += f
+		low = minf(low, f)
+	assert_true(absf(sum / 400.0 - 1.0) < 0.03, "in media non cambia: %f" % (sum / 400.0))
+	assert_true(low < 0.9 and low > 0.3, str(low))

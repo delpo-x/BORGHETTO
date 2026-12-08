@@ -46,3 +46,35 @@ func smokes(world_seed: int, date: int, minute: int, house: int) -> bool:
 		if minute >= int(h[0]) and minute < int(h[1]):
 			return absi(hash([world_seed, date, house, "camino"])) % 100 < int(data["smoke"]["house_pct"])
 	return false
+
+
+## Open-air places: the piazza and the street in front of the buildings.
+static func is_open_air(place: String) -> bool:
+	return place == "piazza" or place.ends_with("_out")
+
+
+## Where `p`, idle at `place`, goes in `sky` (D-139). Each person decides
+## once per block of weather. Visitors have no home here: "" = out of sight.
+func shelter(p: Dictionary, place: String, sky: String, bar_open: bool, world_seed: int, date: int, minute: int) -> String:
+	if data.is_empty() or sky == CLEAR or not is_open_air(place):
+		return place
+	var s: Dictionary = data["shelter"]
+	var roll := absi(hash([world_seed, p["id"], date, minute / int(data["block_minutes"]), "riparo"])) % 100
+	if roll < int(s["brave_pct"]):
+		return place
+	if bar_open and int(p["age"]) >= 18 and roll < int(s["brave_pct"]) + int(s["bar_pct"]):
+		return str(s["bar"])
+	return "" if p.get("tourist", false) else str(p["home"])
+
+
+## Visitors of the `days` before `date`: above 1 if drier than usual for the
+## season, below 1 if wetter. Daytime only (8-20).
+func tourist_factor(world_seed: int, date: int, days: int) -> float:
+	if data.is_empty() or days <= 0:
+		return 1.0
+	var off := 0.0
+	for d in range(maxi(date - days, 0), date):
+		var month := Trade.month_of(d)
+		for minute: int in [480, 720, 960]:
+			off += (float(data["rain_pct"][month]) + float(data["snow_pct"][month])) / 100.0 - (0.0 if at(world_seed, d, minute) == CLEAR else 1.0)
+	return 1.0 + float(data["tourists"]) * off / (3.0 * days)
