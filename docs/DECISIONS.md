@@ -1713,3 +1713,12 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Prezzi:** nessun prezzo fisso: domanda e offerta, con l'offerta che cambia ogni settimana, per l'indice dei prezzi.
 - **Uso:** il cibo si mangia; molti oggetti servono a esercitarsi gratis in una competenza (padella, chitarra, microscopio); tutto si può regalare. Gli altri per ora si possiedono soltanto.
 - **Dati:** `data/definitions/economy/catalogue.json`.
+
+## D-172 — Simpatia, fiducia e antipatia secondo il carattere
+
+- **Richiesta del committente:** niente invidia, rancore o ammirazione come variabili. Ricchezza, successo e fama professionale non danno bonus nelle relazioni; contano reputazione personale, vestiti, empatia. Ogni rapporto ha simpatia, fiducia e conoscenza.
+- **Fiducia:** da 0 a 100, una per direzione; 20 tra sconosciuti. Segue conoscenza e simpatia: al massimo 3 punti in più a settimana, 6 in meno. Tradimento e ricatto tolgono 60 in una volta, promessa mancata e minaccia 40, bugia scoperta 30; un reato visto 15. Serve per mettersi insieme, fare un patto, confidare un sogno, credere a una promessa.
+- **Antipatia forte (da -40):** metà degli incontri segue il carattere. Aperto: provoca, e sotto -70 può finire a botte. Subdolo (poco onesto): sorride e parla male alle spalle. Schivo: evita. Freddo: risponde male. L'altra metà resta normale, così si può fare pace. La stessa cosa vale verso il giocatore; lo attacca solo chi è di carattere aperto e impulsivo. Il subdolo si scopre con empatia almeno 40.
+- **Empatia:** chi ne ha soffre meno i litigi. Il giocatore vede sulla scheda se qualcuno è in lutto, sta male o ha problemi di soldi, può chiedere «Come stai davvero?» e separa meglio le risse.
+- **Scelta nostra:** il committente consigliava il comportamento secondo il carattere; l'abbiamo preso come deciso. Il sabotaggio per ora è solo parlare male.
+- **Prova:** quattro partite casuali da 40 giorni, nessun errore; 6 risse in tutto (9 prima), coppie quasi uguali. Tra abitanti l'antipatia forte è rara: da 2 a 11 sentimenti per paese, su circa 12.000.

@@ -11,6 +11,7 @@ extends RefCounted
 ## Pure: tick() returns the updated links and what happened.
 
 const Calendar := preload("res://scripts/simulation/calendar.gd")
+const Feelings := preload("res://scripts/social/feelings.gd")
 const PATH := "res://data/definitions/social/npc_interactions.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -137,8 +138,8 @@ func meet(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, w
 	var kind := _pick(a, b, l, people, absi(h))
 	if kind.is_empty():
 		return {}
-	var wa := int(kind["wa"])
-	var wb := int(kind["wb"])
+	var wa := Feelings.hurt(int(kind["wa"]), a)
+	var wb := Feelings.hurt(int(kind["wb"]), b)
 	if kind.get("flirt", false):
 		var back: int = attraction.attraction(b, a)
 		wb = int(data["flirt_reply_up"]) if back >= int(data["flirt_reply_like"]) else int(data["flirt_reply_down"])
@@ -155,6 +156,9 @@ func meet(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, w
 
 
 func _pick(a: Dictionary, b: Dictionary, l: Dictionary, people: Dictionary, h: int) -> Dictionary:
+	# D-172: half the times, who cannot stand the other acts by character.
+	if int(l["warmth"][a["id"]]) <= Feelings.DISLIKE and absi(hash([h, "antipatia"])) % 100 < int(data.get("dislike_pct", 0)):
+		return data["dislike"].get(Feelings.style(a), {})  # "avoid": they do not meet
 	# Rare turns first (D-036): the norm holds, with the odd exception.
 	var r := float(h % 10000) / 100.0
 	var wild := str(a.get("exceptional", "")) == "wildcard" or str(b.get("exceptional", "")) == "wildcard"
@@ -232,7 +236,7 @@ func describe(id: String, links: Dictionary, names: Dictionary) -> String:
 	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	var parts := PackedStringArray()
 	for r: Array in rows.slice(0, 3):
-		parts.append("%s (simpatia %d, confidenza %d)" % [names.get(r[1], r[1]), r[0], int(r[2]["familiarity"])])
+		parts.append("%s (simpatia %d, fiducia %d, confidenza %d)" % [names.get(r[1], r[1]), r[0], Feelings.of_link(r[2], id), int(r[2]["familiarity"])])
 	var text := "Più vicini: " + ", ".join(parts)
 	var cold: Array = rows.filter(func(r: Array) -> bool: return r[0] <= -20)
 	if not cold.is_empty():
@@ -260,4 +264,8 @@ static func from_saved(d: Variant) -> Dictionary:
 			if typeof(e) == TYPE_DICTIONARY:
 				entries.append({"day": int(e.get("day", 0)), "kind": str(e.get("kind", "")), "by": str(e.get("by", ""))})
 		out[k] = {"familiarity": int(l.get("familiarity", 0)), "warmth": w, "log": entries}
+		if typeof(l.get("trust")) == TYPE_DICTIONARY:
+			out[k]["trust"] = {}
+			for id: String in l["trust"]:
+				out[k]["trust"][id] = int(l["trust"][id])
 	return out

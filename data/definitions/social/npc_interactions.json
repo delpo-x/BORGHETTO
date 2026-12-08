@@ -27,7 +27,13 @@
 		{"id": "flirt", "weight": 8, "flirt": true, "familiarity": 1, "wa": 3, "wb": 0, "label": "ha fatto il galante"}
 	],
 	"bubble_seconds": 4.0,
-	"far": {"greet": "Ciao!", "chat": "...", "joke": "Ah ah!", "help": "...", "argue": "!", "flirt": "...", "feud": "!!", "bond": "..."},
+	"far": {"greet": "Ciao!", "chat": "...", "joke": "Ah ah!", "help": "...", "argue": "!", "flirt": "...", "feud": "!!", "bond": "...", "snub": "...", "spite": "...", "provoke": "!!"},
+	"dislike_pct": 50,
+	"dislike": {
+		"cold": {"id": "snub", "familiarity": 0, "wa": 0, "wb": -3, "label": "ha risposto male"},
+		"sly": {"id": "spite", "familiarity": 0, "wa": 0, "wb": 0, "label": "ha sorriso e poi ha sparlato"},
+		"open": {"id": "provoke", "familiarity": 0, "wa": -2, "wb": -6, "label": "ha provocato"}
+	},
 	"lines": {
 		"greet": {"a": ["Buongiorno!", "Ciao!", "Salve!"], "b": ["Ciao!", "Buongiorno a te.", "Ehi, ciao."]},
 		"chat": {"a": ["Come va?", "Che giornata, eh?", "Tutto bene a casa?"], "b": ["Si tira avanti.", "Eh, non me ne parlare.", "Tutto bene, grazie."]},
@@ -36,7 +42,10 @@
 		"argue": {"a": ["Non sono d'accordo.", "Ma che dici?"], "b": ["Lascia perdere.", "Sempre a polemizzare."]},
 		"flirt": {"a": ["Oggi sei proprio in forma.", "Ti offro un caffè?"], "b": ["Ma dai...", "Vedremo."]},
 		"feud": {"a": ["Basta, non ti voglio più vedere!", "Questa non te la perdono."], "b": ["Benissimo, vattene!", "Fai come ti pare!"]},
-		"bond": {"a": ["Posso dirti una cosa che non ho mai detto?", "Con te posso parlare."], "b": ["Certo, sono qui.", "Grazie di fidarti."]}
+		"bond": {"a": ["Posso dirti una cosa che non ho mai detto?", "Con te posso parlare."], "b": ["Certo, sono qui.", "Grazie di fidarti."]},
+		"snub": {"a": ["Non ho tempo.", "Ah, sei tu."], "b": ["Che modi.", "Come vuoi."]},
+		"spite": {"a": ["Ma che piacere vederti!", "Ti trovo benissimo."], "b": ["Grazie.", "Anche tu."]},
+		"provoke": {"a": ["Ancora in giro, tu?", "Hai un bel coraggio a farti vedere."], "b": ["Lasciami in pace.", "Cosa vuoi da me?"]}
 	},
 	"rare": [
 		{"id": "feud", "rate": 0.4, "familiarity": 2, "wa": -25, "wb": -25, "label": "hanno litigato di brutto"},

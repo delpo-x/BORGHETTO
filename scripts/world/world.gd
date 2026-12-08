@@ -29,6 +29,7 @@ const PlayerRelations := preload("res://scripts/social/player_relations.gd")
 const SocialOps := preload("res://scripts/social/social_ops.gd")
 const Courtship := preload("res://scripts/social/courtship.gd")
 const DayQuirks := preload("res://scripts/npc/day_quirks.gd")
+const Feelings := preload("res://scripts/social/feelings.gd")
 const NpcInteractions := preload("res://scripts/social/npc_interactions.gd")
 const Needs := preload("res://scripts/npc/needs.gd")
 const Custody := preload("res://scripts/social/custody.gd")
@@ -2836,11 +2837,13 @@ func _affair_found(d: Dictionary, events: Array) -> void:
 	for pair: Array in [[d["partner"], d["cheater"], int(f["betrayal_warmth"])], [d["partner"], d["lover"], int(f["lover_warmth"])]]:
 		if pair[1] == PLAYER_ID:
 			var pr: Dictionary = relations.get(pair[0], PlayerRelations.empty())
+			pr["trust"] = maxi(0, Feelings.of_player(pr) - Feelings.BETRAYAL)
 			pr["warmth"] = clampi(int(pr["warmth"]) + int(pair[2]), -100, 100)
 			relations[pair[0]] = pr
 			continue
 		var lk := NpcInteractions.key(pair[0], pair[1])
 		var l: Dictionary = links.get(lk, {"familiarity": 10, "warmth": {}})
+		Feelings.hit_link(l, pair[0], -Feelings.BETRAYAL)
 		var wm: Dictionary = l.get("warmth", {})
 		wm[pair[0]] = clampi(int(wm.get(pair[0], 0)) + int(pair[2]), -100, 100)
 		l["warmth"] = wm
@@ -3807,7 +3810,7 @@ func _dream_asked(npc_id: String, p: Dictionary) -> void:
 	var why := ""
 	if int(p["age"]) < 18:
 		why = "minor"
-	elif int(rel["familiarity"]) < int(_goals.data["tell_familiarity"]) or int(rel["warmth"]) < 0:
+	elif int(rel["familiarity"]) < int(_goals.data["tell_familiarity"]) or int(rel["warmth"]) < 0 or Feelings.of_player(rel) < Feelings.SECRET:
 		why = "stranger"
 	elif g.is_empty():
 		why = "none"
@@ -4496,7 +4499,7 @@ func _fight_starts() -> void:
 	for id: String in _views:
 		var v: Node2D = _views[id]
 		if is_instance_valid(v) and v.visible and v.place_id != Custody.CELLS and v.position.distance_to(_player.position) <= float(s["cells"]) * (0.3 if _player.is_low() else 1.0) * _tile_size \
-				and _combat.starts(people_by_id[id], int(relations.get(id, {}).get("warmth", 0)), absi(hash([int(population.get("seed", 0)), id, clock.quarter(), "attacca"])) % 100):
+				and Feelings.style(people_by_id[id]) == "open" and _combat.starts(people_by_id[id], int(relations.get(id, {}).get("warmth", 0)), absi(hash([int(population.get("seed", 0)), id, clock.quarter(), "attacca"])) % 100):
 			_attackers[id] = clock.day()
 			_foes[id] = 1.5
 			v.say(str(s["lines"][absi(hash([id, clock.day()])) % (s["lines"] as Array).size()]), 2.5, _camera.zoom.x)
@@ -4547,7 +4550,7 @@ func _brawl_choice(id: String) -> void:
 	for i: String in b["who"]:
 		hot = maxi(hot, int(people_by_id[i]["traits"].get("impulsiveness", 50)))
 	var told := "Li separi. Tornano a casa borbottando, ma nessuno si è fatto male."
-	if absi(hash([int(population.get("seed", 0)), b["quarter"], b["who"], "separa"])) % 100 < int(_combat.data["brawl"]["split_base"]) + (50 - hot) / 2:
+	if absi(hash([int(population.get("seed", 0)), b["quarter"], b["who"], "separa"])) % 100 < int(_combat.data["brawl"]["split_base"]) + (50 - hot) / 2 + int((_skills.level(_me(), "empathy") - 25.0) / 3.0):
 		_group_warm(b["who"], int(_combat.data["brawl"]["warmth"]))
 		_player_deed("aiuta")
 	else:
@@ -6248,6 +6251,7 @@ func live_week() -> Dictionary:
 		suits.append_array(_school_week())
 		_study_week()
 		suits.append_array(_skills_week())
+		_feelings_week()
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
@@ -6368,7 +6372,12 @@ func open_npc_card(npc_id: String) -> void:
 	var sections := NpcCard.describe(p, people_by_id, _gen, home_title(p),
 		Config.get_bool("game.debug_mode", false), PackedStringArray(knowledge.get(npc_id, [])))
 	var at := 2 if NpcCard.section(sections, "Aspetto") != "" else 1
-	var bond := PlayerRelations.describe(relations.get(npc_id, {}))
+	var shown: Dictionary = relations.get(npc_id, {})
+	if _hates_me(p) == "sly" and _skills.level(_me(), "empathy") < 40.0:
+		shown = shown.merged({"warmth": 20, "trust": 40}, true)  # they hide it well
+	var bond := PlayerRelations.describe(shown)
+	if int(shown.get("familiarity", 0)) >= 15:
+		bond += " Si fida di te." if Feelings.of_player(shown) >= 50 else " Non si fida di te." if Feelings.of_player(shown) < 15 else ""
 	var fame := Reputation.opinion(reputation, npc_id)
 	if fame >= 5:
 		bond += " Ha sentito parlare bene di te."
@@ -6417,7 +6426,7 @@ func open_npc_card(npc_id: String) -> void:
 		sections.append(["Rapporti in paese (dato interno, debug)", _meetings.describe(npc_id, links, _names())])
 	if Config.get_bool("game.debug_mode", false) and relations.has(npc_id):
 		var r: Dictionary = relations[npc_id]
-		sections.append(["Rapporto (dato interno, debug)", "confidenza %d/100, simpatia %d" % [int(r["familiarity"]), int(r["warmth"])]])
+		sections.append(["Rapporto (dato interno, debug)", "confidenza %d/100, simpatia %d, fiducia %d; antipatia: %s" % [int(r["familiarity"]), int(r["warmth"]), Feelings.of_player(r), Feelings.style(p)]])
 	_hud.npc_card.show_card(p, sections, knows(npc_id, "name"))
 
 
@@ -6445,6 +6454,11 @@ func open_dialogue(npc_id: String) -> void:
 	var p: Dictionary = people_by_id.get(npc_id, {})
 	if p.is_empty() or _transitioning:
 		return
+	var hate := _hates_me(p)
+	if hate == "avoid" and _on_call == "" and visit.is_empty() and absi(hash([npc_id, clock.day(), "evita"])) % 2 == 0 and npc_where(p, clock.minute_of_day()) != str(_workplaces.get(p.get("job", ""), "-")):
+		_message_cell = player_cell()
+		_hud.show_message(NpcCard.title_of(p, knows(npc_id, "name")), "Ti vede, abbassa lo sguardo e tira dritto.")
+		return
 	if _hud.map_panel.visible:
 		_hud.map_panel.hide_map()
 	_hud.hide_message()
@@ -6471,7 +6485,10 @@ func open_dialogue(npc_id: String) -> void:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "project", "label": _projects.text("topic", {"label": _projects.kind(pr["id"])["label"]}), "keywords": []})
 	if not _shop.data.is_empty() and _on_call == "":
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "gift", "label": _shop.text("gift_topic"), "keywords": []})
+	topics.insert(maxi(topics.size() - 1, 0), {"id": "comfort", "label": "Come stai davvero?", "keywords": []})
 	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), topics)
+	if hate in ["cold", "open", "sly"]:
+		_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), {"cold": "Dimmi, ma in fretta.", "open": "Ancora tu? Hai un bel coraggio.", "sly": "Ma che piacere vederti!"}[hate], false)
 	_refresh_actions(npc_id)
 
 
@@ -6580,6 +6597,7 @@ func _meet_tick() -> void:
 			if ev["kind"] == "feud" and not _crimes.data.is_empty() and _crimes.brawl(people_by_id[ev["a"]], people_by_id[ev["b"]],
 					Crimes.roll(int(population["seed"]), quarter, "brawl", ev["a"] + ev["b"])):
 				_brawl([ev["a"], ev["b"]], where[ev["a"]], quarter, where, quarter == q)
+			_dislike_shown(ev, quarter, where, quarter == q)
 			_seen_encounter(ev, quarter, where)
 			if not ev["again"]:
 				_spread(ev, quarter)
@@ -6588,6 +6606,75 @@ func _meet_tick() -> void:
 			_promises_due(int(quarter * 15 / 1440) + 1)
 		if minute == 0 and not _gossip.data.is_empty():
 			gossip = _gossip.forget(gossip, int(quarter * 15 / 1440) + 1, Calendar.played_days(int(_gossip.data["forget_days"]) * 7))
+
+
+## D-172: who provokes someone they hate may come to blows; who smiles and
+## speaks ill turns a bystander against the other.
+func _dislike_shown(ev: Dictionary, quarter: int, where: Dictionary, now: bool) -> void:
+	if ev["kind"] == "provoke":
+		var w := int(links[NpcInteractions.key(ev["a"], ev["b"])]["warmth"][ev["a"]])
+		if w <= -70 and not _crimes.data.is_empty() and _crimes.brawl(people_by_id[ev["a"]], people_by_id[ev["b"]], Crimes.roll(int(population["seed"]), quarter, "provoke", ev["a"] + ev["b"]) * 4):
+			_brawl([ev["a"], ev["b"]], where[ev["a"]], quarter, where, now)
+	elif ev["kind"] == "spite":
+		var near: Array = where.keys().filter(func(i: String) -> bool: return where[i] == where[ev["a"]] and not i in [ev["a"], ev["b"]])
+		if not near.is_empty():
+			_think_less(near[absi(hash([quarter, ev["a"], ev["b"]])) % near.size()], ev["b"], 4)
+
+
+## The week of trust; whoever secretly hates the player speaks ill of them.
+func _feelings_week() -> void:
+	var weeks := _span_passed / 7.0
+	for k: String in links:
+		Feelings.week_link(links[k], weeks)
+	for id: String in relations:
+		var r: Dictionary = relations[id]
+		r["trust"] = Feelings.step(Feelings.of_player(r), Feelings.goal(int(r.get("familiarity", 0)), int(r.get("warmth", 0))), weeks)
+	for id: String in relations.keys():
+		var p: Dictionary = people_by_id.get(id, {})
+		var h := absi(hash([int(population.get("seed", 0)), id, clock.day(), "sparla"]))
+		if p.is_empty() or not Lifecycle.is_alive(p) or int(relations[id]["warmth"]) > Feelings.DISLIKE or Feelings.style(p) != "sly" or h % 100 >= 30:
+			continue
+		var ears: Array = relations.keys().filter(func(o: String) -> bool: return o != id and int((links.get(NpcInteractions.key(id, o), {}).get("warmth", {}) as Dictionary).get(o, 0)) >= 20)
+		if not ears.is_empty():
+			var r: Dictionary = relations[ears[(h / 100) % ears.size()]]
+			r["warmth"] = clampi(int(r["warmth"]) - 4, -100, 100)
+
+
+## How a villager who cannot stand the player behaves, "" for the others.
+func _hates_me(p: Dictionary) -> String:
+	return Feelings.style(p) if int(relations.get(p["id"], {}).get("warmth", 0)) <= Feelings.DISLIKE else ""
+
+
+## What weighs on a villager now, "" if nothing.
+func _trouble(p: Dictionary) -> String:
+	if p.has("mourning_until"):
+		return "È in lutto"
+	if quirk_today(p) == "sick":
+		return "Non sta bene"
+	if not economy.is_empty() and (economy["accounts"] as Dictionary).has(p["household"]) and Purse.balance(economy, p["household"]) < 10000:
+		return "Ha problemi di soldi"
+	return ""
+
+
+## A delicate talk: empathy and trust decide if they open up. Once a day.
+func _comfort(npc_id: String, p: Dictionary) -> void:
+	var title := NpcCard.title_of(p, knows(npc_id, "name"))
+	var key := "comfort|%s|%d" % [npc_id, clock.day()]
+	var trouble := _trouble(p)
+	if trouble == "" or _tried.has(key):
+		_hud.dialogue_panel.add_line(title, "Ne abbiamo già parlato." if _tried.has(key) else "Tutto bene, grazie di averlo chiesto.", false)
+		return
+	_tried[key] = true
+	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
+	var trust := Feelings.of_player(rel)
+	if absi(hash([int(population.get("seed", 0)), key])) % 100 >= 25 + int(_skills.level(_me(), "empathy") / 2.0) + trust / 4:
+		_hud.dialogue_panel.add_line(title, "Non mi va di parlarne.", false)
+		return
+	rel["warmth"] = clampi(int(rel["warmth"]) + 6, -100, 100)
+	rel["familiarity"] = clampi(int(rel["familiarity"]) + 3, 0, 100)
+	rel["trust"] = clampi(trust + 5, 0, 100)
+	relations[npc_id] = rel
+	_hud.dialogue_panel.add_line(title, {"È in lutto": "Mi manca tanto. Grazie di essere qui.", "Non sta bene": "Oggi sto male. Mi fa piacere che te ne sei accorto." if str(player.get("gender", "M")) == "M" else "Oggi sto male. Mi fa piacere che te ne sei accorta."}.get(trouble, "I soldi non bastano mai. Parlarne mi fa bene."), false)
 
 
 ## Shoplifting among those shopping now (D-048).
@@ -6739,6 +6826,12 @@ func _think_less(viewer: String, culprit: String, amount: int) -> void:
 	links[NpcInteractions.key(viewer, culprit)] = l
 
 
+func _lose_trust(viewer: String, culprit: String, by: int) -> void:
+	var l: Dictionary = links.get(NpcInteractions.key(viewer, culprit), {})
+	if not l.is_empty():
+		Feelings.hit_link(l, viewer, -by)
+
+
 ## A crime happened: the police may catch who did it (D-048).
 func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictionary) -> void:
 	var officers := 0
@@ -6755,6 +6848,7 @@ func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictio
 		gossip = Gossip.learn(gossip, id, res["record"], day, true)
 		for c: String in who:
 			_think_less(id, c, _gossip.drop(true))
+			_lose_trust(id, c, 15)
 	custody = res["custody"]
 	crimes = _crimes.add(crimes, res["record"])
 	if res["record"]["outcome"] != "unsolved":
@@ -7010,6 +7104,7 @@ func _villager_blackmail(events: Array) -> void:
 			var lk := NpcInteractions.key(victim, str(t["partner"]))
 			var r := _blackmail.resolve(t, int((links.get(lk, {}).get("warmth", {}) as Dictionary).get(victim, 0)), have >= ask, absi(hash([seed, victim, id, clock.day(), "paga"])) % 100)
 			_think_less(victim, id, -int(v["warmth"]))
+			_lose_trust(victim, id, Feelings.BETRAYAL)
 			if r["paid"]:
 				_group_pay(t["household"], p["household"], ask, "ricatto")
 			elif r["confess"]:
@@ -7426,6 +7521,9 @@ func _on_line_sent(topic: String, text: String) -> void:
 	if not _goals.data.is_empty() and (topic == "dream" or (_goals.data["texts"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k))):
 		_dream_asked(npc_id, p)
 		return
+	if topic == "comfort":
+		_comfort(npc_id, p)
+		return
 	if topic.begins_with("bond_"):
 		_bond_asked(npc_id, p, topic.substr(5))
 		return
@@ -7475,7 +7573,7 @@ func _on_line_sent(topic: String, text: String) -> void:
 		"occupation": NpcCard.section(sections, "Occupazione"), "place": place, "text": text, "turn": turn,
 		"seed": int(population.get("seed", 0)), "workplaces": _workplaces, "story": story_text(Gossip.freshest(gossip, npc_id)),
 		"story_seen": Gossip.freshest(gossip, npc_id).get("seen", false),
-		"tone": DayQuirks.shifted_tone(PlayerRelations.shifted_tone(Dialogue.tone(p), _with_fame(p["id"], rel)), quirk_today(p))})
+		"tone": DayQuirks.shifted_tone(PlayerRelations.shifted_tone(Dialogue.tone(p), {"warmth": 20} if _hates_me(p) == "sly" else _with_fame(p["id"], rel)), quirk_today(p))})
 	var facts: Array = knowledge.get(npc_id, [])
 	for f: String in r["learned"]:
 		if not f in facts:
@@ -7603,6 +7701,8 @@ func _remember(npc_id: String, kind: String, weight: int, topic := "", about := 
 		mem = _memory.add(mem, day, "met", int(_memory.data["pin_weight"]))
 	if not kind.is_empty():
 		mem = _memory.add(mem, day, kind, weight, topic, about)
+	if Feelings.MEMORIES.has(kind) and relations.has(npc_id):
+		relations[npc_id]["trust"] = clampi(Feelings.of_player(relations[npc_id]) + int(Feelings.MEMORIES[kind]), 0, 100)
 	memories[npc_id] = mem
 
 
@@ -9200,14 +9300,16 @@ func _good_at(p: Dictionary) -> String:
 
 ## Empathy: what the player senses of someone's character.
 func _read_person(p: Dictionary) -> String:
-	if _skills.level(_me(), "empathy") + int(relations.get(p["id"], {}).get("familiarity", 0)) < 80.0:
-		return ""
+	var sense := _skills.level(_me(), "empathy") + int(relations.get(p["id"], {}).get("familiarity", 0))
+	var now := _trouble(p) + ". " if sense >= 40.0 and _trouble(p) != "" else ""
+	if sense < 80.0:
+		return now
 	var t: Array = (_gen.traits_cat["traits"] as Array).duplicate()
 	t.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absi(int(p["traits"][a["id"]]) - 50) > absi(int(p["traits"][b["id"]]) - 50))
 	var out := PackedStringArray()
 	for x: Dictionary in t.slice(0, 2):
 		out.append("%s %s" % [str(x["name"]), "alta" if int(p["traits"][x["id"]]) > 50 else "bassa"])
-	return ", ".join(out) + "."
+	return now + ", ".join(out) + "."
 
 
 func _study_choice(id: String) -> void:

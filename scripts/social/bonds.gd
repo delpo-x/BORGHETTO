@@ -4,6 +4,7 @@ extends RefCounted
 ##   state = {idea: id or "", believers: [ids], asked: {id: day}, done: [idea
 ##   ids], pacts: {id: {used: day the player asked, due: cents, left: wake-ups}}}
 
+const Feelings := preload("res://scripts/social/feelings.gd")
 const PATH := "res://data/definitions/social/bonds.json"
 
 var data: Dictionary = {}
@@ -86,7 +87,8 @@ func effect(state: Dictionary, key: String) -> float:
 
 func can_pact(state: Dictionary, p: Dictionary, rel: Dictionary) -> bool:
 	return int(p.get("age", 0)) >= 18 and not p.get("tourist", false) and not state["pacts"].has(p["id"]) \
-		and int(rel.get("warmth", 0)) >= int(data["pact"]["warmth"]) and int(rel.get("familiarity", 0)) >= int(data["pact"]["familiarity"])
+		and int(rel.get("warmth", 0)) >= int(data["pact"]["warmth"]) and int(rel.get("familiarity", 0)) >= int(data["pact"]["familiarity"]) \
+		and Feelings.of_player(rel) >= Feelings.PACT
 
 
 ## A wake-up for the pacts. cents: what an ally asks; roll: Callable(id) ->

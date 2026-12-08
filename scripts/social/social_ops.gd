@@ -211,7 +211,7 @@ func pressure_strength(pressure: String, npc: Dictionary, ctx: Dictionary = {}) 
 		# Trust grows with familiarity; a broken promise is never trusted again.
 		if ctx.get("broke_before", false):
 			return 0
-		v = int(d["base"]) + int(ctx.get("rel", {}).get("familiarity", 0)) / int(d["familiarity_divisor"])
+		v = int(d["base"]) + int(ctx.get("rel", {}).get("trust", ctx.get("rel", {}).get("familiarity", 0))) / int(d["familiarity_divisor"])
 	else:
 		v = int(d["base"]) * (100 - int(t.get("honesty", 50))) / 50
 	return clampi(v, 0, int(d["max"]))

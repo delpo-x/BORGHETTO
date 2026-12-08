@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Fiducia nei rapporti, antipatia mostrata secondo il carattere, «Come stai davvero?» (D-172).
 - Catalogo di oggetti da ordinare al telefono, usare e regalare (D-171).
 - Movimenti: correre, accucciarsi, strisciare, scavalcare, sdraiarsi, ballare e altri (D-170).
 - Competenze uguali per abitanti e giocatore: si impara leggendo, facendo, lavorando; si cucina, si ripara, si scrivono libri (D-169).

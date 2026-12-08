@@ -2,6 +2,7 @@ extends RefCounted
 ## Couples between villagers (D-092). Pure decisions over people and links;
 ## the world moves homes and money.
 
+const Feelings := preload("res://scripts/social/feelings.gd")
 const NpcInteractions := preload("res://scripts/social/npc_interactions.gd")
 const PATH := "res://data/definitions/social/couples.json"
 
@@ -45,6 +46,8 @@ func formed(links: Dictionary, people: Dictionary, attraction: RefCounted, seed:
 		var l: Dictionary = links[k]
 		var w: Dictionary = l.get("warmth", {})
 		if int(l.get("familiarity", 0)) < int(data["min_familiarity"]) or int(w.get(a["id"], 0)) < int(data["min_warmth"]) or int(w.get(b["id"], 0)) < int(data["min_warmth"]):
+			continue
+		if mini(Feelings.of_link(l, a["id"]), Feelings.of_link(l, b["id"])) < Feelings.COUPLE:
 			continue
 		if attraction == null or attraction.attraction(a, b) < int(data["min_attraction"]) or attraction.attraction(b, a) < int(data["min_attraction"]):
 			continue

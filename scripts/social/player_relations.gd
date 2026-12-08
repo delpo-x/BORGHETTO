@@ -94,6 +94,8 @@ static func from_saved(d: Variant) -> Dictionary:
 		clean.merge(r, true)
 		for k in ["familiarity", "warmth", "day", "lines_today", "gained_today"]:
 			clean[k] = int(clean[k])
+		if clean.has("trust"):
+			clean["trust"] = int(clean["trust"])
 		clean["greeted_today"] = bool(clean["greeted_today"])
 		out[id] = clean
 	return out
