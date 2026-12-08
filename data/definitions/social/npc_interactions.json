@@ -27,7 +27,7 @@
 		{"id": "flirt", "weight": 8, "flirt": true, "familiarity": 1, "wa": 3, "wb": 0, "label": "ha fatto il galante"}
 	],
 	"bubble_seconds": 4.0,
-	"far": {"greet": "Ciao!", "chat": "...", "joke": "Ah ah!", "help": "...", "argue": "!", "flirt": "...", "feud": "!!", "bond": "...", "snub": "...", "spite": "...", "provoke": "!!"},
+	"far": {"greet": "Ciao!", "chat": "...", "joke": "Ah ah!", "help": "...", "argue": "!", "flirt": "...", "feud": "!!", "bond": "...", "snub": "...", "spite": "...", "provoke": "!!", "confront": "!!"},
 	"dislike_pct": 50,
 	"cool_days": 28,
 	"cool_avoid_pct": 60,
@@ -48,7 +48,8 @@
 		"bond": {"a": ["Posso dirti una cosa che non ho mai detto?", "Con te posso parlare."], "b": ["Certo, sono qui.", "Grazie di fidarti."]},
 		"snub": {"a": ["Non ho tempo.", "Ah, sei tu."], "b": ["Che modi.", "Come vuoi."]},
 		"spite": {"a": ["Ma che piacere vederti!", "Ti trovo benissimo."], "b": ["Grazie.", "Anche tu."]},
-		"provoke": {"a": ["Ancora in giro, tu?", "Hai un bel coraggio a farti vedere."], "b": ["Lasciami in pace.", "Cosa vuoi da me?"]}
+		"provoke": {"a": ["Ancora in giro, tu?", "Hai un bel coraggio a farti vedere."], "b": ["Lasciami in pace.", "Cosa vuoi da me?"]},
+		"confront": {"a": ["Io e te dobbiamo parlare.", "So quello che hai fatto."], "b": ["Non è come pensi.", "Non qui, ti prego."]}
 	},
 	"rare": [
 		{"id": "feud", "rate": 0.4, "familiarity": 2, "wa": -25, "wb": -25, "label": "hanno litigato di brutto"},

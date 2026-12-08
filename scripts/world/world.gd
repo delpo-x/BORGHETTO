@@ -57,6 +57,7 @@ const Groups := preload("res://scripts/social/groups.gd")
 const Politics := preload("res://scripts/social/politics.gd")
 const Projects := preload("res://scripts/social/projects.gd")
 const Artists := preload("res://scripts/world/artists.gd")
+const Brawls := preload("res://scripts/social/brawls.gd")
 const ArtDesk := preload("res://scripts/world/art_desk.gd")
 const TownEvents := preload("res://scripts/simulation/town_events.gd")
 const Legal := preload("res://scripts/economy/legal.gd")
@@ -2848,6 +2849,7 @@ func _affair_found(d: Dictionary, events: Array) -> void:
 		var lk := NpcInteractions.key(pair[0], pair[1])
 		var l: Dictionary = links.get(lk, {"familiarity": 10, "warmth": {}})
 		Feelings.hit_link(l, pair[0], -Feelings.BETRAYAL)
+		Brawls.wrong(l, pair[0], "tradimento", Calendar.date_of(clock.day()))
 		var wm: Dictionary = l.get("warmth", {})
 		wm[pair[0]] = clampi(int(wm.get(pair[0], 0)) + int(pair[2]), -100, 100)
 		l["warmth"] = wm
@@ -2856,6 +2858,8 @@ func _affair_found(d: Dictionary, events: Array) -> void:
 		if p.get("secret_father", "") == d["lover"] and (p.get("parents", []) as Array).has(d["cheater"]):
 			p.erase("secret_father")
 	lovers.erase(d["key"])
+	if d["cheater"] != PLAYER_ID:
+		_family_wrong(d["partner"], d["cheater"])
 	events.append({"kind": "tradimento scoperto", "who": [d["partner"], d["cheater"]], "extra": [d["lover"]]})
 
 
@@ -4529,12 +4533,13 @@ func _fight_starts() -> void:
 
 var _art := ArtDesk.new(self)  # D-175: music and painting
 var _artists := Artists.new(self, _art)  # D-176: villagers who do it too
+var _brawls := Brawls.new()
 var _brawl_now := {}  # D-153: the brawl waiting for the player's choice
 
 
 ## Two villagers come to blows; a player close enough can step in (D-153).
-func _brawl(who: Array, place: String, quarter: int, where: Dictionary, now: bool) -> void:
-	var b := {"who": who, "place": place, "quarter": quarter, "where": where}
+func _brawl(who: Array, place: String, quarter: int, where: Dictionary, now: bool, why: Dictionary) -> void:
+	var b := {"who": who, "place": place, "quarter": quarter, "where": where, "why": why}
 	var near := now and _brawl_now.is_empty() and _can_fight() and _foes.is_empty() and not _autotest() and who.all(func(i: String) -> bool:
 		var v: Variant = _views.get(i)
 		return is_instance_valid(v) and v.visible and v.position.distance_to(_player.position) <= float(_combat.data["brawl"]["cells"]) * _tile_size)
@@ -4542,14 +4547,15 @@ func _brawl(who: Array, place: String, quarter: int, where: Dictionary, now: boo
 		_brawl_goes_on(b)
 		return
 	_brawl_now = b
-	_ask("brawl", "Rissa", "%s e %s si prendono a pugni!" % [NpcCard.title_of(people_by_id[who[0]], knows(who[0], "name")), NpcCard.title_of(people_by_id[who[1]], knows(who[1], "name"))],
+	_ask("brawl", "Rissa", "%s mette le mani addosso a %s, per %s!" % [NpcCard.title_of(people_by_id[who[0]], knows(who[0], "name")), NpcCard.title_of(people_by_id[who[1]], knows(who[1], "name")), _brawls.text(why["kind"])],
 		[{"id": "split", "label": "Separali
 Puoi prendere un pugno"}], "Non immischiarti")
 
 
 func _brawl_goes_on(b: Dictionary) -> void:
 	var seed := int(population.get("seed", 0))
-	_crime("rissa", b["who"], b["place"], b["quarter"], b["where"])
+	_crime("rissa", b["who"], b["place"], b["quarter"], b["where"], _brawls.text(b["why"]["kind"]))
+	_after_brawl(b)
 	for id: String in b["who"]:
 		var v: Variant = _views.get(id)
 		if is_instance_valid(v) and v.visible:
@@ -4558,6 +4564,14 @@ func _brawl_goes_on(b: Dictionary) -> void:
 	var r := absi(hash([seed, b["quarter"], b["who"], "ferito"])) % 100
 	if not _combat.data.is_empty() and r < int(_combat.data["brawl"]["hurt_pct"]):
 		fight["out"][b["who"][r % 2]] = int(_calendar.next_wake(clock.total_minutes))
+
+
+func _after_brawl(b: Dictionary) -> void:
+	var l: Dictionary = links.get(NpcInteractions.key(b["who"][0], b["who"][1]), {})
+	if not l.is_empty():
+		_brawls.aftermath(l, b["why"], Calendar.date_of(int(b["quarter"] * 15 / 1440) + 1))
+	if b["why"]["out"] == "brawl":
+		_family_wrong(b["who"][1], b["who"][0])
 
 
 func _brawl_choice(id: String) -> void:
@@ -4574,6 +4588,8 @@ func _brawl_choice(id: String) -> void:
 	var told := "Li separi. Tornano a casa borbottando, ma nessuno si è fatto male."
 	if absi(hash([int(population.get("seed", 0)), b["quarter"], b["who"], "separa"])) % 100 < int(_combat.data["brawl"]["split_base"]) + (50 - hot) / 2 + int((_skills.level(_me(), "empathy") - 25.0) / 3.0):
 		_group_warm(b["who"], int(_combat.data["brawl"]["warmth"]))
+		b["why"]["out"] = "leaves"  # stopped in time: they part like after a near miss
+		_after_brawl(b)
 		_player_deed("aiuta")
 	else:
 		told = "Ti metti in mezzo e prendi un pugno. Continuano a picchiarsi."
@@ -6282,6 +6298,7 @@ func live_week() -> Dictionary:
 		_study_week()
 		suits.append_array(_skills_week())
 		_feelings_week()
+		suits.append_array(_peace_week(_span_passed / 7.0))
 		_art.week(_span_passed / 7.0)
 		suits.append_array(_artists.week(maxf(_span_passed / 7.0, 0.01)))
 		_housing_week()
@@ -6628,13 +6645,12 @@ func _meet_tick() -> void:
 				continue
 			if ev["rare"]:
 				Log.info("World", "%s e %s: %s" % [ev["a"], ev["b"], ev["label"]])
-			if ev["kind"] == "feud" and not _crimes.data.is_empty() and _crimes.brawl(people_by_id[ev["a"]], people_by_id[ev["b"]],
-					Crimes.roll(int(population["seed"]), quarter, "brawl", ev["a"] + ev["b"])):
-				_brawl([ev["a"], ev["b"]], where[ev["a"]], quarter, where, quarter == q)
-			_dislike_shown(ev, quarter, where, quarter == q)
+			_tempers(ev, quarter, where, quarter == q)
+			_dislike_shown(ev, quarter, where)
 			_seen_encounter(ev, quarter, where)
 			if not ev["again"]:
 				_spread(ev, quarter)
+		_confront_tick(quarter, where, quarter == q)
 		_theft_tick(quarter, where)
 		if minute == 0:
 			_promises_due(int(quarter * 15 / 1440) + 1)
@@ -6642,14 +6658,130 @@ func _meet_tick() -> void:
 			gossip = _gossip.forget(gossip, int(quarter * 15 / 1440) + 1, Calendar.played_days(int(_gossip.data["forget_days"]) * 7))
 
 
-## D-172: who provokes someone they hate may come to blows; who smiles and
-## speaks ill turns a bystander against the other.
-func _dislike_shown(ev: Dictionary, quarter: int, where: Dictionary, now: bool) -> void:
-	if ev["kind"] == "provoke":
-		var w := int(links[NpcInteractions.key(ev["a"], ev["b"])]["warmth"][ev["a"]])
-		if w <= -70 and not _crimes.data.is_empty() and _crimes.brawl(people_by_id[ev["a"]], people_by_id[ev["b"]], Crimes.roll(int(population["seed"]), quarter, "provoke", ev["a"] + ev["b"]) * 4):
-			_brawl([ev["a"], ev["b"]], where[ev["a"]], quarter, where, now)
-	elif ev["kind"] == "spite":
+## D-177: does this clash come to blows? Cause, relation and character, then
+## where they are and who is there (brawls.gd).
+func _tempers(ev: Dictionary, quarter: int, where: Dictionary, now: bool) -> void:
+	if _brawls.data.is_empty() and not _brawls.load_default():
+		return
+	if not _brawls.data["event"].has(ev["kind"]) or _crimes.data.is_empty():
+		return
+	var l: Dictionary = links[NpcInteractions.key(ev["a"], ev["b"])]
+	var a: Dictionary = people_by_id[ev["a"]]
+	var b: Dictionary = people_by_id[ev["b"]]
+	var place := str(where[ev["a"]])
+	var minute := (quarter * 15) % 1440
+	var near: Array = where.keys().filter(func(i: String) -> bool: return where[i] == place and i != a["id"] and i != b["id"])
+	var kids := near.any(func(i: String) -> bool: return int(people_by_id.get(i, {}).get("age", 30)) < 14)
+	var scene := {"event": ev["kind"], "witnesses": near.size(), "kids": kids, "quiet": place in _brawls.data["quiet_places"],
+		"police": near.any(func(i: String) -> bool: return people_by_id.get(i, {}).get("job", "") == "police_officer"),
+		"drunk": _villager_drunk(a, place, minute) or _villager_drunk(b, place, minute),
+		"family": a["household"] == b["household"] or NpcInteractions.close_family(a, b, people_by_id),
+		"boss": place == str(_workplaces.get(a.get("job", ""), "-")) and place == str(_workplaces.get(b.get("job", ""), "-"))}
+	var seen := l.duplicate()
+	if l.has("was_cool"):  # this clash has already set the next weeks apart
+		seen["cool"] = l["was_cool"]
+		l.erase("was_cool")
+	var date := Calendar.date_of(int(quarter * 15 / 1440) + 1)
+	var seed := int(population["seed"])
+	var d := _brawls.decide(seen, a, b, date, scene, Crimes.roll(seed, quarter, "brawl", a["id"] + b["id"]) / 100.0, Crimes.roll(seed, quarter, "leaves", a["id"] + b["id"]) / 100.0)
+	if d.is_empty():
+		return
+	Log.info("World", "tensione: %s contro %s per %s, calore %d, testimoni %d, %s" % [d["by"], d["to"], _brawls.text(d["kind"]), int(d["heat"]), near.size(), "se ne va" if d["out"] == "leaves" else "rissa"])
+	if d["out"] == "brawl":
+		_brawl([d["by"], d["to"]], place, quarter, where, now, d)
+		return
+	_brawls.aftermath(l, d, date)
+	var v: Variant = _views.get(d["to"])
+	if now and is_instance_valid(v) and v.visible:
+		v.say("Lascio perdere. Me ne vado.", 3.0, _camera.zoom.x)
+
+
+var _sore: Array = []  # pairs with a wrong not yet settled, listed once a day
+var _sore_day := -1
+
+
+## Who was wronged faces the other when they find themselves together (D-177).
+func _confront_tick(quarter: int, where: Dictionary, now: bool) -> void:
+	if _brawls.data.is_empty() and not _brawls.load_default():
+		return
+	var day := int(quarter * 15 / 1440) + 1
+	if _sore_day != day:
+		_sore_day = day
+		_sore = links.keys().filter(func(k: String) -> bool: return links[k].has("why"))
+	var minute := (quarter * 15) % 1440
+	if minute < 480 or minute > 1410:
+		return
+	for k: String in _sore:
+		var ids := k.split("|")
+		if not links.has(k) or str(where.get(ids[0], "")) == "" or where.get(ids[0], "") != where.get(ids[1], "-") or where[ids[0]] == Custody.CELLS:
+			continue
+		for pair: Array in [[ids[0], ids[1]], [ids[1], ids[0]]]:
+			var l: Dictionary = links[k]
+			if not l["warmth"].has(pair[0]) or not l["warmth"].has(pair[1]) or Crimes.roll(int(population["seed"]), quarter, "affronta", pair[0] + pair[1]) / 100.0 >= _brawls.confront_pct(l, people_by_id[pair[0]], Calendar.date_of(day)):
+				continue
+			l["why"][pair[0]]["told"] = true
+			Log.info("World", "confronto: %s chiede conto a %s per %s" % [pair[0], pair[1], _brawls.text(l["why"][pair[0]]["kind"])])
+			var ev := {"a": pair[0], "b": pair[1], "kind": "confront", "label": "ha chiesto conto", "rare": true, "again": false, "faint": false}
+			if now:
+				_show_meeting(ev)
+			_seen_encounter(ev, quarter, where)
+			_tempers(ev, quarter, where, now)
+			break
+
+
+## `viewer` holds `kind` against `culprit`.
+func _wrong(viewer: String, culprit: String, kind: String) -> void:
+	if viewer == culprit or not people_by_id.has(viewer) or not people_by_id.has(culprit):
+		return
+	_think_less(viewer, culprit, 0)  # makes sure the link is stored
+	var l: Dictionary = links[NpcInteractions.key(viewer, culprit)]
+	var old: Dictionary = (l.get("why", {}) as Dictionary).get(viewer, {})
+	if str(old.get("kind", "")) != kind or Calendar.date_of(clock.day()) - int(old["date"]) > 91:  # the same thing again is no new wrong
+		Brawls.wrong(l, viewer, kind, Calendar.date_of(clock.day()))
+
+
+## Someone sees or hears that their partner courts another.
+func _jealous(viewer: String, who: Array) -> void:
+	if who.size() == 2 and str(people_by_id.get(viewer, {}).get("partner", "")) == who[0]:
+		_wrong(viewer, who[0], "gelosia")
+		_wrong(viewer, who[1], "gelosia")
+
+
+## The adults of the family take it personally.
+func _family_wrong(victim: String, culprit: String) -> void:
+	for id: String in Lifecycle.close_family(victim, people_by_id):
+		if id != culprit and int(people_by_id[id]["age"]) >= 18 and Lifecycle.is_alive(people_by_id[id]) and not culprit in Lifecycle.close_family(id, people_by_id):
+			_wrong(id, culprit, "famiglia")
+
+
+## Who fought may make peace, weeks later (D-177).
+func _peace_week(weeks: float) -> PackedStringArray:
+	var news := PackedStringArray()
+	if _brawls.data.is_empty() and not _brawls.load_default():
+		return news
+	var date := Calendar.date_of(clock.day())
+	for k: String in links:
+		var l: Dictionary = links[k]
+		if not l.has("brawl") or date < int(l.get("cool", -1)):
+			continue
+		var ids := k.split("|")
+		var a: Dictionary = people_by_id.get(ids[0], {})
+		var b: Dictionary = people_by_id.get(ids[1], {})
+		if a.is_empty() or b.is_empty() or not Lifecycle.is_alive(a) or not Lifecycle.is_alive(b):
+			continue
+		var fond := func(i: String, o: String) -> bool: return int((links.get(NpcInteractions.key(i, o), {}).get("warmth", {}) as Dictionary).get(o, 0)) >= int(_brawls.data["peace"]["friend_warmth"])
+		var friend := living().any(func(p: Dictionary) -> bool: return p["id"] != ids[0] and p["id"] != ids[1] and fond.call(p["id"], ids[0]) and fond.call(p["id"], ids[1]))
+		if Crimes.roll(int(population["seed"]), clock.day(), "pace", k) / 100.0 < _brawls.peace_pct(a, b, friend) * weeks:
+			_brawls.make_peace(l)
+			Log.info("World", "pace: %s e %s%s" % [ids[0], ids[1], ", grazie a un amico comune" if friend else ""])
+			if knows(ids[0], "name") and knows(ids[1], "name"):
+				news.append("%s %s e %s %s hanno fatto pace%s." % [a["first_name"], a["surname"], b["first_name"], b["surname"], ", grazie a un amico comune" if friend else ""])
+	return news
+
+
+## D-172: who smiles and speaks ill turns a bystander against the other.
+func _dislike_shown(ev: Dictionary, quarter: int, where: Dictionary) -> void:
+	if ev["kind"] == "spite":
 		var near: Array = where.keys().filter(func(i: String) -> bool: return where[i] == where[ev["a"]] and not i in [ev["a"], ev["b"]])
 		if not near.is_empty():
 			_think_less(near[absi(hash([quarter, ev["a"], ev["b"]])) % near.size()], ev["b"], 4)
@@ -6778,7 +6910,7 @@ func story_text(s: Dictionary) -> String:
 			var lover: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
 			var who := "te" if not extra.is_empty() and extra[0] == PLAYER_ID else "%s %s" % [lover.get("first_name", "qualcuno"), lover.get("surname", "")]
 			return "%s %s ha scoperto che %s se la intendeva con %s. Una notte di urla." % [when, names[0], names[1], who]
-	var what := "%s hanno fatto a botte" % " e ".join(names) if s["kind"] == "rissa" else ("%s ha ricattato qualcuno" if s["kind"] == "ricatto" else "%s ha rubato in negozio") % names[0]
+	var what := "%s hanno fatto a botte%s" % [" e ".join(names), ", per " + str(s["why"]) if s.has("why") else ""] if s["kind"] == "rissa" else ("%s ha ricattato qualcuno" if s["kind"] == "ricatto" else "%s ha rubato in negozio") % names[0]
 	var end := {"arrested": "Li hanno arrestati." if plural else "L'hanno arrestato.",
 		"reported": "Li hanno denunciati." if plural else "L'hanno denunciato.",
 		"unsolved": "Ma nessuno l'ha fermato." if not plural else "Ma nessuno li ha fermati."}
@@ -6801,6 +6933,8 @@ func _spread(ev: Dictionary, quarter: int) -> void:
 		return
 	for c: String in Gossip.guilty(res["story"]):
 		_blame(ev["b"], c, res["story"]["kind"], res["story"]["id"], false)
+	if res["story"]["kind"] == "tradimento":
+		_jealous(ev["b"], res["story"]["who"])
 
 
 ## A quarrel or a flirt in public is seen by whoever is there (D-053). A
@@ -6824,6 +6958,8 @@ func _seen_encounter(ev: Dictionary, quarter: int, where: Dictionary) -> void:
 		gossip = Gossip.learn(gossip, id, record, record["day"], true)
 		if _gossip.blames(kind):
 			_blame(id, ev["a"], kind, Gossip.story_id(record), true)
+		if kind == "tradimento":
+			_jealous(id, who)
 
 
 ## Life events of the week start as news in the family (D-053).
@@ -6876,7 +7012,7 @@ func _lose_trust(viewer: String, culprit: String, by: int) -> void:
 
 
 ## A crime happened: the police may catch who did it (D-048).
-func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictionary) -> void:
+func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictionary, why: String = "") -> void:
 	var officers := 0
 	for p: Dictionary in living():
 		if p["job"] == "police_officer" and where.get(p["id"], "") == "bld_municipio":
@@ -6884,14 +7020,20 @@ func _crime(kind: String, who: Array, place: String, quarter: int, where: Dictio
 	var r := Crimes.roll(int(population["seed"]), quarter, "caught", ",".join(who)) % 100
 	var day := int(quarter * 15 / 1440) + 1
 	var record := {"day": day, "minute": (quarter * 15) % 1440, "kind": kind, "who": who, "place": place}
+	if why != "":
+		record["why"] = why
 	var seen: Array = Gossip.witnesses(record, where) if not _gossip.data.is_empty() else []
 	var bonus := seen.size() * int(_gossip.data.get("caught_per_witness", 0)) + int(_bonds.effect(bonds, "caught"))
 	var res := _crimes.settle(kind, who, place, day, record["minute"], officers, r, custody, _custody, people_by_id, bonus, Calendar.span)
+	if why != "":
+		res["record"]["why"] = why
 	for id: String in seen:
 		gossip = Gossip.learn(gossip, id, res["record"], day, true)
-		for c: String in who:
+		for c: String in Gossip.guilty(record):
 			_blame(id, c, kind, Gossip.story_id(record), true)
 			_lose_trust(id, c, 15)
+		if kind == "furto" and str(_workplaces.get(people_by_id[id].get("job", ""), "-")) == place:
+			_wrong(id, who[0], "furto")  # robbed under their own nose
 	custody = res["custody"]
 	crimes = _crimes.add(crimes, res["record"])
 	if res["record"]["outcome"] != "unsolved":
@@ -7151,6 +7293,8 @@ func _villager_blackmail(events: Array) -> void:
 			var r := _blackmail.resolve(t, int((links.get(lk, {}).get("warmth", {}) as Dictionary).get(victim, 0)), have >= ask, absi(hash([seed, victim, id, clock.day(), "paga"])) % 100)
 			_think_less(victim, id, -int(v["warmth"]))
 			_lose_trust(victim, id, Feelings.BETRAYAL)
+			if links.has(NpcInteractions.key(victim, id)):
+				Brawls.wrong(links[NpcInteractions.key(victim, id)], victim, "ricatto", Calendar.date_of(clock.day()))
 			if r["paid"]:
 				_group_pay(t["household"], p["household"], ask, "ricatto")
 			elif r["confess"]:

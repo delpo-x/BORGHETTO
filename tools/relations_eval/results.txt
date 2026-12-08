@@ -8,3 +8,8 @@ DOPO {'risse': 35, 'tot': 79, 'finite': 4, 'attive': 31, 'attenuate': 21, 'ostil
  massimo nemici insieme [1, 2, 1, 3, 1, 1, 1, 1] 
  episodi coppie [6, 5, 3, 3, 2, 2, 2, 2, 2, 2] coppie 17 totale 36 oltre 12: 0 
  risse {'>-20': 23, '-39..-20': 12}
+RISSE {'risse': 13, 'tot': 73, 'pace': 21, 'finite': 3, 'attive': 33, 'attenuate': 16, 'evita': 157, 'civili': 88, 'ostili': 25, 'litigi': 9} 
+ attive 3/6/9/12 mesi [[1, 2, 3, 3], [0, 2, 3, 1], [4, 5, 9, 6], [1, 1, 3, 10], [3, 2, 3, 2], [2, 3, 4, 8], [0, 0, 1, 2], [0, 3, 3, 1]] 
+ massimo nemici insieme [2, 1, 1, 8, 1, 2, 1, 1] 
+ episodi coppie [6, 4, 4, 4, 3, 3, 3, 2, 2, 1] coppie 12 totale 34 oltre 12: 0 
+ risse {'>-20': 8, 'una parte <=-40': 3, '-39..-20': 2}

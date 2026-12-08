@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Risse con una causa riconoscibile: confronto, possibilità di andarsene, conseguenze sui rapporti e pace (D-177).
 - Abitanti artisti con le regole del giocatore: imparano, comprano strumenti, suonano in piazza e al bar, dipingono, vendono, fanno mostre. Suono originale per ogni strumento (D-176).
 - Musica e pittura, fase 1: un'abilità per ogni strumento, esibizioni con pubblico e mance, quadri unici da appendere, regalare, vendere ed esporre (D-175).
 - Voci ripetute che pesano sempre meno, colpa del tradimento solo a chi tradisce, nemici che si raffreddano dopo uno scontro (D-174).

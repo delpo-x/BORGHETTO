@@ -77,4 +77,4 @@ func test_any_story_travels_but_only_blame_lowers_opinion() -> void:
 func test_only_who_betrays_is_to_blame() -> void:
 	var G := load("res://scripts/social/gossip.gd")
 	assert_eq(G.guilty({"kind": "tradimento", "who": ["a", "b"]}), ["a"])
-	assert_eq(G.guilty({"kind": "rissa", "who": ["a", "b"]}), ["a", "b"])
+	assert_eq(G.guilty({"kind": "rissa", "who": ["a", "b"]}), ["a"], "chi ha cominciato (D-177)")

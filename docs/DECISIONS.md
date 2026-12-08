@@ -1764,3 +1764,13 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Notorietà:** cresce più in fretta che nella fase 1, anche per il giocatore: bastano 8 ascoltatori per il massimo di una serata, e conta anche ogni vendita.
 - **Suono:** sette campioni fatti da `tools/audio/make_notes.py` con sola matematica, nessun suono di altri. Ogni musicista ha la sua melodia; chi è meno bravo sbaglia, ritarda e salta note. Al massimo 2 musicisti e 8 note insieme. Si spegne dalle impostazioni.
 - **Prova, quattro paesi per un anno, prima di fissare il minimo di quattro artisti:** a fine anno 0, 3, 13 e 9 artisti; 116 esibizioni, 42 quadri, 27 vendite, 4 mostre, due musicisti noti in paese; nessun errore.
+
+## D-177 — Risse credibili
+
+- **Richiesta del committente:** ogni rissa ha una causa riconoscibile; contano relazione, carattere e contesto; ci sono conseguenze e possibile pace. Mai automatica quando due nemici si incontrano. Restano le quattro settimane di raffreddamento e la frequenza iniziale delle antipatie. Contano le storie, non il numero dei litigi.
+- **Causa:** tradimento, ricatto, furto in negozio, gelosia, torto a un familiare, provocazioni ripetute, vecchia lite, conto aperto da una rissa precedente, lite furiosa con qualche bicchiere di troppo. Senza causa non si arriva alle mani, nemmeno odiandosi. Il tempo le toglie peso.
+- **Confronto:** chi ha subito un torto può chiederne conto all'altro, una volta, quando si trovano nello stesso posto. I caratteri aperti lo fanno spesso, gli schivi mai.
+- **Contesto:** testimoni, bambini, vigili, luoghi tranquilli, parentela e lavoro in comune frenano; l'alcol spinge. L'altro può andarsene. Solo maggiorenni.
+- **Conseguenze:** meno simpatia e fiducia, quattro settimane lontani, polizia e voci con la causa. Per la reputazione la colpa è di chi ha cominciato. La famiglia di chi è stato colpito se la prende. Dopo, i due possono fare pace, più facilmente con un amico comune.
+- **Giocatore:** la finestra della rissa dice la causa. Se li separa, si lasciano come dopo una rissa evitata.
+- **Prova, otto paesi per un anno:** 13 risse (35 prima, tutte da una lite casuale), 12 evitate perché uno se ne va, 5 paci, nessun errore. Antipatie forti a fine anno: 33 (31 prima). Con i primi valori le risse erano 3, perciò la tensione è stata alzata. Dopo la prova il freno dei vigili è stato portato da -70 a -90: la misura non lo comprende. Dati in `tools/relations_eval`.

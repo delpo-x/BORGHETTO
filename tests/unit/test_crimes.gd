@@ -27,7 +27,6 @@ func test_data_loads() -> void:
 func test_never_minors() -> void:
 	for r in [0, 1, 2]:
 		assert_false(c.theft(_p("k", 16, 0, 100), "shopping", r))
-		assert_false(c.brawl(_p("k", 17, 50, 100), _p("a", 40), r))
 
 
 func test_honesty_and_impulse_matter() -> void:

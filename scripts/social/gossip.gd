@@ -46,9 +46,9 @@ func blames(kind: String) -> bool:
 
 
 ## Who is to blame in a story: in a betrayal only who betrays, never who was
-## courted (D-174).
+## courted (D-174); in a brawl who started it (D-177).
 static func guilty(story: Dictionary) -> Array:
-	return (story["who"] as Array).slice(0, 1) if story["kind"] == "tradimento" else story["who"]
+	return (story["who"] as Array).slice(0, 1) if story["kind"] in ["tradimento", "rissa"] else story["who"]
 
 
 ## Who saw a crime: everyone at its place then, except the culprits.
@@ -72,6 +72,8 @@ static func learn(state: Dictionary, id: String, record: Dictionary, day: int, s
 	out[id][sid] = {"day": day, "seen": seen, "kind": record["kind"], "who": (record["who"] as Array).duplicate(),
 		"extra": (record.get("extra", []) as Array).duplicate(), "place": str(record.get("place", "")),
 		"outcome": str(record.get("outcome", "")), "crime_day": int(record["day"])}
+	if record.has("why"):
+		out[id][sid]["why"] = record["why"]
 	return out
 
 
@@ -113,6 +115,8 @@ func spread(state: Dictionary, a: Dictionary, b: Dictionary, kind: String, day: 
 		out[b["id"]] = {}
 	out[b["id"]][pick] = {"day": day, "seen": false, "kind": s["kind"], "who": (s["who"] as Array).duplicate(),
 		"extra": (s.get("extra", []) as Array).duplicate(), "place": s["place"], "outcome": s["outcome"], "crime_day": int(s["crime_day"])}
+	if s.has("why"):
+		out[b["id"]][pick]["why"] = s["why"]
 	rec["id"] = pick
 	return {"state": out, "story": rec}
 
@@ -196,6 +200,8 @@ static func from_saved(d: Variant) -> Dictionary:
 					extra.append(str(x))
 			keep[sid] = {"day": int(s.get("day", 0)), "seen": bool(s.get("seen", false)), "kind": str(s["kind"]), "who": who, "extra": extra,
 				"place": str(s.get("place", "")), "outcome": str(s.get("outcome", "")), "crime_day": int(s.get("crime_day", 0))}
+			if s.has("why"):
+				keep[sid]["why"] = str(s["why"])
 		if not keep.is_empty():
 			out[id] = keep
 	return out

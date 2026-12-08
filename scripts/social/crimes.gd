@@ -23,7 +23,7 @@ func load_text(text: String) -> bool:
 	if typeof(d) != TYPE_DICTIONARY or int(d.get("schema_version", -1)) != 1:
 		errors.append("reati: JSON non valido o schema_version non supportata")
 		return false
-	for k in ["min_age", "brawl_from_feud", "theft_per_10000", "theft_activities", "caught_base",
+	for k in ["min_age", "theft_per_10000", "theft_activities", "caught_base",
 			"caught_per_officer", "caught_max", "log_keep", "kinds"]:
 		if not d.has(k):
 			errors.append("reati: manca '%s'" % k)
@@ -43,14 +43,6 @@ func _trait(p: Dictionary, t: String) -> float:
 
 func _adult(p: Dictionary) -> bool:
 	return int(p.get("age", 0)) >= int(data["min_age"])
-
-
-## A serious quarrel between `a` and `b` turns into a brawl? `r` in 0..9999.
-func brawl(a: Dictionary, b: Dictionary, r: int) -> bool:
-	if not _adult(a) or not _adult(b):
-		return false
-	var chance := float(data["brawl_from_feud"]) * maxf(_trait(a, "impulsiveness"), _trait(b, "impulsiveness"))
-	return r < int(chance * 100.0)
 
 
 ## Someone shopping steals this quarter hour? `r` in 0..9999.

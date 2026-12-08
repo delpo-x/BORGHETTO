@@ -8,5 +8,5 @@
 	"drop_heard": 6,
 	"forget_days": 2,
 	"blame_kinds": ["rissa", "furto", "tradimento"],
-	"seen_kinds": {"feud": "lite", "flirt": "corteggiamento"}
+	"seen_kinds": {"feud": "lite", "confront": "lite", "flirt": "corteggiamento"}
 }

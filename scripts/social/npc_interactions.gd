@@ -12,6 +12,7 @@ extends RefCounted
 
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Feelings := preload("res://scripts/social/feelings.gd")
+const Brawls := preload("res://scripts/social/brawls.gd")
 const CLASHES := ["argue", "feud", "snub", "spite", "provoke"]
 const PATH := "res://data/definitions/social/npc_interactions.json"
 
@@ -147,7 +148,11 @@ func meet(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, w
 	l["familiarity"] = clampi(int(l["familiarity"]) + int(kind["familiarity"]), 0, 100)
 	l["warmth"][a["id"]] = clampi(int(l["warmth"][a["id"]]) + wa, -100, 100)
 	l["warmth"][b["id"]] = clampi(int(l["warmth"][b["id"]]) + wb, -100, 100)
+	l.erase("was_cool")
+	if kind["id"] in CLASHES:
+		Brawls.clashed(l, a["id"], kind["id"], Calendar.date_of(day))
 	if kind["id"] in CLASHES and _enemies(l):
+		l["was_cool"] = int(l.get("cool", -1))  # the brawl of this very clash is decided on it
 		l["cool"] = Calendar.date_of(day) + int(data["cool_days"])
 	var entries: Array = l["log"]
 	entries.append({"day": day, "kind": kind["id"], "by": a["id"]})
@@ -162,7 +167,7 @@ func _pick(a: Dictionary, b: Dictionary, l: Dictionary, people: Dictionary, h: i
 	# D-174: after a clash enemies cool down: they mostly keep apart, and when
 	# they do meet they are civil. Later they clash less often, until one of
 	# them has a new reason (Feelings.blame, hit_link).
-	var enemies := _enemies(l)
+	var enemies := _enemies(l) or l.has("brawl")  # who fought keeps apart too (D-177)
 	var cooling := enemies and Calendar.date_of(day) < int(l.get("cool", -1))
 	if cooling and absi(hash([h, "evita"])) % 100 < int(data["cool_avoid_pct"]):
 		return {}
@@ -290,6 +295,7 @@ static func from_saved(d: Variant) -> Dictionary:
 		out[k] = {"familiarity": int(l.get("familiarity", 0)), "warmth": w, "log": entries}
 		if l.has("cool"):
 			out[k]["cool"] = int(l["cool"])
+		Brawls.from_saved(l, out[k])
 		for id: String in _dict(l.get("blame")):
 			for kind: String in _dict(l["blame"][id]):
 				var b := _dict(l["blame"][id][kind])
