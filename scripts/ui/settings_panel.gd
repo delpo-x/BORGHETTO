@@ -27,6 +27,7 @@ var _scale_value: Label
 var _smaller: Button
 var _bigger: Button
 var _motion: Button
+var _sound: Button
 var _span_value: Label
 var _shorter: Button
 var _longer: Button
@@ -99,6 +100,14 @@ func _ready() -> void:
 	var hint := _text(16, A11y.TEXT)
 	hint.text = "Toglie dissolvenze, ingrandimenti e pulsazioni."
 	box.add_child(hint)
+
+	box.add_child(_heading("Musica degli strumenti"))
+	_sound = _button("", 22)
+	_sound.toggle_mode = true
+	_sound.toggled.connect(func(on: bool) -> void:
+		Config.set_user("ui.sound", on)
+		_after_change())
+	box.add_child(_sound)
 
 	box.add_child(_heading("Una giornata di gioco vale"))
 	var srow := HBoxContainer.new()
@@ -214,6 +223,8 @@ func _refresh() -> void:
 	_smaller.disabled = s <= SCALE_MIN
 	_bigger.disabled = s >= SCALE_MAX
 	_motion.set_pressed_no_signal(A11y.reduce_motion())
+	_sound.set_pressed_no_signal(Config.get_bool("ui.sound", true))
+	_sound.text = "Sì" if _sound.button_pressed else "No"
 	_motion.text = "Sì" if _motion.button_pressed else "No"
 	var sp := current_span()
 	_span_value.text = str(Calendar.SPAN_LABELS[sp])

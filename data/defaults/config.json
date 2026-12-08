@@ -10,7 +10,8 @@
 		"camera_zoom_min": 2,
 		"camera_zoom_max": 8,
 		"text_scale": 1.0,
-		"reduce_motion": false
+		"reduce_motion": false,
+		"sound": true
 	},
 	"time": {
 		"game_minutes_per_real_second": 0.5,

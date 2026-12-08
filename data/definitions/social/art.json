@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"_doc": "Music and painting (D-175), the same rules for villagers and player. play: weight of instrument, music and creativity in how well someone plays; paint: painting, creativity, observation. time: share of the result by sessions of work, the last one for any further session. luck: points a single work or evening can vary. reactions: from which score a listener loves, likes or bears it; taste: points by liking. tips: cents before prices and generosity. round: what a happy customer spends more at the bar, and the share of it that goes to who plays. worth: cents of an average painting by an unknown; what a person would pay comes from quality, fame, taste, money and what they already own (art.gd). drop_in: percent of the free adults who come to listen at the bar or within cells of the fountain, plus fame and warmth divided by those numbers; show.visit the same for a show. All values are defaults to tune.",
+	"_doc": "Music and painting (D-175), the same rules for villagers and player. play: weight of instrument, music and creativity in how well someone plays; paint: painting, creativity, observation. time: share of the result by sessions of work, the last one for any further session. luck: points a single work or evening can vary. reactions: from which score a listener loves, likes or bears it; taste: points by liking. tips: cents before prices and generosity. round: what a happy customer spends more at the bar, and the share of it that goes to who plays. worth: cents of an average painting by an unknown; what a person would pay comes from quality, fame, taste, money and what they already own (art.gd). drop_in: percent of the free adults who come to listen at the bar or within cells of the fountain, plus fame and warmth divided by those numbers; show.visit the same for a show. fame_crowd: listeners for the full fame_gain; fame_sale: fame of an artist for a good work sold. All values are defaults to tune.",
 	"play": [0.65, 0.25, 0.1],
 	"paint": [0.75, 0.15, 0.1],
 	"time": [0.55, 0.78, 0.92, 1.0],
@@ -17,11 +17,14 @@
 	"tips": {"love": 250, "like": 80},
 	"round": [350, 0.4],
 	"fame_gain": 5.0,
+	"fame_crowd": 8,
+	"fame_sale": 2.0,
 	"fame_fade": 0.01,
 	"worth": 6000,
 	"spend_max": 0.02,
 	"buyers": 10,
-	"drop_in": {"base": 3, "fame": 8, "warmth": 12, "cells": 12},
+	"villagers": {"_doc": "D-176. age; talent: from which predisposition someone may start; had: percent (times keenness) already at it when the town begins; at_least: how many at the beginning anyway; start_year: percent a year who start later; quit: percent a year; hours a week [base, ambition]; afford: the family must have this many times the price; gig: percent a week of playing in public [base, extraversion]; start, end of tonight's music; sell: percent a week of looking for a buyer; least: lowest price accepted; show_days between shows; known: fame that makes news; study: share of the hours spent on books.", "age": 14, "talent": 58, "had": 20, "at_least": 4, "start_year": 9, "quit": 6, "hours": [3, 5], "afford": 8, "gig": [10, 40], "start": 1110, "end": 1200, "sell": 50, "least": 1500, "show_days": 84, "known": 25, "study": 0.2},
+	"drop_in": {"base": 5, "fame": 8, "warmth": 12, "cells": 12},
 	"show": {"visit": 8, "works": 3, "days": 28, "rent": 8000, "hours": 3, "from": 540, "to": 1020},
 	"genres": {
 		"popolare": {"label": "Musica popolare", "old": 25},

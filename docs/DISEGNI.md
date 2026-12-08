@@ -258,3 +258,4 @@ Fogli originali in `art_ref/arredi/oggetti/`, venti icone per foglio, ritagliate
 - [x] Natura (`f_nature`): bush, pine, dead_tree, tree_stump, rock, pond, wild_flowers, cypress, olive_tree, fallen_log, red_mushrooms, berry_bush.
 - [ ] Mobili e mezzi nuovi non sono ancora piazzati nelle mappe.
 - [x] Pittura: icone item_canvas, item_tempera, item_oil_paints; i quadri sono disegnati dal gioco (`art_picture.gd`).
+- [x] Suoni degli strumenti (`assets/audio`): guitar, violin, trumpet, accordion, flute, keyboard, drum, generati da `tools/audio/make_notes.py`.

@@ -56,6 +56,7 @@ const StreetView := preload("res://scripts/world/street_view.gd")
 const Groups := preload("res://scripts/social/groups.gd")
 const Politics := preload("res://scripts/social/politics.gd")
 const Projects := preload("res://scripts/social/projects.gd")
+const Artists := preload("res://scripts/world/artists.gd")
 const ArtDesk := preload("res://scripts/world/art_desk.gd")
 const TownEvents := preload("res://scripts/simulation/town_events.gd")
 const Legal := preload("res://scripts/economy/legal.gd")
@@ -4013,6 +4014,7 @@ func _update_stalls() -> void:
 ## When the event begins: the town's money moves, once, and a player outside
 ## is told.
 func _event_tick() -> void:
+	_artists.tick()
 	_update_stalls()
 	if town_event.is_empty() or town_event["begun"] or not TownEvents.is_on(town_event, clock.day(), clock.minute_of_day()):
 		return
@@ -4526,6 +4528,7 @@ func _fight_starts() -> void:
 
 
 var _art := ArtDesk.new(self)  # D-175: music and painting
+var _artists := Artists.new(self, _art)  # D-176: villagers who do it too
 var _brawl_now := {}  # D-153: the brawl waiting for the player's choice
 
 
@@ -5575,6 +5578,8 @@ func _missions() -> Array:
 			out.append({"title": "Sogni realizzati", "text": "\n".join(PackedStringArray(dream_state["done"].map(func(i: String) -> String: return _dreams.dream(i)["label"])))})
 	if not town_event.is_empty() and not town_event["joined"] and int(town_event["day"]) == clock.day() and clock.minute_of_day() < int(town_event["end"]):
 		out.append({"title": "Oggi in paese", "text": _town.notice(town_event)})
+	if not _artists.gig().is_empty() and clock.minute_of_day() < int(_artists.gig()["end"]):
+		out.append({"title": "Musica", "text": _artists.notice()})
 	if str(work_state.get("job", "")) != "" and _work.offers.has(work_state["job"]):
 		var o: Dictionary = _work.offers[work_state["job"]]
 		out.append({"title": "Il tuo lavoro", "text": "%s, ore %s." % [o["label"], PlayerWork.hours_label(o)]})
@@ -6278,6 +6283,7 @@ func live_week() -> Dictionary:
 		suits.append_array(_skills_week())
 		_feelings_week()
 		_art.week(_span_passed / 7.0)
+		suits.append_array(_artists.week(maxf(_span_passed / 7.0, 0.01)))
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
@@ -6511,6 +6517,8 @@ func open_dialogue(npc_id: String) -> void:
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "project", "label": _projects.text("topic", {"label": _projects.kind(pr["id"])["label"]}), "keywords": []})
 	if not _shop.data.is_empty() and _on_call == "":
 		topics.insert(maxi(topics.size() - 1, 0), {"id": "gift", "label": _shop.text("gift_topic"), "keywords": []})
+	if not _artists.topic(p).is_empty():
+		topics.insert(maxi(topics.size() - 1, 0), _artists.topic(p))
 	topics.insert(maxi(topics.size() - 1, 0), {"id": "comfort", "label": "Come stai davvero?", "keywords": []})
 	_hud.dialogue_panel.show_dialogue(npc_id, NpcCard.title_of(p, knows(npc_id, "name")), topics)
 	if hate in ["cold", "open", "sly"]:
@@ -6963,6 +6971,9 @@ func npc_where(p: Dictionary, minute: int) -> String:
 		return str(rite["place"])  # at a funeral (D-061)
 	if TownEvents.is_on(town_event, clock.day(), minute) and (town_event["crowd"] as Array).has(p["id"]):
 		return str(_town.data["place"])  # in the piazza (D-120)
+	var music := _artists.where(p["id"], minute)
+	if music != "" and quirk_today(p) != "sick":
+		return music  # plays or listens tonight (D-176)
 	if p.get("tourist", false):
 		return _sheltered(p, _trade.tourist_where(p, minute, clock.day()), minute)
 	var calls := house_calls_today()
@@ -7556,6 +7567,9 @@ func _on_line_sent(topic: String, text: String) -> void:
 		return
 	if not _goals.data.is_empty() and (topic == "dream" or (_goals.data["texts"]["keywords"] as Array).any(func(k: String) -> bool: return text.to_lower().contains(k))):
 		_dream_asked(npc_id, p)
+		return
+	if topic == "art":
+		_artists.talk(p)
 		return
 	if topic == "comfort":
 		_comfort(npc_id, p)
@@ -9249,6 +9263,19 @@ func _order_price(id: String) -> int:
 	return _shop.order_price(id, int(population.get("seed", 0)), clock.day() / 7, _cpi())
 
 
+## `from` pays an object of the catalogue to who sells it.
+func _pay_order(from: String, id: String, cents: int) -> bool:
+	var job := ""
+	for g: Dictionary in _shop.catalogue.get("groups", []):
+		if g["items"].has(id):
+			job = g["job"]
+	if job != "":
+		return _order(from, job, cents, "ordine") > 0
+	var r := _purse.pay(economy, from, Business.OUTSIDE, cents, "ordine", clock.day(), clock.minute_of_day())
+	economy = r["state"]
+	return r["ok"]
+
+
 ## Objects ordered by phone (D-171): a shop of the town sells them, or outside.
 func _orders_choice(id: String) -> void:
 	var groups: Array = _shop.catalogue.get("groups", [])
@@ -9274,14 +9301,7 @@ func _orders_choice(id: String) -> void:
 		if Purse.balance(economy, Purse.PLAYER) < cents:
 			_charge(Business.OUTSIDE, cents, "")  # says how much is missing
 			return
-		var job := ""
-		for g: Dictionary in groups:
-			if g["items"].has(id):
-				job = g["job"]
-		if job == "":
-			_charge(Business.OUTSIDE, cents, "ordine")
-		else:
-			_order(Purse.PLAYER, job, cents, "ordine")
+		_pay_order(Purse.PLAYER, id, cents)
 	goods = Shop.add(goods, id, 1)
 	Log.info("World", "ordine: %s" % id)
 	_hud.show_message("Consegnato", "%s, %s. È in tasca: puoi usarlo o regalarlo." % [_shop.item(id)["label"], Purse.money(cents)])

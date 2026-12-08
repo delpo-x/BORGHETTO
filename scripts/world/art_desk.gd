@@ -83,11 +83,13 @@ func week(weeks: float) -> void:
 	for p: Dictionary in w.living() + [me]:
 		if p.has("art_fame"):
 			art.fade(p, weeks)
-	me["sold_art"] = float(me.get("sold_art", 0.0)) * pow(0.85, weeks)
-	for id: String in (me.get("heard", {}) as Dictionary).keys():
-		me["heard"][id] = float(me["heard"][id]) * pow(0.7, weeks)
-		if float(me["heard"][id]) < 0.1:
-			me["heard"].erase(id)
+	for p: Dictionary in w.living() + [me]:
+		if p.has("sold_art"):
+			p["sold_art"] = float(p["sold_art"]) * pow(0.85, weeks)
+		for id: String in (p.get("heard", {}) as Dictionary).keys():
+			p["heard"][id] = float(p["heard"][id]) * pow(0.7, weeks)
+			if float(p["heard"][id]) < 0.1:
+				p["heard"].erase(id)
 
 
 # --- music ---------------------------------------------------------------------------
@@ -135,24 +137,76 @@ func _audience() -> Array:
 	for id: String in w._views:
 		if is_instance_valid(w._views[id]) and w._views[id].visible and w.people_by_id.has(id) and (w.current_zone.kind == "interior" or (w._cell_of(w._views[id]) - w.player_cell()).length() <= float(w._rep.data["sight_cells"])):
 			out.append(w.people_by_id[id])
-	out.append_array(_drop_in(out))
+	if _here() == "bar" or _here() == "street" and w.current_zone.interactables.any(func(i: Dictionary) -> bool:
+			return i["id"] == w._town.data["anchor"] and (i["cell"] - w.player_cell()).length() <= float(art.data["drop_in"]["cells"])):
+		out.append_array(drop_in(w._me(), _here(), w.clock.minute_of_day(), out))
 	return out
 
 
-## In an hour of music at the bar or near the fountain someone who is at home
+## How much `id` likes `artist` (the player or a villager).
+func warmth(id: String, artist: String) -> int:
+	if artist == w.PLAYER_ID:
+		return int(w.relations.get(id, {}).get("warmth", 0))
+	return int((w.links.get(w.NpcInteractions.key(id, artist), {}).get("warmth", {}) as Dictionary).get(id, 0))
+
+
+func _warm(id: String, artist: String, by: int) -> void:
+	if artist == w.PLAYER_ID:
+		var rel: Dictionary = w.relations.get(id, w.PlayerRelations.empty())
+		rel["warmth"] = clampi(int(rel["warmth"]) + by, -100, 100)
+		w.relations[id] = rel
+		return
+	var l: Dictionary = w.links.get(w.NpcInteractions.key(id, artist), {})
+	if l.has("warmth") and l["warmth"].has(id):  # only among people who know each other
+		l["warmth"][id] = clampi(int(l["warmth"][id]) + by, -100, 100)
+
+
+## In an hour of music at the bar or in the piazza someone who is at home
 ## comes by: more for a known musician, a friend, in good weather.
-func _drop_in(there: Array) -> Array:
-	var me: Dictionary = w._me()
-	var m: int = w.clock.minute_of_day()
+func drop_in(who: Dictionary, place: String, m: int, there: Array = []) -> Array:
 	var c: Dictionary = art.data["drop_in"]
-	if m >= int(art.data["late_from"]) or m < int(art.data["early_to"]) or _here() == "home":
-		return []
-	if _here() == "street" and (w.sky(m) != Weather.CLEAR or not w.current_zone.interactables.any(func(i: Dictionary) -> bool:
-			return i["id"] == w._town.data["anchor"] and (i["cell"] - w.player_cell()).length() <= float(c["cells"]))):
+	if m >= int(art.data["late_from"]) or m < int(art.data["early_to"]) or place == "home" or (place == "street" and w.sky(m) != Weather.CLEAR):
 		return []
 	return w.living().filter(func(p: Dictionary) -> bool:
-		var pull := float(c["base"]) + Art.fame(me, "music") / float(c["fame"]) + maxi(0, int(w.relations.get(p["id"], {}).get("warmth", 0))) / float(c["warmth"])
-		return int(p["age"]) >= 18 and not p.get("tourist", false) and not p.has("mourning_until") and not p in there and absi(hash([_seed(), w.clock.day(), m / 60, p["id"], "ascolta"])) % 1000 < pull * 10.0 			and w.quirk_today(p) != "sick" and w.routine_where(p, m, w.clock.day()) == p["home"])
+		var pull := float(c["base"]) + Art.fame(who, "music") / float(c["fame"]) + maxi(0, warmth(p["id"], who["id"])) / float(c["warmth"])
+		return int(p["age"]) >= 18 and p["id"] != who["id"] and not p.get("tourist", false) and not p.has("mourning_until") and absi(hash([_seed(), w.clock.day(), m / 60, p["id"], who["id"], "ascolta"])) % 1000 < pull * 10.0 \
+			and not p in there and w.quirk_today(p) != "sick" and w.routine_where(p, m, w.clock.day()) == p["home"])
+
+
+## An hour of music by `who`, the player or a villager: the same rules.
+## Returns {quality, count, tips, fee}.
+func perform(who: Dictionary, instrument: String, genre: String, place: String, crowd: Array, minute: int) -> Dictionary:
+	var seed := _seed()
+	var at := int(w.clock.total_minutes)
+	var account: String = Purse.PLAYER if who["id"] == w.PLAYER_ID else str(who["household"])
+	var quality := clampf(art.playing(w._skills, who, instrument) + art.luck(hash([seed, at, who["id"], "serata"])), 0.0, 100.0)
+	var felt: Array = []
+	var count := {"love": 0, "like": 0, "bear": 0, "hate": 0}
+	var tips := 0
+	var spent := 0
+	var heard: Dictionary = who.get_or_add("heard", {})
+	for p: Dictionary in crowd:
+		var f := art.reaction(p, quality, genre, minute, seed)
+		felt.append(f)
+		count[f] += 1
+		var again := float(heard.get(p["id"], 0.0))
+		# A nice moment together, not a prize for being good: once in a while.
+		if again < 1.0 and f != "bear" and not p.get("tourist", false):
+			_warm(p["id"], who["id"], {"love": 2, "like": 1, "hate": -1}[f])
+		heard[p["id"]] = again + 1.0
+		if w.economy.is_empty() or str(p.get("household", "")) == account:
+			continue
+		var from: String = w.Business.OUTSIDE if p.get("tourist", false) else str(p["household"])
+		var h := hash([seed, at, who["id"], p["id"], "mancia"])
+		if place != "home":
+			tips += _pay(from, account, art.tip(p, f, again, w._cpi(), h), "mancia")
+		if place == "bar" and f in ["love", "like"] and int(p["age"]) >= 18 and str(p.get("job", "")) != "barista":
+			spent += _pay(from, BAR, int(float(art.data["round"][0]) * w._cpi() / (1.0 + again)), "un giro al bar")
+	var fee := _pay(BAR, account, int(spent * float(art.data["round"][1]) / 10.0) * 10, "serata di musica") if spent > 0 else 0
+	if place != "home":
+		Art.add_fame(who, "music", art.fame_from(felt))
+	Log.info("World", "musica: %s %s %s a %s, qualità %d, %s, mance %d, bar %d" % [who["id"], instrument, genre, place, int(quality), count, tips, fee])
+	return {"quality": quality, "count": count, "tips": tips, "fee": fee}
 
 
 func music(id: String) -> void:
@@ -165,6 +219,7 @@ func music(id: String) -> void:
 		var before: float = w._skills.level(me, _tool)
 		var s := _sitting(hours)
 		art.practise(w._skills, me, _tool, s[0], s[1])
+		w._artists.play_mine(_tool, art.data["instruments"][_tool][0], art.playing(w._skills, me, _tool), 7.0)
 		_done(hours)
 		_say(name, "%s: da %.1f a %.1f." % [name, before, w._skills.level(me, _tool)])
 		return
@@ -175,38 +230,12 @@ func music(id: String) -> void:
 		me["played_day"] = w.clock.day()
 		me["played"] = 0
 	me["played"] = int(me["played"]) + 1
-	var seed := _seed()
-	var at := int(w.clock.total_minutes)
-	var place := _here()
 	var crowd := _audience()
-	var quality := clampf(art.playing(w._skills, me, _tool) + art.luck(hash([seed, at, "serata"])), 0.0, 100.0)
-	var felt: Array = []
-	var count := {"love": 0, "like": 0, "bear": 0, "hate": 0}
-	var tips := 0
-	var spent := 0
-	var heard: Dictionary = me.get_or_add("heard", {})
-	for p: Dictionary in crowd:
-		var f := art.reaction(p, quality, genre, w.clock.minute_of_day(), seed)
-		felt.append(f)
-		count[f] += 1
-		var again := float(heard.get(p["id"], 0.0))
-		# A nice moment together, not a prize for being good: once in a while.
-		if again < 1.0 and f != "bear" and not p.get("tourist", false):
-			var rel: Dictionary = w.relations.get(p["id"], w.PlayerRelations.empty())
-			rel["warmth"] = clampi(int(rel["warmth"]) + {"love": 2, "like": 1, "hate": -1}[f], -100, 100)
-			w.relations[p["id"]] = rel
-		heard[p["id"]] = again + 1.0
-		if w.economy.is_empty():
-			continue
-		var from: String = w.Business.OUTSIDE if p.get("tourist", false) else str(p["household"])
-		var h := hash([seed, at, p["id"], "mancia"])
-		if place != "home":
-			tips += _pay(from, Purse.PLAYER, art.tip(p, f, again, w._cpi(), h), "mancia")
-		if place == "bar" and f in ["love", "like"] and int(p["age"]) >= 18 and str(p.get("job", "")) != "barista":
-			spent += _pay(from, BAR, int(float(art.data["round"][0]) * w._cpi() / (1.0 + again)), "un giro al bar")
-	var fee := _pay(BAR, Purse.PLAYER, int(spent * float(art.data["round"][1]) / 10.0) * 10, "serata di musica") if spent > 0 else 0
-	if place != "home":
-		Art.add_fame(me, "music", art.fame_from(felt))
+	var r := perform(me, _tool, genre, _here(), crowd, w.clock.minute_of_day())
+	w._artists.play_mine(_tool, genre, r["quality"], 14.0)
+	var count: Dictionary = r["count"]
+	var tips: int = r["tips"]
+	var fee: int = r["fee"]
 	var s := _sitting(1.0)
 	art.practise(w._skills, me, _tool, s[0], s[1])
 	var told := PackedStringArray()
@@ -218,7 +247,6 @@ func music(id: String) -> void:
 		text += " Mance: %s." % Purse.money(tips)
 	if fee > 0:
 		text += " Il bar ha venduto di più e ti dà %s." % Purse.money(fee)
-	Log.info("World", "musica: %s %s a %s, qualità %d, %s, mance %d, bar %d" % [_tool, genre, place, int(quality), count, tips, fee])
 	_done(1.0)
 	_say(art.data["genres"][genre]["label"], text)
 
@@ -335,6 +363,10 @@ func choice(id: String) -> void:
 			_accept(arg)
 		"show":
 			_show()
+		"buy":
+			w._artists.buy(work(arg))
+		"tip":
+			w._artists.tip(arg)
 
 
 func _sitters() -> void:
@@ -375,16 +407,22 @@ func _work() -> void:
 		easel()
 
 
+## The work on the easel of `who` is done.
+func sign_work(who: Dictionary, name: String) -> Dictionary:
+	who["painted"] = int(who.get("painted", 0)) + 1
+	var a := art.finish(w._skills, who, name, who["easel"], "%s_%d" % [who["id"], int(who["painted"])], Calendar.date_of(w.clock.day()), _seed())
+	who.erase("easel")
+	works().append(a)
+	Log.info("World", "quadro: %s di %s, qualità %d" % [a["title"], who["id"], int(a["quality"])])
+	return a
+
+
 func _finish() -> void:
 	var me: Dictionary = w._me()
 	var e: Dictionary = me.get("easel", {})
 	if e.is_empty() or int(e["sessions"]) < 1:
 		return
-	me["painted"] = int(me.get("painted", 0)) + 1
-	var a := art.finish(w._skills, me, str(w.player.get("name", "")) if str(w.player.get("name", "")) != "" else "Tu", e, "%s_%d" % [w.PLAYER_ID, int(me["painted"])], Calendar.date_of(w.clock.day()), _seed())
-	me.erase("easel")
-	works().append(a)
-	Log.info("World", "quadro: %s, qualità %d" % [a["title"], int(a["quality"])])
+	var a := sign_work(me, str(w.player.get("name", "")) if str(w.player.get("name", "")) != "" else "Tu")
 	w.save_world()
 	_see(a, "Finito. ")
 
@@ -392,7 +430,7 @@ func _finish() -> void:
 func _list() -> void:
 	var options: Array = mine().map(func(a: Dictionary) -> Dictionary: return _row(a, art.describe(a) + ("\nAppeso in casa" if a["hung"] else "")))
 	if _to_show().size() >= int(art.data["show"]["works"]):
-		options.push_front({"id": "show", "label": "Organizza una mostra in Municipio (%d ore)\nSala: %s" % [int(art.data["show"]["hours"]), Purse.money(_rent())]})
+		options.push_front({"id": "show", "label": "Organizza una mostra in Municipio (%d ore)\nSala: %s" % [int(art.data["show"]["hours"]), Purse.money(rent())]})
 	options.append({"id": "easel", "label": "Cavalletto"})
 	w._ask("art", "I tuoi quadri", "Notorietà come artista: %d su 100. Per una mostra servono %d quadri tuoi non appesi." % [roundi(Art.fame(w._me(), "painting")), int(art.data["show"]["works"])], options)
 
@@ -431,27 +469,60 @@ func walls() -> void:
 
 
 func _owned(household: String) -> int:
-	return works().filter(func(a: Dictionary) -> bool: return str(w.people_by_id.get(a["owner"], {}).get("household", "-")) == household).size()
+	return works().filter(func(a: Dictionary) -> bool: return a["owner"] != a["author"] and str(w.people_by_id.get(a["owner"], {}).get("household", "-")) == household).size()
 
 
 func _bid(p: Dictionary, a: Dictionary) -> Array:
-	var me: Dictionary = w._me()
-	var author: Dictionary = me if a["author"] == w.PLAYER_ID else w.people_by_id.get(a["author"], {})
-	return [p["id"], art.would_pay(p, a, Art.fame(author, "painting"), _owned(str(p["household"])), Purse.balance(w.economy, str(p["household"])), float(me.get("sold_art", 0.0)), w._cpi(), _seed())]
+	var who := _author(a)
+	return [p["id"], art.would_pay(p, a, Art.fame(who, "painting"), _owned(str(p["household"])), Purse.balance(w.economy, str(p["household"])), float(who.get("sold_art", 0.0)), w._cpi(), _seed())]
+
+
+func _author(a: Dictionary) -> Dictionary:
+	return w._me() if a["author"] == w.PLAYER_ID else w.people_by_id.get(a["author"], {})
 
 
 func _adults() -> Array:
 	return w.living().filter(func(p: Dictionary) -> bool: return int(p["age"]) >= 18 and not p.get("tourist", false) and not p.has("mourning_until"))
 
 
-## A few people of the town have a look today.
+## A few people of the town have a look today: {id, cents} or {}.
+func best_offer(a: Dictionary) -> Dictionary:
+	var home := str(w.people_by_id.get(a["owner"], {}).get("household", "-"))
+	var pool := _adults().filter(func(p: Dictionary) -> bool: return str(p["household"]) != home)
+	var key := {}
+	for p: Dictionary in pool:
+		key[p["id"]] = absi(hash([_seed(), w.clock.day(), a["id"], p["id"], "compratore"]))
+	pool.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return key[x["id"]] < key[y["id"]])
+	return Art.sale(pool.slice(0, int(art.data["buyers"])).map(func(p: Dictionary) -> Array: return _bid(p, a)))
+
+
+## The painting goes to `to` ("" = someone from outside), who pays its owner.
+func sell(a: Dictionary, to: String, cents: int) -> bool:
+	if a.is_empty() or (to != "" and not w.people_by_id.has(to)):
+		return false
+	var from: String = w.Business.OUTSIDE if to == "" else str(w.people_by_id[to]["household"])
+	var account: String = Purse.PLAYER if a["owner"] == w.PLAYER_ID else str(w.people_by_id[a["owner"]]["household"])
+	if from == account or _pay(from, account, cents, "quadro") == 0:
+		return false
+	hand_over(a, to if to != "" else w.Business.OUTSIDE, cents)
+	return true
+
+
+func hand_over(a: Dictionary, to: String, cents: int) -> void:
+	var who := _author(a)
+	if a["owner"] == a["author"] and not who.is_empty():
+		who["sold_art"] = float(who.get("sold_art", 0.0)) + 1.0
+		Art.add_fame(who, "painting", float(art.data["fame_sale"]) * pow(float(a["quality"]) / 60.0, 2.0))
+	Log.info("World", "quadro venduto: %s da %s a %s, %s, qualità %d" % [a["title"], a["owner"], to, Purse.money(cents), int(a["quality"])])
+	a["owner"] = to
+	a["hung"] = false
+	a["price"] = cents
+
+
 func _seek(a: Dictionary) -> void:
 	if a.is_empty() or a["owner"] != w.PLAYER_ID or w.economy.is_empty():
 		return
-	var pool := _adults()
-	var key := func(p: Dictionary) -> int: return absi(hash([_seed(), w.clock.day(), a["id"], p["id"], "compratore"]))
-	pool.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return key.call(x) < key.call(y))
-	var s := Art.sale(pool.slice(0, int(art.data["buyers"])).map(func(p: Dictionary) -> Array: return _bid(p, a)))
+	var s := best_offer(a)
 	if s.is_empty() or int(s["cents"]) <= 0:
 		_say(a["title"], "Oggi nessuno lo vuole. Riprova un altro giorno, oppure fai una mostra.")
 		return
@@ -470,17 +541,11 @@ func _accept(id: String) -> void:
 		if o[0] != id or int(w.clock.total_minutes) - int(o[3]) > 240:
 			continue
 		var a := work(id)
-		var from: String = w.Business.OUTSIDE if o[1] == "" else str(w.people_by_id[o[1]]["household"])
 		_offers.erase(o)
-		if a.is_empty() or a["owner"] != w.PLAYER_ID or _pay(from, Purse.PLAYER, int(o[2]), "quadro") == 0:
+		if a.is_empty() or a["owner"] != w.PLAYER_ID or not sell(a, o[1], int(o[2])):
 			_say("Offerta", "Non se ne fa niente: i soldi non bastano più.")
 			return
-		a["owner"] = o[1] if o[1] != "" else w.Business.OUTSIDE
-		a["hung"] = false
-		a["price"] = int(o[2])
-		w._me()["sold_art"] = float(w._me().get("sold_art", 0.0)) + 1.0
 		walls()
-		Log.info("World", "quadro venduto: %s a %s, %s" % [a["title"], a["owner"], Purse.money(int(o[2]))])
 		w._diary_note("Hai venduto \"%s\" per %s." % [a["title"], Purse.money(int(o[2]))])
 		w.save_world()
 		if _offers.is_empty():
@@ -494,7 +559,7 @@ func _to_show() -> Array:
 	return mine().filter(func(a: Dictionary) -> bool: return not a["hung"] and a["author"] == w.PLAYER_ID)
 
 
-func _rent() -> int:
+func rent() -> int:
 	return int(float(art.data["show"]["rent"]) * w._cpi() / 100.0) * 100
 
 
@@ -511,53 +576,55 @@ func _show() -> void:
 	if m < int(c["from"]) or m > int(c["to"]):
 		_say("Mostra", "La sala si apre tra le 9 e le 17.")
 		return
-	if not w._charge("comune", _rent(), "sala per la mostra"):
+	if not w._charge("comune", rent(), "sala per la mostra"):
 		return
 	me["shown"] = date
-	var seed := _seed()
-	var guests := _adults().filter(func(p: Dictionary) -> bool:
-		var pull := float(c["visit"]) + Art.fame(me, "painting") / 4.0 + int(w.relations.get(p["id"], {}).get("warmth", 0)) / 4.0 + (int(p["traits"].get("curiosity", 50)) - 50) / 5.0
-		return absi(hash([seed, date, p["id"], "mostra"])) % 100 < pull)
-	var outside := int(Art.fame(me, "painting") / 5.0)
-	var felt: Array = []
-	var bids := {}
-	for a: Dictionary in _to_show():
-		bids[a["id"]] = []
-	for p: Dictionary in guests:
-		var sum := 0.0
-		for a: Dictionary in _to_show():
-			sum += float(a["quality"]) + float(art.data["taste"]) * 0.5 * (art.taste(p, a["subject"], seed) + art.taste(p, a["style"], seed))
-			bids[a["id"]].append(_bid(p, a))
-		sum /= _to_show().size()
-		var f := "hate"
-		for k: String in ["love", "like", "bear"]:
-			if sum >= float(art.data["reactions"][k]):
-				f = k
-				break
-		felt.append(f)
-	for a: Dictionary in _to_show():
-		for i in outside:  # art lovers from other towns
-			var v := {"id": "", "age": 50, "household": "", "n": i}
-			v["id"] = "visit_%d" % i
-			bids[a["id"]].append(["", art.would_pay(v, a, Art.fame(me, "painting"), 1, 2000000, float(me.get("sold_art", 0.0)), w._cpi(), hash([seed, date]))])
-	Art.add_fame(me, "painting", art.fame_from(felt) * 1.5)
-	_offers = []
-	var taken := {}  # one painting per household
 	_done(float(c["hours"]))
-	for id: String in bids:
-		var s := Art.sale(bids[id].filter(func(b: Array) -> bool: return b[0] == "" or w.people_by_id.has(b[0]) and not taken.has(w.people_by_id[b[0]]["household"])))
-		if not s.is_empty() and int(s["cents"]) > 0:
-			_offers.append([id, s["id"], s["cents"], int(w.clock.total_minutes)])
-			if s["id"] != "":
-				taken[w.people_by_id[s["id"]]["household"]] = true
-	var liked := felt.filter(func(f: String) -> bool: return f in ["love", "like"]).size()
-	var text := "Visitatori del paese: %d, contenti %d. Da fuori: %d." % [guests.size(), liked, outside]
+	var r := hold_show(me, _to_show())
+	_offers = r["offers"]
+	var text := "Visitatori del paese: %d, contenti %d. Da fuori: %d." % [r["guests"], r["liked"], r["outside"]]
 	w._diary_note("Hai fatto una mostra di quadri. " + text)
 	Log.info("World", "mostra: %s offerte %d" % [text, _offers.size()])
 	if _offers.is_empty():
 		_say("Mostra", text + " Nessuna offerta.")
 	else:
 		_ask_offers(text)
+
+
+## The works of `who` in the Municipio: {guests, liked, outside, offers}.
+## offers: [work, buyer ("" from outside), cents, minute].
+func hold_show(who: Dictionary, pieces: Array) -> Dictionary:
+	var seed := _seed()
+	var date := Calendar.date_of(w.clock.day())
+	var fame := Art.fame(who, "painting")
+	var guests := _adults().filter(func(p: Dictionary) -> bool:
+		var pull := float(art.data["show"]["visit"]) + fame / 4.0 + warmth(p["id"], who["id"]) / 4.0 + (int(p["traits"].get("curiosity", 50)) - 50) / 5.0
+		return str(p["household"]) != str(who.get("household", "-")) and absi(hash([seed, date, p["id"], who["id"], "mostra"])) % 100 < pull)
+	var outside := int(fame / 5.0)
+	var felt: Array = []
+	for p: Dictionary in guests:
+		var sum := 0.0
+		for a: Dictionary in pieces:
+			sum += float(a["quality"]) + float(art.data["taste"]) * 0.5 * (art.taste(p, a["subject"], seed) + art.taste(p, a["style"], seed))
+		var f := "hate"
+		for k: String in ["love", "like", "bear"]:
+			if sum / pieces.size() >= float(art.data["reactions"][k]):
+				f = k
+				break
+		felt.append(f)
+	var offers: Array = []
+	var taken := {}  # one painting per household
+	for a: Dictionary in pieces:
+		var bids: Array = guests.filter(func(p: Dictionary) -> bool: return not taken.has(p["household"])).map(func(p: Dictionary) -> Array: return _bid(p, a))
+		for i in outside:  # art lovers from other towns
+			bids.append(["", art.would_pay({"id": "visit_%d" % i, "age": 50}, a, fame, 1, 2000000, float(who.get("sold_art", 0.0)), w._cpi(), hash([seed, date]))])
+		var s := Art.sale(bids)
+		if int(s.get("cents", 0)) > 0:
+			offers.append([a["id"], s["id"], s["cents"], int(w.clock.total_minutes)])
+			if s["id"] != "":
+				taken[w.people_by_id[s["id"]]["household"]] = true
+	Art.add_fame(who, "painting", art.fame_from(felt) * 1.5)
+	return {"guests": guests.size(), "liked": felt.filter(func(f: String) -> bool: return f in ["love", "like"]).size(), "outside": outside, "offers": offers}
 
 
 # --- gifts ---------------------------------------------------------------------------

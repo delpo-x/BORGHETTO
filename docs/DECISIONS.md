@@ -1753,3 +1753,14 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Mostre:** in Municipio, almeno tre quadri propri non appesi, sala a pagamento, una ogni 28 giorni. Con la notorietà arrivano visitatori da fuori.
 - **Prova in partita:** serata al bar con bravura 85 e poca notorietà, circa 8 euro; quadro riuscito circa 70 euro, molto bello 210, straordinario 310, a prezzi di fine primo anno (1,88 volte l'inizio).
 - **Prova lunga:** quattro partite casuali da 40 giorni con strumenti e colori regalati: 93 esibizioni, 55 quadri, 5 vendite, nessun errore, totale dei soldi costante. Nessuna mostra in queste partite; le mostre sono state provate a parte.
+
+## D-176 — Abitanti artisti e suono degli strumenti (musica e pittura, fase 2)
+
+- **Richiesta del committente:** gli abitanti scoprono il talento, comprano strumenti e materiali, si esercitano, organizzano esibizioni, creano e vendono opere, diventano conosciuti, con le stesse regole del giocatore. Audio vero, vario per note, ritmo e bravura, con un limite ai suoni insieme.
+- **Stesse regole:** esibizione, vendita e mostra sono le stesse funzioni per tutti (`perform`, `sell`, `hold_show` in `art_desk.gd`).
+- **Chi comincia:** dai 14 anni, secondo talento e curiosità; all'inizio almeno quattro persone praticano già da anni. Lo strumento si compra solo se la famiglia ha otto volte il prezzo. Qualcuno smette. Esibizioni e vendite solo dai 18 anni.
+- **Musica:** nei giorni in cui un abitante si esibisce, la notizia è al risveglio e nel diario. Dalle 18:30 alle 20 chi suona e chi ascolta ci vanno davvero, e il giocatore può lasciare una mancia. Le altre serate della settimana si calcolano senza vederle.
+- **Quadri:** gli ambiziosi li tengono per una mostra. Parlando con chi dipinge si può comprare, al prezzo che darebbe il paese quel giorno.
+- **Notorietà:** cresce più in fretta che nella fase 1, anche per il giocatore: bastano 8 ascoltatori per il massimo di una serata, e conta anche ogni vendita.
+- **Suono:** sette campioni fatti da `tools/audio/make_notes.py` con sola matematica, nessun suono di altri. Ogni musicista ha la sua melodia; chi è meno bravo sbaglia, ritarda e salta note. Al massimo 2 musicisti e 8 note insieme. Si spegne dalle impostazioni.
+- **Prova, quattro paesi per un anno, prima di fissare il minimo di quattro artisti:** a fine anno 0, 3, 13 e 9 artisti; 116 esibizioni, 42 quadri, 27 vendite, 4 mostre, due musicisti noti in paese; nessun errore.

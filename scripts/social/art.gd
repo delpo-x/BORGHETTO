@@ -87,7 +87,7 @@ func fame_from(felt: Array) -> float:
 	var sum := 0.0
 	for f: String in felt:
 		sum += {"love": 1.0, "like": 0.5, "bear": 0.0, "hate": -0.5}[f]
-	return float(data["fame_gain"]) * sum / felt.size() * minf(1.0, felt.size() / 15.0)
+	return float(data["fame_gain"]) * sum / felt.size() * minf(1.0, felt.size() / float(data["fame_crowd"]))
 
 
 # --- painting ------------------------------------------------------------------------

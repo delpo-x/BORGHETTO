@@ -106,3 +106,24 @@ func test_listeners_judge_by_skill_taste_and_moment() -> void:
 	assert_true(count.call(60.0, 1400) < count.call(60.0, 1100))
 	assert_true(art.tip(_p(), "love", 0.0, 1.0, 5099) > art.tip(_p(), "love", 3.0, 1.0, 5099))
 	assert_eq(art.tip(_p(), "bear", 0.0, 1.0, 5099), 0)
+
+
+func test_tunes_and_mistakes() -> void:
+	var box := preload("res://scripts/audio/music_box.gd")
+	var t := box.tune("a", "jazz")
+	assert_eq(t, box.tune("a", "jazz"))
+	assert_true(t != box.tune("b", "jazz") and t.size() == 32)
+	for i: String in art.data["instruments"]:
+		assert_true(box.BASE.has(i) and box.LOW.has(i) and ResourceLoader.exists("res://assets/audio/%s.wav" % i), i)
+	for g: String in art.data["genres"]:
+		assert_true(box.SCALES.has(g) and box.STEP.has(g), g)
+	var wrong := func(q: float) -> int:
+		var r := RandomNumberGenerator.new()
+		r.seed = 5
+		var n := 0
+		for k in 500:
+			var p := box.played(q, r)
+			n += 1 if not p["on"] or p["semitone"] != 0 else 0
+		return n
+	assert_eq(wrong.call(100.0), 0)
+	assert_true(wrong.call(10.0) > wrong.call(50.0) and wrong.call(50.0) > 10)
