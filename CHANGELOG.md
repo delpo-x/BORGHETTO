@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Nuova partita dalle impostazioni, con un paese diverso ogni volta; istruzioni di gioco; copia di riserva del salvataggio; eseguibile per Windows e pacchetto per Android (D-145).
 - Dalla cella si può chiamare l'avvocato, che può far dimezzare la pena, o pagare la cauzione (D-144).
 - Chi viene arrestato sconta la pena in una cella del Municipio: può muoversi, parlare con chi c'è o aspettare l'uscita (D-143).
 - Chi hai ricattato può ricattarti a sua volta, con un messaggio sul telefono (D-142). Le denunce ora si leggono al risveglio.

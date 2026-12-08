@@ -1,7 +1,7 @@
 {
 	"schema_version": 1,
 	"game": {
-		"debug_mode": true,
+		"debug_mode": false,
 		"start_scene": "res://scenes/world/world.tscn"
 	},
 	"ui": {

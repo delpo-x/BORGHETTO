@@ -1510,3 +1510,13 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Nota:** in Italia la cauzione non funziona così: è una scelta di gioco. L'importo lo fissa lo Stato, non il mercato, come le multe.
 - **Prova:** 464 test su 464, autotest 54 su 54. Provati sul mondo vero: soldi insufficienti, avvocato che vince e che perde, cauzione restituita e persa, dialogo con la guardia, ricarica di una partita salvata in cella.
 - **Manca:** visite, fuga, avvocato per gli abitanti arrestati.
+
+## D-145 — Nuova partita, salvataggi e build
+
+- **Nuova partita:** nelle impostazioni, con doppia conferma. Il salvataggio vecchio non si cancella: resta nella stessa cartella con data e ora nel nome.
+- **Paese diverso ogni volta:** una partita nuova usa un seme casuale. Una partita salvata tiene il suo. Autotest e `--set=simulation.rng_seed=` usano ancora il seme fissato.
+- **Riserva:** a ogni salvataggio il precedente diventa `world.json.bak`. Se il file principale è rotto si carica la riserva. Un salvataggio che questa versione non sa leggere viene messo da parte, non più sovrascritto.
+- **Telefono:** il gioco salva anche quando va in secondo piano o si preme Indietro.
+- **Dati di debug:** spenti di serie (`game.debug_mode`), perché la scheda degli abitanti mostrava tutto. Si riaccendono da `user://config.json`.
+- **Build:** `export_presets.cfg` con Windows e Android (arm64). I file finiscono in `build/`, fuori dal repository.
+- **Prova:** 465 test su 465. L'eseguibile Windows esportato supera l'autotest, 54 su 54, e parte in finestra. L'apk è costruito e firmato con la chiave di debug, ma non è stato provato su un telefono.

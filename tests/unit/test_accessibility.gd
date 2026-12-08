@@ -102,7 +102,7 @@ func test_settings_panel_controls_are_keyboard_reachable() -> void:
 			buttons += 1
 			assert_eq((n as Button).focus_mode, Control.FOCUS_ALL, "pulsante raggiungibile da tastiera")
 			assert_true(n.has_meta("a11y_font"), "il pulsante segue la dimensione del testo")
-	assert_eq(buttons, 6, "testo, animazioni, durata della giornata, chiudi")
+	assert_eq(buttons, 7, "testo, animazioni, durata della giornata, nuova partita, chiudi")
 	panel.free()
 
 

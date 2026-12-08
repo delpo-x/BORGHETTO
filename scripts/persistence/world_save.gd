@@ -25,10 +25,40 @@ func save(path: String, state: Dictionary) -> bool:
 	f.store_string(JSON.stringify(doc, "\t"))
 	f.close()
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		# The save before this one stays as a reserve.
+		DirAccess.remove_absolute(path + ".bak")
+		DirAccess.rename_absolute(path, path + ".bak")
 	if DirAccess.rename_absolute(tmp, path) != OK:
 		errors.append("impossibile rinominare %s" % tmp)
 		return false
+	return true
+
+
+## The save to play: `path`, or its reserve when `path` is missing or broken.
+## "" when there is neither.
+static func usable(path: String) -> String:
+	for p: String in [path, path + ".bak"]:
+		if seed_of(p) >= 0:
+			return p
+	return ""
+
+
+## The world seed written in a save, -1 when the file cannot be read.
+static func seed_of(path: String) -> int:
+	if not FileAccess.file_exists(path):
+		return -1
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		return -1
+	return int(json.data.get("world_seed", -1))
+
+
+## Puts the saves at `path` aside under `tag`: nothing is deleted. False when
+## a file could not be moved.
+static func set_aside(path: String, tag: String) -> bool:
+	for p: String in [path, path + ".bak"]:
+		if FileAccess.file_exists(p) and DirAccess.rename_absolute(p, "%s.%s" % [p, tag]) != OK:
+			return false
 	return true
 
 

@@ -95,7 +95,13 @@ func show_choices(title: String, text: String, options: Array, close_label: Stri
 	# very tall: measure again once it has been laid out.
 	if not get_tree().process_frame.is_connected(_fit):
 		get_tree().process_frame.connect(_fit, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-	(_list.get_child(0) as Button).grab_focus.call_deferred()
+	_focus_first.call_deferred()
+
+
+## Deferred: the list may have changed again, or closed, in the meantime.
+func _focus_first() -> void:
+	if is_visible_in_tree() and _list.get_child_count() > 0:
+		(_list.get_child(0) as Button).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

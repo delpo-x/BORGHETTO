@@ -2,7 +2,7 @@
 
 Simulazione sociale persistente in 2D top-down, ambientata a Borghetto, comune immaginario la cui geografia deriva da Torbiato (Adro, BS). Il fulcro è la libertà d'azione: tentare qualsiasi piano e vederne le conseguenze sul borgo (GDD §18). Godot 4.7.
 
-**Stato:** Fase 1 completata — mappa esterna di Borghetto, tre edifici con interni, movimento, collisioni, interazioni. Grafica segnaposto. Vedi [`docs/ROADMAP.md`](docs/ROADMAP.md).
+**Stato:** 0.9.0-beta, per un solo giocatore. Vedi [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Documenti
 
@@ -32,6 +32,16 @@ Override di configurazione da riga di comando (dopo `--`):
 
 ```powershell
 godot --path . -- --set=log.level=debug
+```
+
+## Build
+
+```powershell
+godot --headless --path . --export-release Windows build/Borghetto.exe
+```
+
+```powershell
+godot --headless --path . --export-debug Android build/Borghetto.apk
 ```
 
 ## Test

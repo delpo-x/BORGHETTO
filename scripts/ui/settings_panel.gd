@@ -8,9 +8,16 @@ extends Control
 signal closed
 ## Emitted after a setting changed, so the HUD can re-apply font sizes.
 signal changed
+signal new_game_pressed
 
 const A11y := preload("res://scripts/ui/a11y.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
+const NEW_GAME := "Ricomincia da capo"
+const NEW_GAME_SURE := "Sicuro? Premi ancora"
+const HELP := """Muoviti: WASD, frecce o joystick. Interagisci: E, Spazio o il pulsante grande.
+Mappa M, diario J, attacca F. Rotellina o due dita: zoom.
+Lavoro e soldi: bacheca del Municipio. Letto: dalle 21, a casa tua.
+La partita si salva da sola."""
 const SCALE_MIN := 1.0
 const SCALE_MAX := 2.0
 const SCALE_STEP := 0.25
@@ -23,6 +30,8 @@ var _span_value: Label
 var _shorter: Button
 var _longer: Button
 var _close: Button
+var _new_game: Button
+var _help: Label
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 
@@ -110,6 +119,17 @@ func _ready() -> void:
 	shint.text = "Quanto tempo passa in paese per ogni giornata giocata.\nVale dal prossimo risveglio."
 	box.add_child(shint)
 
+	box.add_child(_heading("Come si gioca"))
+	_help = _text(16, A11y.TEXT)
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help.text = HELP
+	box.add_child(_help)
+
+	box.add_child(_heading("Nuova partita"))
+	_new_game = _button(NEW_GAME, 22)
+	_new_game.pressed.connect(_on_new_game)
+	box.add_child(_new_game)
+
 	_close = _button("Chiudi", 24)
 	_close.pressed.connect(hide_settings)
 	box.add_child(_close)
@@ -122,7 +142,17 @@ static func step_scale(current: float, dir: int) -> float:
 	return clampf(SCALE_MIN + steps * SCALE_STEP, SCALE_MIN, SCALE_MAX)
 
 
+## Two presses: the first only asks.
+func _on_new_game() -> void:
+	if _new_game.text != NEW_GAME_SURE:
+		_new_game.text = NEW_GAME_SURE
+		return
+	hide_settings()
+	new_game_pressed.emit()
+
+
 func show_settings() -> void:
+	_new_game.text = NEW_GAME
 	_refresh()
 	visible = true
 	_fit.call_deferred()
@@ -134,6 +164,7 @@ func show_settings() -> void:
 
 ## The scroll area takes the content's size, up to the screen's height.
 func _fit() -> void:
+	_help.custom_minimum_size.x = minf(get_viewport_rect().size.x - 120.0, 480.0 * A11y.text_scale())
 	var need := _box.get_combined_minimum_size()
 	_scroll.custom_minimum_size = Vector2(need.x + 12.0, minf(need.y, get_viewport_rect().size.y - 96.0))
 

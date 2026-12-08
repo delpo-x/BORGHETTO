@@ -287,6 +287,7 @@ func _ready() -> void:
 	_hud.map_pressed.connect(toggle_map.bind(true))
 	_hud.map_panel.closed.connect(func() -> void: _player.input_enabled = not _transitioning)
 	_hud.settings_pressed.connect(open_settings)
+	_hud.settings_panel.new_game_pressed.connect(new_game)
 	_hud.settings_panel.closed.connect(func() -> void: _player.input_enabled = not _transitioning)
 	_hud.npc_card.closed.connect(func() -> void:
 		_restore_input()
@@ -1031,7 +1032,20 @@ func _generate_population() -> void:
 	_workplaces = Routine.workplaces_from(_gen.jobs_cat)
 	var saver := WorldSave.new()
 	# The autotest needs a known world: fresh start, never the player's save.
-	var saved := {} if _autotest() else saver.load_for(_save_path(), seed, PopulationGenerator.VERSION)
+	var saved := {}
+	if not _autotest():
+		var file := WorldSave.usable(_save_path())
+		if Config.store.source_of("simulation.rng_seed") == "default":
+			# Each new game is another town; a saved one keeps its own seed (D-145).
+			seed = WorldSave.seed_of(file) if file != "" else randi_range(1, 999999999)
+		if file != "":
+			saved = saver.load_for(file, seed, PopulationGenerator.VERSION)
+		if saved.is_empty():
+			# A save this version cannot read is put aside, never overwritten.
+			for e in saver.errors:
+				Log.warn("World", e)
+			if not WorldSave.set_aside(_save_path(), _save_tag()):
+				Log.error("World", "salvataggio precedente non spostato")
 	if not saved.is_empty():
 		population = {"ok": true, "seed": seed, "attempt": int(saved.get("attempt", 0)),
 			"people": saved["people"], "households": saved["households"]}
@@ -1150,6 +1164,22 @@ func _autotest() -> bool:
 	return "--autotest" in OS.get_cmdline_user_args()
 
 
+func _save_tag() -> String:
+	return Time.get_datetime_string_from_system().replace(":", "").replace("-", "")
+
+
+## A new town and a new character. The old save stays on disk (D-145).
+func new_game() -> void:
+	save_world()
+	if not WorldSave.set_aside(_save_path(), _save_tag()):
+		_message_cell = player_cell()
+		_hud.show_message("Nuova partita", "Non riesco a mettere da parte la partita attuale: non cambia nulla.")
+		return
+	people_by_id = {}  # nothing more to save from this world
+	Calendar.from_saved({}, 1)
+	get_tree().reload_current_scene.call_deferred()
+
+
 func _save_path() -> String:
 	return Config.get_string("save.path", WorldSave.DEFAULT_PATH)
 
@@ -1169,7 +1199,8 @@ func save_world() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	# On a phone the game may be closed while it is in the background.
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_APPLICATION_PAUSED]:
 		save_world()
 
 
