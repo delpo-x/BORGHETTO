@@ -14,7 +14,7 @@ func load_default() -> bool:
 	if typeof(v) != TYPE_DICTIONARY or int(v.get("schema_version", -1)) != 1:
 		errors.append("avvocato: JSON non valido")
 		return false
-	for k in ["job", "fine_share", "opening_share", "dispute", "comune", "retainer", "villager_fines"]:
+	for k in ["job", "fine_share", "opening_share", "dispute", "comune", "retainer", "villager_fines", "cell"]:
 		if not v.has(k):
 			errors.append("avvocato: manca '%s'" % k)
 	if errors.is_empty():
@@ -62,6 +62,21 @@ func comune_suit(people: Array, seed: int, week: int) -> Dictionary:
 	return {"who": able[absi(hash([seed, week, "chi fa causa"])) % able.size()],
 		"kind": kinds[absi(hash([seed, week, "quale causa"])) % kinds.size()],
 		"won": absi(hash([seed, week, "esito causa"])) % 100 < int(c["win"])}
+
+
+## The lawyer's price for a visit to the cell (D-144).
+func cell_fee(weekly_wage: int) -> int:
+	return int(float(weekly_wage) * float(data["cell"]["fee_share"]))
+
+
+## Does the lawyer get the stay shortened? `r` in 0..99.
+func cell_won(r: int) -> bool:
+	return r < int(data["cell"]["win"])
+
+
+## Bail for the real `hours` left, at least one.
+func bail(hours: float, cpi: float) -> int:
+	return int(float(data["cell"]["bail_hour"]) * maxf(ceilf(hours), 1.0) * cpi)
 
 
 ## Is the player's appeal won? `r` in 0..99.

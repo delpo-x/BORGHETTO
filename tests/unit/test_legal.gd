@@ -28,6 +28,14 @@ func test_only_a_living_lawyer_works() -> void:
 	assert_false(l.at_work([{"job": "lawyer", "status": "worker", "deceased": true}, {"job": "notary", "status": "worker"}]))
 
 
+func test_cell_lawyer_and_bail() -> void:
+	assert_eq(l.cell_fee(60000), 12000)
+	assert_true(l.cell_won(59))
+	assert_false(l.cell_won(60))
+	assert_eq(l.bail(23.2, 1.0), 48000)
+	assert_eq(l.bail(0.1, 1.5), 3000, "almeno un'ora")
+
+
 func test_settlement_leaves_the_worker_most_of_it() -> void:
 	var s: Dictionary = l.settlement(40000)
 	assert_eq(s, {"settlement": 80000, "fee": 16000})

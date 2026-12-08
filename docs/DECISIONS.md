@@ -1501,3 +1501,12 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Corretto:** errore in console quando un abitante spariva prima di rispondere in un fumetto.
 - **Prova:** 463 test su 463, autotest 54 su 54. Provati sul mondo vero: arresto di giorno e di sera, sbarre, telefono, attesa, rilascio di notte, arresto all'alba.
 - **Manca:** avvocato, cauzione, visite, fuga.
+
+## D-144 — Avvocato e cauzione
+
+- **Avvocato:** dalla cella (D-143) si chiama l'avvocato del paese, dalle 8 alle 20, una volta per arresto. Costa un quinto della sua paga settimanale, quindi segue il mercato del lavoro. Nel 60% dei casi la pena rimasta si dimezza.
+- **Cauzione:** 20 euro per ogni ora reale di pena rimasta, per l'indice dei prezzi. Si esce subito. I soldi tornano al risveglio, ma un nuovo arresto prima di allora li fa perdere.
+- **Reati gravi** (72 ore o più: armi, pizzo): niente cauzione, se l'avvocato non la ottiene.
+- **Nota:** in Italia la cauzione non funziona così: è una scelta di gioco. L'importo lo fissa lo Stato, non il mercato, come le multe.
+- **Prova:** 464 test su 464, autotest 54 su 54. Provati sul mondo vero: soldi insufficienti, avvocato che vince e che perde, cauzione restituita e persa, dialogo con la guardia, ricarica di una partita salvata in cella.
+- **Manca:** visite, fuga, avvocato per gli abitanti arrestati.

@@ -204,6 +204,8 @@ var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101); wi
 var _blackmail_news := PackedStringArray()   # told at the wake-up
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
 var jail_until := 0  # D-143: game minute when the player leaves the cell, 0 = free
+var jail_case := {"lawyer": false, "serious": false}  # D-144: this arrest: lawyer already seen, no bail
+var bail_paid := 0  # D-144: cents given back at the next wake-up
 var arrest_hours := 0  # D-108: the player is to be held this many real hours
 var sick_slow := 1.0  # D-107
 var sick_until := 0  # game minute the player gets well (D-105)
@@ -1084,6 +1086,10 @@ func _generate_population() -> void:
 		sick_until = int(saved.get("sick_until", 0))
 		arrest_hours = int(saved.get("arrest_hours", 0))
 		jail_until = int(saved.get("jail_until", 0))
+		bail_paid = int(saved.get("bail_paid", 0))
+		var jc: Variant = saved.get("jail_case")
+		if typeof(jc) == TYPE_DICTIONARY:
+			jail_case = {"lawyer": bool(jc.get("lawyer", false)), "serious": bool(jc.get("serious", false))}
 		sick_slow = float(saved.get("sick_slow", 0.6))
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		diary = Diary.from_saved(saved.get("player", {}).get("diary") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
@@ -1155,7 +1161,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
 		"households": population["households"]})
 	if not ok:
@@ -1331,6 +1337,7 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	if was_held and jail_until <= clock.total_minutes:
 		jail_until = 0
 	var taken := arrest_hours > 0
+	var bail_news := _bail_back(not taken)
 	if taken:
 		_serve()
 	if jail_until > 0:
@@ -1351,6 +1358,7 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 		why += "All'alba i carabinieri ti hanno portato via per la denuncia. "
 	if jail_until > 0:
 		why += "Esci %s. " % _jail_end()
+	why += bail_news
 	if hung:
 		why += str(_subst.data["texts"]["hangover"]) + " "
 	if crate_news != "":
@@ -4333,10 +4341,11 @@ func _arrest_now() -> void:
 	visit = {}
 	if politics["mayor"] == PLAYER_ID:
 		_politics.fall(politics, Calendar.date_of(clock.day()))
+	var lost := _bail_back(false)
 	_serve()
 	_to_cell()
 	_message_cell = player_cell()
-	var told := "La polizia locale ti ha arrestato per aggressione. Esci dalla cella %s. Le armi sono sequestrate e la multa si paga in banca." % _jail_end()
+	var told := "La polizia locale ti ha arrestato per aggressione. Esci dalla cella %s. Le armi sono sequestrate e la multa si paga in banca. %s" % [_jail_end(), lost]
 	_diary_note(told)
 	_hud.show_message("Arresto", told)
 	save_world()
@@ -4353,6 +4362,8 @@ const JAIL_GAPS: Array[Vector2i] = [Vector2i(3, 3), Vector2i(7, 3)]  # shut whil
 ## The hours to serve become game time, after any stay already running.
 func _serve() -> void:
 	var mins := maxi(15, roundi(float(arrest_hours) * 60.0 / float(maxi(1, Config.get_int("time.days_per_played_day", 7)))))
+	var serious := not _legal.data.is_empty() and arrest_hours >= int(_legal.data["cell"]["serious_hours"])
+	jail_case = {"lawyer": false, "serious": serious or (jail_until > 0 and jail_case["serious"])}
 	arrest_hours = 0
 	jail_until = maxi(jail_until, ceili(clock.total_minutes)) + mins
 
@@ -4386,11 +4397,10 @@ func _jail_tick() -> void:
 		_to_cell()
 
 
-func _release() -> void:
+func _release(told: String = "La polizia locale ti ha rilasciato e ti ha restituito il telefono.") -> void:
 	jail_until = 0
 	enter_zone(WorldData.START_ZONE, "municipio_out")
 	_message_cell = player_cell()
-	var told := "La polizia locale ti ha rilasciato e ti ha restituito il telefono."
 	_diary_note(told)
 	_hud.show_message("Sei fuori", told)
 	save_world()
@@ -4399,6 +4409,7 @@ func _release() -> void:
 ## The bunk: wait, or talk through the bars with whoever is there.
 func _cell_menu() -> void:
 	var options: Array = [{"id": "wait", "label": "Aspetta"}]
+	var guard := false
 	for id: String in _views:
 		var v: Node2D = _views[id]
 		if not is_instance_valid(v) or v.is_walking() or not people_by_id.has(id):
@@ -4406,13 +4417,95 @@ func _cell_menu() -> void:
 		var who := ": " + NpcCard.title_of(people_by_id[id], true) if knows(id, "name") else ""
 		if v.place_id == Custody.CELLS:
 			options.append({"id": id, "label": "Parla con chi è nell'altra cella" + who})
-		elif people_by_id[id].get("job", "") == "police_officer":
+		elif not guard and people_by_id[id].get("job", "") == "police_officer":
+			guard = true
 			options.append({"id": id, "label": "Chiama la guardia" + who})
-	_ask("cell", "In cella", "Esci %s." % _jail_end(), options)
+	var text := "Esci %s." % _jail_end()
+	if not economy.is_empty() and not _legal.data.is_empty():
+		var c: Dictionary = _legal.data["cell"]
+		var m := clock.minute_of_day()
+		if jail_case["lawyer"]:
+			text += " L'avvocato ha già fatto quello che poteva."
+		elif _cell_lawyer().is_empty():
+			text += " Nessun avvocato disponibile."
+		elif m < int(c["from"]) or m >= int(c["to"]):
+			text += " L'avvocato viene dalle %d alle %d." % [int(c["from"]) / 60, int(c["to"]) / 60]
+		else:
+			options.append({"id": "lawyer", "label": "Chiama l'avvocato — %s\n%d%%: pena rimasta dimezzata" % [Purse.money(_cell_fee()), int(c["win"])]})
+		if jail_case["serious"]:
+			text += " Reato grave: niente cauzione, se l'avvocato non la ottiene."
+		else:
+			options.append({"id": "bail", "label": "Paga la cauzione — %s\nTorna al risveglio, se non ti arrestano di nuovo" % Purse.money(_bail_now())})
+	_ask("cell", "In cella", text, options)
+
+
+## The town's lawyer, {} when there is none or they are in a cell too.
+func _cell_lawyer() -> Dictionary:
+	for p: Dictionary in living():
+		if _legal.at_work([p]) and not Custody.is_held(custody, p["id"], clock.day(), clock.minute_of_day()):
+			return p
+	return {}
+
+
+func _cell_fee() -> int:
+	return _legal.cell_fee(_vmoney.wage(_job_def(str(_legal.data["job"]))))
+
+
+func _bail_now() -> int:
+	var hours := (jail_until - clock.total_minutes) / 60.0 * maxi(1, Config.get_int("time.days_per_played_day", 7))
+	return _legal.bail(hours, _market.cpi(market) if not _market.data.is_empty() else 1.0)
+
+
+func _call_lawyer() -> void:
+	var p := _cell_lawyer()
+	if p.is_empty() or jail_case["lawyer"] or not _charge(_lawyer_account(), _cell_fee(), "avvocato: arresto"):
+		return
+	jail_case["lawyer"] = true
+	var told := "%s parla con il giudice, ma la pena resta quella. Esci %s."
+	if _legal.cell_won(absi(hash([int(population.get("seed", 0)), jail_until, "avvocato in cella"])) % 100):
+		var left := jail_until - clock.total_minutes
+		jail_until = ceili(clock.total_minutes + left * float(_legal.data["cell"]["cut"]))
+		told = "%s ottiene metà della pena rimasta" + (" e la possibilità di pagare la cauzione" if jail_case["serious"] else "") + ". Esci %s."
+		jail_case["serious"] = false
+	told = told % [NpcCard.title_of(p, true), _jail_end()]
+	_message_cell = player_cell()
+	_diary_note(told)
+	_hud.show_message("Avvocato", told)
+	save_world()
+
+
+func _pay_bail() -> void:
+	var cents := _bail_now()
+	if jail_case["serious"] or not _charge(Business.OUTSIDE, cents, "cauzione"):
+		return
+	bail_paid = cents
+	_release("Hai pagato %s di cauzione. Li riavrai al risveglio, se non ti arrestano di nuovo." % Purse.money(cents))
+
+
+## The bail comes back, or is lost with a new arrest. Returns the news.
+func _bail_back(back: bool) -> String:
+	var cents := bail_paid
+	bail_paid = 0
+	if cents <= 0 or economy.is_empty():
+		return ""
+	if not back:
+		return "Hai perso la cauzione di %s. " % Purse.money(cents)
+	var r := _purse.pay(economy, Business.OUTSIDE, Purse.PLAYER, cents, "cauzione restituita", clock.day(), clock.minute_of_day())
+	if r["ok"]:
+		economy = r["state"]
+	return "Ti hanno restituito la cauzione di %s. " % Purse.money(cents) if r["ok"] else ""
 
 
 ## Waiting ends at the release, or at the morning when a night comes first.
 func _cell_choice(id: String) -> void:
+	if jail_until <= clock.total_minutes:
+		return  # the door is already opening
+	if id == "lawyer":
+		_call_lawyer()
+		return
+	if id == "bail":
+		_pay_bail()
+		return
 	if id != "wait":
 		open_dialogue(id)
 		return
