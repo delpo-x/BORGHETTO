@@ -14,11 +14,12 @@
 		"c": "chair",
 		"p": "plant",
 		"X": "bars",
+		"b": "bed",
 		"D": "door"
 	},
 	"rows": [
 		"WWWWWWWWWWWWWWWW",
-		"WcOOXcOOXWssssoW",
+		"WcObXcObXWssssoW",
 		"WOOOXOOOXWoooooW",
 		"WXXOXXXOXWottooW",
 		"WOOOOOOOOWottooW",
@@ -33,6 +34,8 @@
 	"furniture": [
 		{"sprite": "toilet", "at": [1, 1], "size": [1, 1], "width": 9, "floor": "floor_tile"},
 		{"sprite": "toilet", "at": [5, 1], "size": [1, 1], "width": 9, "floor": "floor_tile"},
+		{"sprite": "bed_single", "at": [3, 1], "size": [1, 1], "width": 15, "floor": "floor_tile"},
+		{"sprite": "bed_single", "at": [7, 1], "size": [1, 1], "width": 15, "floor": "floor_tile"},
 		{"sprite": "bars_side", "at": [4, 1], "size": [1, 1], "width": 9, "floor": "floor_tile"},
 		{"sprite": "bars_side", "at": [8, 1], "size": [1, 1], "width": 9, "floor": "floor_tile"},
 		{"sprite": "bookshelf", "at": [10, 1], "size": [4, 1], "repeat": 2, "floor": "floor_wood"},
@@ -109,6 +112,17 @@
 			"title": "Celle di sicurezza",
 			"text": "Due celle piccole e pulite, chiuse da sbarre. Si resta al massimo qualche giorno.",
 			"place": "celle"
+		},
+		{
+			"id": "municipio_branda",
+			"at": [
+				7,
+				1
+			],
+			"kind": "bed",
+			"verb": "Usa",
+			"title": "Branda",
+			"text": "Una branda stretta, con la coperta piegata."
 		},
 		{
 			"id": "municipio_biblioteca",

@@ -203,6 +203,7 @@ var appeals: Array = []  # [{cents, day}] fines of the Comune the player appeale
 var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101); with asks, demand, answer when they strike back (D-142)
 var _blackmail_news := PackedStringArray()   # told at the wake-up
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
+var jail_until := 0  # D-143: game minute when the player leaves the cell, 0 = free
 var arrest_hours := 0  # D-108: the player is to be held this many real hours
 var sick_slow := 1.0  # D-107
 var sick_until := 0  # game minute the player gets well (D-105)
@@ -599,6 +600,7 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	_props_key = ""
 	_taxi = {}
 	_update_stalls()
+	_update_cells()
 	_show_crate()
 	_update_props()
 	_anchors = NpcPlacement.home_anchors(zone)
@@ -643,6 +645,7 @@ func _process(_delta: float) -> void:
 		_hud.set_money(Purse.money(Purse.balance(economy, Purse.PLAYER)))
 	_hud.set_clock(Calendar.label(clock.day(), clock.minute_of_day()).replace(" — ", "
 ") if not _calendar.data.is_empty() else clock.label())
+	_jail_tick()
 	_needs_tick()
 	_use_tick()
 	_work_tick()
@@ -810,6 +813,10 @@ func try_interact() -> void:
 		return
 	if _focus.get("town_event", false):
 		_event_menu()
+		interacted.emit(_focus["id"])
+		return
+	if jail_until > 0:
+		_cell_menu()
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "municipio_lavoro" and not _work.data.is_empty():
@@ -1076,6 +1083,7 @@ func _generate_population() -> void:
 		pregnancy = saved.get("pregnancy", {}) if typeof(saved.get("pregnancy")) == TYPE_DICTIONARY else {}
 		sick_until = int(saved.get("sick_until", 0))
 		arrest_hours = int(saved.get("arrest_hours", 0))
+		jail_until = int(saved.get("jail_until", 0))
 		sick_slow = float(saved.get("sick_slow", 0.6))
 		loan = Credit.from_saved(saved.get("player", {}).get("loan", {}) if typeof(saved.get("player")) == TYPE_DICTIONARY else {})
 		diary = Diary.from_saved(saved.get("player", {}).get("diary") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
@@ -1147,7 +1155,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "businesses": businesses, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
 		"households": population["households"]})
 	if not ok:
@@ -1276,7 +1284,7 @@ func _night_tick() -> void:
 	if _calendar.data.is_empty() or _transitioning or people_by_id.is_empty():
 		return
 	var m := clock.minute_of_day()
-	if m >= int(_calendar.data["bedtime"]) and _bed_told_day != clock.day():
+	if jail_until == 0 and m >= int(_calendar.data["bedtime"]) and _bed_told_day != clock.day():
 		_bed_told_day = clock.day()
 		_message_cell = player_cell()
 		_hud.show_message("Sono le 23", "È ora di andare a letto: il tuo letto è a casa. Puoi anche restare sveglio, ma alle 3 crolli dal sonno.")
@@ -1319,15 +1327,30 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 		_diary_note(dream_line)
 	if dream_line == "" and dream_state["id"] != "":
 		dream_line = _dreams.morning(dream_state["id"], _dream_facts())
-	enter_zone("int_casa_giocatore", "bed")
+	var was_held := jail_until > 0
+	if was_held and jail_until <= clock.total_minutes:
+		jail_until = 0
+	var taken := arrest_hours > 0
+	if taken:
+		_serve()
+	if jail_until > 0:
+		_to_cell()
+	else:
+		enter_zone("int_casa_giocatore", "bed")
 	save_world()
 	Log.info("World", "risveglio: %s" % Calendar.label(clock.day(), clock.minute_of_day()))
 	await _hud.fade(0.0, FADE_SECONDS)
 	_message_cell = player_cell()
-	var title := "Buongiorno" if not collapsed else "Ti svegli a casa"
+	var title := "Ti svegli in cella" if jail_until > 0 else ("Buongiorno" if not collapsed else "Ti svegli a casa")
 	var why := "" if not collapsed else "Alle 3 sei crollato dal sonno e qualcuno ti ha riaccompagnato a casa. "
 	if why_text != "":
 		why = why_text + " "
+	elif was_held:
+		why = "Hai dormito in cella. " if jail_until > 0 else "Nella notte la polizia locale ti ha rilasciato e ti ha riportato a casa. "
+	if taken and not was_held:
+		why += "All'alba i carabinieri ti hanno portato via per la denuncia. "
+	if jail_until > 0:
+		why += "Esci %s. " % _jail_end()
 	if hung:
 		why += str(_subst.data["texts"]["hangover"]) + " "
 	if crate_news != "":
@@ -1345,14 +1368,6 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	var news := "" if told.is_empty() else "
 " + "
 ".join(life["news"])
-	if arrest_hours > 0:
-		var span := maxi(1, Config.get_int("time.days_per_played_day", 7))
-		var mins := maxi(15, roundi(float(arrest_hours) * 60.0 / float(span)))
-		arrest_hours = 0
-		fast_forward(clock.total_minutes + mins)
-		enter_zone("ext_borghetto", "municipio_out")
-		save_world()
-		why += "All'alba i carabinieri ti hanno portato via per la denuncia: %d ore in cella al Municipio. Ora sei fuori, è %s. " % [mins / 60, Calendar.label(clock.day(), clock.minute_of_day())]
 	_diary_note(why)
 	for line in told:
 		_diary_note(line)
@@ -1439,6 +1454,10 @@ func _charge(to: String, cents: int, reason: String, debt: bool = false) -> bool
 ## The phone (D-073): contacts whose number the player knows, and the log.
 func open_phone() -> void:
 	if _transitioning or _hud.dialogue_panel.visible or _phone.data.is_empty():
+		return
+	if jail_until > 0:
+		_message_cell = player_cell()
+		_hud.show_message("Telefono", "Il telefono è in custodia alla polizia locale. Lo riavrai all'uscita.")
 		return
 	var contacts: Array = []
 	var doc := _town_doctor()
@@ -3670,6 +3689,9 @@ func _update_props() -> void:
 	if current_zone == null:
 		return
 	var props: Array = []
+	if jail_until > 0 and current_zone.id == JAIL_ZONE:
+		for c in JAIL_GAPS:
+			props.append({"sprite": "bars", "cell": c, "width": float(_tile_size), "solid": true})
 	if current_zone.building_id == "bld_chiesa" and not Funerals.ongoing(funerals, "bld_chiesa", clock.day(), clock.minute_of_day()).is_empty():
 		props.append({"sprite": "coffin", "cell": Vector2i(7, 3), "width": 26.0})
 	if current_zone.id == "int_municipio" and not _politics.data.is_empty() and _politics.campaign(politics, Calendar.date_of(clock.day())):
@@ -4115,7 +4137,7 @@ const GIVE_UP := 12.0  # cells: whoever is further than this stops chasing
 
 
 func _can_fight() -> bool:
-	return not _combat.data.is_empty() and current_zone != null and not _transitioning and _player.input_enabled and _choice_mode == "" and not _hud.map_panel.visible
+	return jail_until == 0 and not _combat.data.is_empty() and current_zone != null and not _transitioning and _player.input_enabled and _choice_mode == "" and not _hud.map_panel.visible
 
 
 ## Adults the player can hit with what they hold: {id: position}.
@@ -4302,28 +4324,105 @@ func _player_down() -> void:
 	save_world()
 
 
-## Straight to the cells; weapons are taken away. Late in the day the cells
-## wait for dawn, so the weekly wake-up is never skipped.
+## Straight to the cells; weapons are taken away.
 func _arrest_now() -> void:
 	_end_fight()
 	_offended.clear()
 	fight["owned"] = []
 	fight["held"] = ""
 	visit = {}
-	var mins := maxi(15, roundi(float(arrest_hours) * 60.0 / float(maxi(1, Config.get_int("time.days_per_played_day", 7)))))
-	if clock.minute_of_day() < int(_calendar.data["wake"]) or clock.minute_of_day() + mins >= 1440:
-		_sleep_until_morning(true, "La polizia locale ti ha fermato per aggressione e ti ha sequestrato le armi.")
-		return
-	arrest_hours = 0
 	if politics["mayor"] == PLAYER_ID:
 		_politics.fall(politics, Calendar.date_of(clock.day()))
-	fast_forward(clock.total_minutes + mins)
-	enter_zone(WorldData.START_ZONE, "municipio_out")
+	_serve()
+	_to_cell()
 	_message_cell = player_cell()
-	var told := "La polizia locale ti ha arrestato per aggressione: %d ore in cella. Le armi sono sequestrate e la multa si paga in banca." % maxi(1, mins / 60)
+	var told := "La polizia locale ti ha arrestato per aggressione. Esci dalla cella %s. Le armi sono sequestrate e la multa si paga in banca." % _jail_end()
 	_diary_note(told)
 	_hud.show_message("Arresto", told)
 	save_world()
+
+
+# --- the player's cell (D-143) -----------------------------------------------------------
+
+const JAIL_ZONE := "int_municipio"
+const JAIL_CELL := Rect2i(5, 1, 3, 2)
+const JAIL_SPOT := Vector2i(6, 2)
+const JAIL_GAPS: Array[Vector2i] = [Vector2i(3, 3), Vector2i(7, 3)]  # shut while the player is inside
+
+
+## The hours to serve become game time, after any stay already running.
+func _serve() -> void:
+	var mins := maxi(15, roundi(float(arrest_hours) * 60.0 / float(maxi(1, Config.get_int("time.days_per_played_day", 7)))))
+	arrest_hours = 0
+	jail_until = maxi(jail_until, ceili(clock.total_minutes)) + mins
+
+
+func _jail_end() -> String:
+	var days := floori(jail_until / 1440.0) - floori(clock.total_minutes / 1440.0)
+	var at := "alle %02d:%02d" % [jail_until % 1440 / 60, jail_until % 60]
+	return at if days == 0 else ("domani " + at if days == 1 else "tra %d giorni %s" % [days, at])
+
+
+func _to_cell() -> void:
+	enter_zone(JAIL_ZONE, "entrance")
+	place_player(JAIL_SPOT)
+	_update_camera(true)
+
+
+## Both cells are shut for walkers too, as long as the player is held.
+func _update_cells() -> void:
+	if current_zone.id == JAIL_ZONE:
+		current_zone.set_blocked(JAIL_GAPS, jail_until > 0)
+		_pathing = Pathing.new(current_zone)
+
+
+func _jail_tick() -> void:
+	if jail_until == 0 or _transitioning or current_zone == null:
+		return
+	if clock.total_minutes >= jail_until:
+		if _player.input_enabled:  # not in the middle of a talk
+			_release()
+	elif current_zone.id != JAIL_ZONE or not JAIL_CELL.has_point(player_cell()):
+		_to_cell()
+
+
+func _release() -> void:
+	jail_until = 0
+	enter_zone(WorldData.START_ZONE, "municipio_out")
+	_message_cell = player_cell()
+	var told := "La polizia locale ti ha rilasciato e ti ha restituito il telefono."
+	_diary_note(told)
+	_hud.show_message("Sei fuori", told)
+	save_world()
+
+
+## The bunk: wait, or talk through the bars with whoever is there.
+func _cell_menu() -> void:
+	var options: Array = [{"id": "wait", "label": "Aspetta"}]
+	for id: String in _views:
+		var v: Node2D = _views[id]
+		if not is_instance_valid(v) or v.is_walking() or not people_by_id.has(id):
+			continue
+		var who := ": " + NpcCard.title_of(people_by_id[id], true) if knows(id, "name") else ""
+		if v.place_id == Custody.CELLS:
+			options.append({"id": id, "label": "Parla con chi è nell'altra cella" + who})
+		elif people_by_id[id].get("job", "") == "police_officer":
+			options.append({"id": id, "label": "Chiama la guardia" + who})
+	_ask("cell", "In cella", "Esci %s." % _jail_end(), options)
+
+
+## Waiting ends at the release, or at the morning when a night comes first.
+func _cell_choice(id: String) -> void:
+	if id != "wait":
+		open_dialogue(id)
+		return
+	var collapse := int(_calendar.data["collapse"])
+	var night := (floori((clock.total_minutes - collapse) / 1440.0) + 1) * 1440 + collapse
+	if jail_until < night:
+		fast_forward(jail_until)
+		_release()
+	else:
+		_sleep_until_morning(false)
 
 
 func _weapon_choice(id: String) -> void:
@@ -4899,6 +4998,9 @@ func _on_choice(id: String) -> void:
 	if mode == "counter":
 		_counter_choice(id)
 		return
+	if mode == "cell":
+		_cell_choice(id)
+		return
 	if mode == "smuggling":
 		_smuggle_choice(id)
 		return
@@ -5177,7 +5279,7 @@ func _work_tick() -> void:
 		_last_work_minutes = clock.total_minutes
 	var minutes := clock.total_minutes - _last_work_minutes
 	_last_work_minutes = clock.total_minutes
-	if current_zone == null or current_zone.kind != "interior" or _transitioning:
+	if current_zone == null or current_zone.kind != "interior" or _transitioning or jail_until > 0:
 		return
 	var before := float(work_state["worked"])
 	work_state = _work.clock_in(work_state, current_zone.building_id, clock.minute_of_day(), holiday(), minutes)
@@ -5342,7 +5444,7 @@ func fast_forward(target: float) -> void:
 ## At closing time a visitor inside is told to leave, once (D-047). They are
 ## not pushed out: the door works as always.
 func _closing_tick() -> void:
-	if current_zone == null or current_zone.kind != "interior" or _transitioning:
+	if current_zone == null or current_zone.kind != "interior" or _transitioning or jail_until > 0:
 		_closing_told = false
 		return
 	var b := data.buildings.get_building(current_zone.building_id)
@@ -5803,10 +5905,12 @@ func _show_meeting(ev: Dictionary) -> void:
 		return _hearing.data.is_empty() or Vector2(Vector2i((v.position / _tile_size).floor()) - player_cell()).length() 			<= _hearing.radius_tiles(false) + 0.001
 	va.say(_meetings.bubble(ev["kind"], "a", near.call(va), h), secs, zoom)
 	vb.set_meta("bubble_pending", true)
+	var vb_id := vb.get_instance_id()  # the view may be gone by then
 	get_tree().create_timer(1.2).timeout.connect(func() -> void:
-		if is_instance_valid(vb):
-			vb.remove_meta("bubble_pending")
-			vb.say(_meetings.bubble(ev["kind"], "b", near.call(vb), h), secs, zoom))
+		var other := instance_from_id(vb_id) as Node2D
+		if other != null:
+			other.remove_meta("bubble_pending")
+			other.say(_meetings.bubble(ev["kind"], "b", near.call(other), h), secs, zoom))
 
 
 ## Today's quirk of a villager (D-037), "" on an ordinary day.

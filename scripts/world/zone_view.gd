@@ -148,6 +148,16 @@ func set_props(props: Array, tile_size: int) -> void:
 			s.position.y += 1.0
 			s.offset.y -= 1.0 / k
 		add_child(s)
+		if p.get("solid", false):
+			var body := StaticBody2D.new()
+			body.add_to_group("prop")
+			body.position = s.position
+			var box := RectangleShape2D.new()
+			box.size = Vector2(tile_size, tile_size)
+			var shape := CollisionShape2D.new()
+			shape.shape = box
+			body.add_child(shape)
+			add_child(body)
 
 
 ## The stalls of a feast (D-124): a picture and a solid box every two cells.

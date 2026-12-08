@@ -1490,3 +1490,14 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Corretto:** il messaggio di denuncia per ricatto o minacce veniva coperto da quello del risveglio. Ora è tra le notizie del mattino.
 - **Prova:** 463 test su 463, autotest 54 su 54. Risposte provate sul mondo vero: pagamento, rifiuto, silenzio e "parlo anch'io" respinto.
 - **Manca:** ricatto per altri segreti; abitanti che si ricattano tra loro.
+
+## D-143 — In cella
+
+- **Decisione:** l'arresto del giocatore non salta più le ore di pena. Il giocatore finisce nella seconda cella del Municipio, con le sbarre chiuse, e il tempo scorre normale. La durata si calcola come prima.
+- **In cella:** dalla branda si può aspettare, parlare con chi è nell'altra cella o chiamare la guardia. Il telefono è in custodia, non si combatte e le ore non contano come lavoro.
+- **Uscita:** all'ora prevista il giocatore è davanti al Municipio. Se prima arrivano le 3 di notte, si sveglia in cella; se la pena finisce tra le 3 e le 7, si sveglia a casa.
+- **Arresto di sera:** si va subito in cella. Prima ci si svegliava a casa e la pena partiva all'alba.
+- **Salvataggio:** la fine della pena è salvata (`jail_until`).
+- **Corretto:** errore in console quando un abitante spariva prima di rispondere in un fumetto.
+- **Prova:** 463 test su 463, autotest 54 su 54. Provati sul mondo vero: arresto di giorno e di sera, sbarre, telefono, attesa, rilascio di notte, arresto all'alba.
+- **Manca:** avvocato, cauzione, visite, fuga.
