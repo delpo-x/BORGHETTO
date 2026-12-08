@@ -74,3 +74,39 @@ func test_strangers_do_not_sign_against_the_mayor() -> void:
 	var pr := {"id": "sfiducia", "helpers": [], "asked": {}}
 	assert_eq(pj.ask(pr, {"id": "a", "age": 40}, {}, 1, 0), "stranger")
 	assert_eq(pj.ask(pr, {"id": "a", "age": 40}, {"familiarity": 30}, 2, 0), "yes")
+
+
+func test_a_wrong_guess_can_be_corrected() -> void:
+	var d := Diary.empty()
+	Diary.add_plan(d, "Comprare le carte")
+	Diary.add_step(d, 0, "Chiedere al bar")
+	var plan: Dictionary = d["plans"][0]
+	assert_eq(pj.state_of(plan), "project")
+	assert_true(pj.choose(plan, "note"))
+	assert_eq(pj.state_of(plan), "note")
+	assert_eq(plan["title"], "Comprare le carte")
+	assert_eq(plan["steps"].size(), 1)
+	assert_eq(pj.state_of(Diary.from_saved(JSON.parse_string(JSON.stringify(d)))["plans"][0]), "note")
+	assert_true(pj.choose(plan, "festa"))
+	assert_eq(pj.kind_of(plan)["id"], "festa")
+	assert_true(not pj.choose(plan, "boh"))
+
+
+func test_organised_project_keeps_all_on_rename_and_warns() -> void:
+	var plan := {"title": "Festa", "steps": []}
+	Projects.start(plan, "festa")
+	plan["project"]["helpers"] = ["a", "b"]
+	var before: Dictionary = plan["project"].duplicate(true)
+	assert_true(Diary.rename(plan, "Torneo"))
+	assert_true(not Diary.rename(plan, "  "))
+	assert_eq(plan["project"], before)
+	assert_true(pj.choose(plan, "festa"))
+	assert_eq(plan["project"], before)
+	assert_true(pj.loses(plan).contains("2") and not pj.loses(plan).contains("pagati"))
+	plan["project"]["stage"] = "set"
+	assert_true(pj.loses(plan).contains("pagati"))
+	assert_true(not pj.choose(plan, "note"))
+	assert_true(plan.has("project"))
+	plan["project"]["stage"] = "gather"
+	assert_true(pj.choose(plan, "note"))
+	assert_eq(pj.state_of(plan), "note")

@@ -1,7 +1,7 @@
 extends RefCounted
 ## The player's diary (D-122). Pure. State:
 ##   log = [{date: town date, text}] oldest first, plans = [{title, steps:
-##   [{text, done}], project (D-127, if any)}], last = {money, known} at the previous wake-up or {}.
+##   [{text, done}], project (D-127, if any), choice (D-173, if any)}], last = {money, known} at the previous wake-up or {}.
 
 const Projects := preload("res://scripts/social/projects.gd")
 const MAX_LOG := 400
@@ -30,6 +30,8 @@ static func from_saved(v: Variant) -> Dictionary:
 	for pl: Variant in _list(v.get("plans")):
 		if typeof(pl) != TYPE_DICTIONARY or not add_plan(out, str(pl.get("title", ""))):
 			continue
+		if typeof(pl.get("choice")) == TYPE_STRING and pl["choice"] != "":
+			out["plans"][-1]["choice"] = pl["choice"]
 		var pr := Projects.from_saved(pl.get("project"))
 		if not pr.is_empty():
 			out["plans"][-1]["project"] = pr
@@ -82,6 +84,15 @@ static func add_plan(d: Dictionary, title: String) -> bool:
 	if title == "" or d["plans"].size() >= MAX_PLANS:
 		return false
 	d["plans"].append({"title": title, "steps": []})
+	return true
+
+
+## A new title; steps, helpers, payments and progress stay (D-173).
+static func rename(plan: Dictionary, title: String) -> bool:
+	title = title.strip_edges().left(MAX_TEXT)
+	if title == "":
+		return false
+	plan["title"] = title
 	return true
 
 

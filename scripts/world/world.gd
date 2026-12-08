@@ -4144,10 +4144,21 @@ func _project_text(pr: Dictionary) -> String:
 	return _projects.text(key, {"have": have, "need": int(k["helpers"]), "names": "" if names == "" else " (%s)" % names, "crowd": pr["crowd"]})
 
 
-## What the diary shows under a plan: {text, action: button label or ""}.
+## What the diary shows under a plan (D-173): {state, text, action and fix:
+## button labels or "", loses: what the player would throw away}.
 func _project_view(plan: Dictionary) -> Dictionary:
 	if _projects.data.is_empty() or _town.data.is_empty():
-		return {"text": "", "action": ""}
+		return {"state": "", "text": "", "action": "", "fix": "", "loses": ""}
+	var out := _project_offer(plan)
+	var state: String = _projects.state_of(plan)
+	var k: Dictionary = _projects.kind(plan["project"]["id"]) if plan.has("project") else _projects.kind_of(plan)
+	out["state"] = _projects.text("state_" + state, {"label": k.get("label", "")})
+	out["fix"] = "" if not _projects.can_fix(plan) else _projects.text("fix_note" if state == "note" else "fix_wrong")
+	out["loses"] = _projects.loses(plan)
+	return out
+
+
+func _project_offer(plan: Dictionary) -> Dictionary:
 	if plan.has("project"):
 		var pr: Dictionary = plan["project"]
 		var kp := _projects.kind(pr["id"])
@@ -4161,7 +4172,7 @@ func _project_view(plan: Dictionary) -> Dictionary:
 			else:
 				out["action"] = _projects.text("fix_cost", {"cents": cents, "for": kp["cost_for"]})
 		return out
-	var k := _projects.from_title(plan["title"])
+	var k: Dictionary = _projects.kind_of(plan)
 	if k.is_empty():
 		return {"text": "", "action": ""}
 	if not Projects.current(diary["plans"]).is_empty():
@@ -4183,7 +4194,7 @@ func _project_go(plan: Dictionary) -> void:
 	if _project_view(plan)["action"] == "":
 		return
 	if not plan.has("project"):
-		Projects.start(plan, _projects.from_title(plan["title"])["id"])
+		Projects.start(plan, _projects.kind_of(plan)["id"])
 		return
 	var k := _projects.kind(plan["project"]["id"])
 	var paid := true
@@ -5591,7 +5602,7 @@ func open_diary() -> void:
 	_hud.hide_message()
 	_player.input_enabled = false
 	_player.velocity = Vector2.ZERO
-	_hud.diary_panel.show_diary({"missions": _missions(), "diary": diary, "project": _project_view, "project_go": _project_go, "hint": "" if _projects.data.is_empty() else _projects.text("hint"), "looks": _gen.appearance,
+	_hud.diary_panel.show_diary({"missions": _missions(), "diary": diary, "project": _project_view, "project_go": _project_go, "project_choose": _projects.choose, "kinds": _projects.data.get("projects", []), "hint": "" if _projects.data.is_empty() else _projects.text("hint"), "looks": _gen.appearance,
 		"dream_label": "" if _dreams.data.is_empty() else "Scegli un sogno" if dream_state["id"] == "" else "Cambia sogno",
 		"dates": func(d: int) -> String: return Calendar.date_text(d),
 		"people": Diary.people(population["people"], knowledge, relations),

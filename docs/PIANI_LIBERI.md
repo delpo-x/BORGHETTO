@@ -96,6 +96,8 @@ Una giornata giocata vale da un giorno a due mesi di paese.
 
 **Campo «Cosa vuoi fare?»** Il testo diventa un piano; il gioco mostra passi, costi e rischi noti; il giocatore conferma. I passi a distanza o lunghi vanno avanti nei giorni, quelli di persona richiedono la presenza. Il diario mostra lo stato e la causa dei blocchi.
 
+**Correzione prima della conferma** (D-173, richiesta del committente). Come nel diario: «Non intendevo questo» mostra altre interpretazioni oppure trasforma il testo in appunto, che si può riprendere; il testo scritto resta sempre e si può modificare. Finché il giocatore non conferma, nessun costo e nessuna conseguenza. Annullare un piano già avviato dice prima cosa si perde.
+
 **Impresa libera**, per ciò che non rientra nel catalogo ("addestro i piccioni per portare messaggi"). L'IA sceglie tra valori ammessi: tratto che conta, materiali, durata, difficoltà da 1 a 5, effetti presi da un elenco chiuso con tetti massimi (soldi, reputazione, relazioni, pettegolezzo, oggetto, evento). Le regole calcolano costo ed esito. Non può creare soldi dal nulla, obbligare una persona o superare i limiti di contenuto.
 
 **Senza IA** il giocatore compone gli stessi piani dal menu, scegliendo obiettivo e metodo.

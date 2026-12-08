@@ -1722,3 +1722,13 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Empatia:** chi ne ha soffre meno i litigi. Il giocatore vede sulla scheda se qualcuno è in lutto, sta male o ha problemi di soldi, può chiedere «Come stai davvero?» e separa meglio le risse.
 - **Scelta nostra:** il committente consigliava il comportamento secondo il carattere; l'abbiamo preso come deciso. Il sabotaggio per ora è solo parlare male.
 - **Prova:** quattro partite casuali da 40 giorni, nessun errore; 6 risse in tutto (9 prima), coppie quasi uguali. Tra abitanti l'antipatia forte è rara: da 2 a 11 sentimenti per paese, su circa 12.000.
+
+## D-173 — Correggere un progetto frainteso
+
+- **Richiesta del committente:** un errore di interpretazione del gioco non deve diventare un errore irreversibile del giocatore.
+- **Tre stati, scritti sotto ogni piano:** appunto (nessun costo), progetto (evento riconosciuto, non organizzato), progetto organizzato (aiutanti, eventuali soldi spesi). Dopo l'evento è concluso.
+- **«Non intendevo questo»:** si sceglie un altro evento o «È solo un appunto». Titolo e passi restano; la scelta del giocatore vale più delle parole del titolo. Ogni appunto si può riprendere con «Organizza un evento da questo appunto».
+- **Dopo «Organizza»:** si può ancora correggere finché il giorno non è fissato, con avviso sugli aiutanti persi. Fissato il giorno, si può solo cancellare.
+- **«Cambia titolo»:** in ogni momento, senza toccare aiutanti, pagamenti e avanzamento.
+- **Cancellare:** la conferma dice quanti aiutanti si perdono e quanti soldi già pagati non tornano; la prima scelta è «Non cancellare».
+- **Campo libero:** non esiste ancora; la stessa correzione è ora un requisito in PIANI_LIBERI.md §8.

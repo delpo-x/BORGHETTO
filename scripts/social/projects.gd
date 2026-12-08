@@ -5,6 +5,8 @@ extends RefCounted
 ##   helpers: [ids], asked: {id: day of the last answer}, crowd}
 
 const PATH := "res://data/definitions/social/projects.json"
+const Purse := preload("res://scripts/economy/purse.gd")
+const NOTE := "note"
 const STAGES := ["gather", "set", "today", "done", "missed"]
 
 var data: Dictionary = {}
@@ -34,6 +36,53 @@ func from_title(title: String) -> Dictionary:
 		if (k["words"] as Array).any(func(w: String) -> bool: return (" " + low).contains(" " + w)):
 			return k
 	return {}
+
+
+## What a plan is about (D-173): the player's own choice wins over the words
+## of the title. plan.choice = NOTE, a project id, or absent.
+func kind_of(plan: Dictionary) -> Dictionary:
+	var c := str(plan.get("choice", ""))
+	if c == NOTE:
+		return {}
+	return from_title(plan["title"]) if kind(c).is_empty() else kind(c)
+
+
+## "note": an idea, no cost. "project": recognised, nothing started.
+## "organised": helpers asked or money spent. "over": it happened.
+func state_of(plan: Dictionary) -> String:
+	if plan.has("project"):
+		return "over" if plan["project"]["stage"] in ["done", "missed"] else "organised"
+	return "note" if kind_of(plan).is_empty() else "project"
+
+
+## Until the day is fixed, the player can say what they really meant. Title
+## and steps stay; helpers found for another event do not.
+func can_fix(plan: Dictionary) -> bool:
+	return not plan.has("project") or plan["project"]["stage"] == "gather"
+
+
+func choose(plan: Dictionary, id: String) -> bool:
+	if not can_fix(plan) or (id != NOTE and kind(id).is_empty()):
+		return false
+	if plan.has("project") and plan["project"]["id"] == id:
+		return true
+	plan.erase("project")
+	plan["choice"] = id
+	return true
+
+
+## What deleting the plan, or changing its event, throws away.
+func loses(plan: Dictionary) -> String:
+	if state_of(plan) != "organised":
+		return ""
+	var pr: Dictionary = plan["project"]
+	var out := PackedStringArray()
+	if not pr["helpers"].is_empty():
+		out.append(text("lose_helper" if pr["helpers"].size() == 1 else "lose_helpers", {"n": pr["helpers"].size()}))
+	var cost := int(kind(pr["id"]).get("cost", 0))
+	if pr["stage"] != "gather" and cost > 0:
+		out.append(text("lose_money", {"cents": Purse.money(cost)}))
+	return " ".join(out)
 
 
 static func start(plan: Dictionary, id: String) -> void:

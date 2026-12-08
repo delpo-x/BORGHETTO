@@ -22,6 +22,8 @@ var _scroll: ScrollContainer
 var _body: VBoxContainer
 var _only_met := false
 var _deleting := -1
+var _fixing := -1    # D-173: plan whose event is being corrected
+var _renaming := -1
 var _back_to: Control
 
 
@@ -101,9 +103,15 @@ func focus_back() -> void:
 
 func show_page(id: String) -> void:
 	page = id
-	_deleting = -1
+	_idle()
 	_scroll.scroll_vertical = 0
 	_fill()
+
+
+func _idle() -> void:
+	_deleting = -1
+	_fixing = -1
+	_renaming = -1
 
 
 func _clear() -> void:
@@ -226,9 +234,11 @@ func _fill_plans() -> void:
 		var steps: Array = plan["steps"]
 		_text(plan["title"] + ("" if steps.is_empty() else " (%d su %d)" % [Diary.plan_done(plan), steps.size()]), 22, A11y.TEXT_ACCENT)
 		var pr: Dictionary = (_content["project"] as Callable).call(plan)
+		if pr["state"] != "":
+			_text(pr["state"], 18)
 		if pr["text"] != "":
 			_text(pr["text"], 20)
-		if pr["action"] != "":
+		if pr["action"] != "" and _fixing != i:
 			var go := _button(pr["action"], Callable())
 			go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			go.name = "go_%d" % i
@@ -238,6 +248,16 @@ func _fill_plans() -> void:
 				# Not a text field: on a phone it would open the keyboard.
 				(_tabs["plans"] as Button).grab_focus())
 			_body.add_child(go)
+		if pr["fix"] != "":
+			if _fixing == i:
+				_fill_fix(plan, i, pr["loses"])
+			else:
+				_small("fix_%d" % i, pr["fix"], func() -> void: _open("_fixing", i, "keep_%d" % i))
+		if _renaming == i:
+			_entry("title_%d" % i, "Titolo del piano", "Salva titolo", func(t: String) -> bool: return Diary.rename(plan, t), plan["title"], "rename_%d" % i)
+			_small("rename_%d" % i, "Lascia il titolo com'è", func() -> void: _open("", i, "rename_%d" % i))
+		else:
+			_small("rename_%d" % i, "Cambia titolo", func() -> void: _open("_renaming", i, "title_%d" % i))
 		for k in steps.size():
 			var s: Dictionary = steps[k]
 			var b := _button("%s: %s" % ["Fatto" if s["done"] else "Da fare", s["text"]], Callable())
@@ -251,6 +271,10 @@ func _fill_plans() -> void:
 		if steps.size() < Diary.MAX_STEPS:
 			_entry("new_%d" % i, "Nuovo passo", "Aggiungi passo", func(t: String) -> bool: return Diary.add_step(d, i, t))
 		# Two presses to delete, so a slip costs nothing.
+		if _deleting == i:
+			if pr["loses"] != "":
+				_text("Attenzione. " + pr["loses"], 20, A11y.TEXT_ACCENT)
+			_small("nodel_%d" % i, "Non cancellare", func() -> void: _open("", i, "del_%d" % i))
 		var del := _button("Conferma: cancella \"%s\"" % plan["title"] if _deleting == i else "Cancella piano", Callable())
 		if _deleting == i:
 			del.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -262,9 +286,7 @@ func _fill_plans() -> void:
 				d["plans"].remove_at(i)
 				_changed("new_plan")
 			else:
-				_deleting = i
-				_fill()
-				_focus_on("del_%d" % i))
+				_open("_deleting", i, "nodel_%d" % i if pr["loses"] != "" else "del_%d" % i))
 		_body.add_child(del)
 		_body.add_child(HSeparator.new())
 	if d["plans"].size() < Diary.MAX_PLANS:
@@ -273,14 +295,53 @@ func _fill_plans() -> void:
 		_text("Hai già %d piani: cancellane uno per farne un altro." % Diary.MAX_PLANS, 20)
 
 
+## The events a plan can be about, or just a note. The title stays.
+func _fill_fix(plan: Dictionary, i: int, loses: String) -> void:
+	_text("Cosa vuoi fare davvero? Il testo che hai scritto resta.", 20)
+	if loses != "":
+		_text("Attenzione: se cambi evento, ricominci. " + loses, 20, A11y.TEXT_ACCENT)
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 12)
+	flow.add_theme_constant_override("v_separation", 12)
+	_body.add_child(flow)
+	var options: Array = [["", "Lascia com'è"], ["note", "È solo un appunto"]]
+	for k: Dictionary in _content["kinds"]:
+		options.append([k["id"], k["label"]])
+	for o: Array in options:
+		var b := _button(o[1], func() -> void:
+			if o[0] == "":
+				_open("", i, "fix_%d" % i)
+			elif (_content["project_choose"] as Callable).call(plan, o[0]):
+				_changed("fix_%d" % i))
+		b.name = "keep_%d" % i if o[0] == "" else "kind_%d_%s" % [i, o[0]]
+		flow.add_child(b)
+
+
+## Opens one of the questions under plan `i` ("" closes them all).
+func _open(which: String, i: int, focus: String) -> void:
+	_idle()
+	if which != "":
+		set(which, i)
+	_fill()
+	_focus_on(focus)
+
+
+func _small(id: String, label: String, on_press: Callable) -> void:
+	var b := _button(label, on_press)
+	b.name = id
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_body.add_child(b)
+
+
 ## A labelled text field with its button. `add` gets the text.
-func _entry(id: String, label: String, verb: String, add: Callable) -> void:
+func _entry(id: String, label: String, verb: String, add: Callable, now := "", after := "") -> void:
 	_text(label, 18)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_body.add_child(row)
 	var f := LineEdit.new()
 	f.name = id
+	f.text = now
 	f.max_length = Diary.MAX_TEXT
 	f.custom_minimum_size = Vector2(0, 56)
 	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -299,7 +360,7 @@ func _entry(id: String, label: String, verb: String, add: Callable) -> void:
 	f.add_theme_stylebox_override("focus", ring)
 	var go := func(_t: String = "") -> void:
 		if add.call(f.text):
-			_changed(id)
+			_changed(id if after == "" else after)
 		else:
 			f.grab_focus()
 	f.text_submitted.connect(go)
@@ -309,7 +370,7 @@ func _entry(id: String, label: String, verb: String, add: Callable) -> void:
 
 func _changed(focus: String) -> void:
 	plans_changed.emit()
-	_deleting = -1
+	_idle()
 	_fill()
 	_focus_on(focus)
 
