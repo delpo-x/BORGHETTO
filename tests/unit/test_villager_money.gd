@@ -38,8 +38,10 @@ func test_money_is_conserved_over_a_year() -> void:
 	var st := _economy()
 	var before := Purse.total(st)
 	var rep: Dictionary = {}
+	# the trades without a shop are paid by the hour in world.gd (D-159)
+	var jobs := {"jobs": gen.jobs_cat["jobs"].filter(func(j: Dictionary) -> bool: return v.payer_for(j) != "servizi")}
 	for w in 52:
-		var m: Dictionary = v.week(st, pop["people"], pop["households"], gen.jobs_cat, w + 2, 200)
+		var m: Dictionary = v.week(st, pop["people"], pop["households"], jobs, w + 2, 200)
 		st = m["state"]
 		rep = m["report"]
 		# money from outside comes through export and tourists (D-089)

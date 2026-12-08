@@ -153,6 +153,7 @@ var _service_npc := ""       # whose service the player is buying (D-136)
 var estate: Dictionary = {}
 var _care := preload("res://scripts/economy/care.gd").new()
 var _wear := preload("res://scripts/economy/wear.gd").new()
+var _workload := preload("res://scripts/economy/workload.gd").new()
 var lesson_day := -1         # the day of the last speaking lesson
 var _groups := Groups.new()
 var groups: Dictionary = Groups.empty()  # clubs and clans (D-135)
@@ -416,6 +417,7 @@ func _ready() -> void:
 		_task_done(kind))
 	_care.load_default()
 	_wear.load_default()
+	_workload.load_default()
 	if not _couples.load_default():
 		for e in _couples.errors:
 			Log.error("World", e)
@@ -2913,14 +2915,15 @@ func _migration_week() -> void:
 ## Can the job's payer afford one more wage for the hiring reserve (D-077)?
 func _payer_can(job: Dictionary) -> bool:
 	var payer := _vmoney.payer_for(job)
-	if payer in ["fuori", "parrocchia"]:
+	if payer in _hiring.data.get("never_cut", []):
 		return true
 	var payroll := _vmoney.wage(job)
 	for p: Dictionary in living():
 		var jd := _job_def(str(p.get("job", "")))
 		if not jd.is_empty() and _vmoney.payer_for(jd) == payer:
 			payroll += _vmoney.wage(jd)
-	return Purse.balance(economy, payer) >= payroll * int(_hiring.data.get("reserve_weeks", 8))
+	var reserve := int(_hiring.data.get("reserve_weeks", 8))  # half when the job brings its own clients (D-111, D-159)
+	return Purse.balance(economy, payer) >= payroll * (reserve / 2 if _trade.data.get("clients", {}).get("weekly", {}).has(job["id"]) else reserve)
 
 
 func _job_def(id: String) -> Dictionary:
@@ -5748,6 +5751,8 @@ func open_job_board() -> void:
 				data.buildings.get_building(o["workplace"]).get("name", ""), Purse.money(_offer_pay(o)), PlayerWork.hours_label(o)]})
 	if not _biz.data.is_empty():
 		options.append({"id": "biz", "label": "Attività in proprio"})
+	if not _estate()["trade"].is_empty():
+		options.append({"id": "load", "label": "Chi ha troppo lavoro"})
 	_ask("jobs", "Annunci di lavoro", text, options)
 
 
@@ -5855,6 +5860,9 @@ func _task_done(kind: String) -> void:
 
 func _choose_job(id: String) -> void:
 	_message_cell = player_cell()
+	if id == "load":
+		_hud.show_message("Il lavoro in paese", _load_text())
+		return
 	if id == "biz":
 		open_business_menu()
 		return
@@ -6033,7 +6041,7 @@ func live_week() -> Dictionary:
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
 			_market.food_index(market) if not _market.data.is_empty() else 1.0,
 			_market.index_of(market, "energy") if not _market.data.is_empty() else 1.0,
-			_market.cpi(market) if not _market.data.is_empty() else 1.0)
+			_market.cpi(market) if not _market.data.is_empty() else 1.0, _shop_need())
 		economy = m["state"]
 		_trade_week()
 		_bank_cuts(m["report"])
@@ -6055,6 +6063,7 @@ func live_week() -> Dictionary:
 		_business_rents()
 		suits.append_array(_care_week())
 		suits.append_array(_wear_week())
+		_workload_week()
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
@@ -7413,7 +7422,7 @@ func _names() -> Dictionary:
 # --- paid doctors, seizures, wear (D-155 to D-157) --------------------------------------
 
 func _estate() -> Dictionary:
-	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0]]:
+	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0]]:
 		if not estate.has(k[0]):
 			estate[k[0]] = k[1]
 	return estate
@@ -7492,6 +7501,7 @@ func _care_week() -> PackedStringArray:
 	for c: Dictionary in _quirks.house_calls(sick, _worker_account("doctor") != Business.OUTSIDE, seed, day):
 		at_home[c["patient"]] = true
 	var patients := 0
+	var operations := 0
 	var total := 0
 	var jobs: Array = _care.data["specialists"]
 	for p: Dictionary in living():
@@ -7506,6 +7516,7 @@ func _care_week() -> PackedStringArray:
 			var cents := _care_price(kind, kind == "visit" and i == 0 and at_home.has(p["id"]))
 			_care_pay(str(p["household"]), jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor", cents, str(_care.data["labels"][kind]))
 			patients += 1
+			operations += 1 if kind == "operation" else 0
 			total += cents
 	for who: String in e["births"]:
 		if who != Purse.PLAYER and _household(who).is_empty():
@@ -7515,6 +7526,9 @@ func _care_week() -> PackedStringArray:
 		total += cents
 		if who == Purse.PLAYER:
 			news.append("Il medico ti ha seguita durante il parto: %s.%s" % [Purse.money(cents), _lent_text(lent)])
+	e["born"] = (e["births"] as Array).size() / weeks
+	e["patients"] = patients / weeks
+	e["operations"] = operations / weeks
 	e["births"] = []
 	var medics := 0
 	for j: String in jobs:
@@ -7685,14 +7699,15 @@ func _bank_stock() -> void:
 # --- wear ---
 
 func _repair_cost(r: Dictionary) -> int:
-	return _wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), _worker_account(str(r["job"])) == Business.OUTSIDE)
+	var away := _worker_account(str(r["job"])) == Business.OUTSIDE
+	return int(_wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), away) * (1.0 if away else float(_estate()["trade"].get(r["job"], {}).get("price", 1.0))))
 
 
-## Craftsmen with a shop are paid through it, the others at home.
+## Craftsmen are paid through the till that pays their wage (D-159).
 func _repair_account(job: String) -> String:
 	var who := _worker_account(job)
 	var shop := _vmoney.payer_for(_job_def(job))
-	return shop if who != Business.OUTSIDE and shop.begins_with("bld_") else who
+	return shop if who != Business.OUTSIDE and (shop.begins_with("bld_") or shop == "servizi") else who
 
 
 func _pay_repair(from: String, r: Dictionary, cost: int, to: String, reason: String) -> bool:
@@ -7756,12 +7771,14 @@ func _wear_week() -> PackedStringArray:
 		for hh: String in people:
 			if km[hh] > float(c["town_km"]) or absi(hash([seed, hh, "auto"])) % 100 < int(c["household_pct"]):
 				e["cars"][hh] = float(absi(hash([seed, hh, "usura"])) % 90) / 100.0
+	_count_hands(weeks)
 	var fixed := 0
 	var spent := 0
 	for thing: String in _wear.data["things"]:
 		var t: Dictionary = _wear.data["things"][thing]
-		var cost := _repair_cost(t)
-		var to := _repair_account(str(t["job"]))
+		var here := _repair_cost(t)
+		var shop := _repair_account(str(t["job"]))
+		var far_cost := _wear.repair(t, _vmoney.wage(_job_def(str(t["job"]))), _cpi(), true)
 		for owner: String in people.keys() + (staff.keys() if thing in _wear.data["places"] else []):
 			var home := people.has(owner)
 			if not e["wear"].has(owner):
@@ -7770,8 +7787,12 @@ func _wear_week() -> PackedStringArray:
 			var uses := float(t["uses"]) * (int(people[owner]) if home else int(staff[owner]) * int(_wear.data["place_uses"]))
 			var now := float(w.get(thing, float(absi(hash([seed, owner, thing])) % 100) / 100.0)) + _wear.used(thing, uses, weeks)
 			var from := owner if home else _vmoney.payer_of(owner)
+			var free := _has_hands(str(t["job"]), float(t["hours"]))
+			var cost := here if free else far_cost
+			var to := shop if free else Business.OUTSIDE
 			if now >= 1.0 and Purse.balance(economy, from) >= cost * 3 and _pay_repair(from, t, cost, to, "riparazione: " + str(t["label"]).to_lower()):
 				now = 0.0
+				_use_hands(str(t["job"]), float(t["hours"]), free)
 				fixed += 1
 				spent += cost
 			w[thing] = snappedf(minf(now, 1.0), 0.0001)
@@ -7779,7 +7800,9 @@ func _wear_week() -> PackedStringArray:
 		if owner != PLAYER_ID and not people.has(owner) and not staff.has(owner):
 			e["wear"].erase(owner)
 	var cars := 0
-	var car_cost := _repair_cost(c["repair"])
+	var car_here := _repair_cost(c["repair"])
+	var car_far := _wear.repair(c["repair"], _vmoney.wage(_job_def("mechanic")), _cpi(), true)
+	var car_spent := 0
 	for owner: String in e["cars"].keys():
 		if owner == PLAYER_ID:
 			continue
@@ -7788,13 +7811,17 @@ func _wear_week() -> PackedStringArray:
 			continue
 		var far := float(km[owner]) * weeks
 		var now := minf(1.0, float(e["cars"][owner]) + _wear.driven(far, far * float(c["town_hours"]) / float(c["town_km"])))
-		if now >= 1.0 and Purse.balance(economy, owner) >= car_cost * 2 and _pay_repair(owner, c["repair"], car_cost, _repair_account("mechanic"), "riparazione dell'auto"):
+		var free := _has_hands("mechanic", float(c["repair"]["hours"]))
+		var car_cost := car_here if free else car_far
+		if now >= 1.0 and Purse.balance(economy, owner) >= car_cost * 2 and _pay_repair(owner, c["repair"], car_cost, _repair_account("mechanic") if free else Business.OUTSIDE, "riparazione dell'auto"):
 			now = 0.0
+			car_spent += car_cost
+			_use_hands("mechanic", float(c["repair"]["hours"]), free)
 			cars += 1
 		e["cars"][owner] = snappedf(now, 0.0001)
 	e["sold"] = float(e["sold"]) * pow(0.75, weeks)
 	e["lot"] = clampi(int(e["lot"]), 1, 12)
-	Log.info("World", "usura: %d riparazioni per %s, %d auto dal meccanico per %s" % [fixed, Purse.money(spent), cars, Purse.money(cars * car_cost)])
+	Log.info("World", "usura: %d riparazioni per %s, %d auto dal meccanico per %s" % [fixed, Purse.money(spent), cars, Purse.money(car_spent)])
 	return PackedStringArray(["La tua auto è ferma: serve il meccanico."]) if float(e["cars"].get(PLAYER_ID, 0.0)) >= 1.0 else PackedStringArray()
 
 
@@ -7878,3 +7905,156 @@ func _estate_choice(mode: String, id: String) -> void:
 		_message_cell = player_cell()
 		_hud.show_message("La tua auto", "Arrivi a destinazione: %s.%s" % [_trade.data["taxi"]["stops"][id], " Il motore si spegne e non riparte: serve il meccanico." if float(estate["cars"][PLAYER_ID]) >= 1.0 else ""])
 	save_world()
+
+
+# --- who works for whom (D-159) ---------------------------------------------------------
+
+var _hands := {}  # job -> {workers, gave, used, repairs} in the stretch being settled
+
+
+## Counts who can work in this stretch, before the repairs take their hours.
+func _count_hands(weeks: float) -> void:
+	_hands = {}
+	if _workload.data.is_empty():
+		return
+	var seed := int(population.get("seed", 0))
+	var away := {}
+	for job: String in _workload.data["needs"]:
+		_hands[job] = {"workers": 0, "gave": 0.0, "used": 0.0, "repairs": 0.0, "fixed": 0}
+	for p: Dictionary in living():
+		var job := str(p.get("job", ""))
+		if not _hands.has(job):
+			continue
+		_hands[job]["workers"] += 1
+		if _quirks.quirk(p, clock.day() - 1, seed) == "sick" or fight["out"].has(p["id"]) or Custody.is_held(custody, p["id"], clock.day(), clock.minute_of_day()):
+			away[job] = int(away.get(job, 0)) + 1
+	var mine := str(work_state.get("job", "")).trim_prefix("vac:")
+	if str(work_state.get("job", "")).begins_with("vac:") and _hands.has(mine):
+		_hands[mine]["workers"] += 1
+	for job: String in _hands:
+		_hands[job]["gave"] = _workload.given(int(_hands[job]["workers"]), int(away.get(job, 0)), weeks)
+
+
+func _has_hands(job: String, hours: float) -> bool:
+	return not _hands.has(job) or float(_hands[job]["used"]) + hours <= float(_hands[job]["gave"])
+
+
+func _use_hands(job: String, hours: float, here: bool) -> void:
+	if _hands.has(job):
+		_hands[job]["repairs"] += hours
+		_hands[job]["fixed"] += 1
+		_hands[job]["used"] += hours if here else 0.0
+
+
+## What the drivers of workload.json are worth in town now, for a week.
+func _work_count(weeks: float) -> Dictionary:
+	var e := _estate()
+	var c := {"one": 1, "people": 0, "adults": 0, "preschool": 0, "pupils": 0, "elders": 0, "frail": 0,
+		"tourists": tourists_week / weeks, "cars": (e["cars"] as Dictionary).size(), "patients": e["patients"], "operations": e["operations"], "births": e["born"],
+		"crimes": crimes.filter(func(x: Dictionary) -> bool: return int(x["day"]) >= clock.day() - 1).size() / weeks,
+		"events": 0.3, "repairs": 0.0, "outside": _workload.data["outside_people"]}
+	var homes := {}
+	var places := {}
+	for p: Dictionary in living():
+		if p.get("tourist", false):
+			continue
+		var age := int(p["age"])
+		homes[p["household"]] = true
+		var place := str(_workplaces.get(p.get("job", ""), ""))
+		if place.begins_with("bld_"):
+			places[place] = true
+		c["people"] += 1
+		for g: Array in [["preschool", 3, 5], ["pupils", 6, 17], ["adults", 18, 999], ["elders", 65, 999], ["frail", 80, 999]]:
+			c[g[0]] += 1 if age >= int(g[1]) and age <= int(g[2]) else 0
+	c["households"] = homes.size()
+	c["workplaces"] = places.size()
+	for job: String in _hands:
+		c["repairs"] += int(_hands[job]["fixed"]) / weeks
+	return c
+
+
+## Settles the work of the stretch: queues, prices, what comes from outside.
+func _workload_week() -> void:
+	if _hands.is_empty():
+		return
+	var weeks := maxf(_span_passed / 7.0, 0.01)
+	var count := _work_count(weeks)
+	var trade: Dictionary = _estate()["trade"]
+	var shops: Dictionary = _vmoney.data["shops"]
+	var families := 0
+	var billed := 0
+	var abroad := 0
+	var town := 0
+	for job: String in _hands:
+		var hand: Dictionary = _hands[job]
+		var base := _workload.asked(job, count)
+		var hours := base * weeks + float(hand["repairs"])
+		var old: Dictionary = trade.get(job, {})
+		var r := _workload.step(float(old.get("queue", 0.0)), hours, float(hand["gave"]), weeks)
+		trade[job] = {"load": snappedf(r["load"], 0.01), "queue": snappedf(r["queue"], 0.1), "price": snappedf(r["price"], 0.01), "served": snappedf(r["served"], 0.01),
+			"asked": snappedf(base, 0.1), "ref": float(old.get("ref", snappedf(base, 0.1)))}
+		var def := _job_def(job)
+		if not def.is_empty() and _vmoney.payer_for(def) == _workload.data["billed"]:
+			var far := _workload.asked(job, {"outside": count["outside"]})
+			billed += _workload.bill((base - far) * weeks * float(r["served"]), _vmoney.wage(def), float(r["price"]))
+			abroad += _workload.bill(far * weeks * float(r["served"]), _vmoney.wage(def), float(r["price"]))
+		if float(r["over"]) <= 0.0 or def.is_empty() or shops.has(_vmoney.payer_for(def)):
+			continue
+		var cost := _workload.outside_cost(float(r["over"]) * _workload.asked(job, count, true) * weeks / maxf(hours, 0.01), _vmoney.wage(def))
+		if job in _workload.data["public"]:
+			town += cost
+		else:
+			families += cost
+	if abroad > 0:
+		economy = _purse.pay(economy, Business.OUTSIDE, _workload.data["billed"], abroad, "lavori per le frazioni", clock.day(), 0)["state"]
+	if town > 0:
+		economy = _purse.pay(economy, "comune", Business.OUTSIDE, town, "supplenti da fuori", clock.day(), 0)["state"]
+	var homes := _live_households()
+	for h: String in homes:
+		for x: Array in [[Business.OUTSIDE, families, "lavori fatti da fuori"], [_workload.data["billed"], billed, "assistenza, lavori e lezioni"]]:
+			var part := int(x[1]) / homes.size()
+			if part > 0:
+				economy = _purse.pay(economy, h, x[0], part, x[2], clock.day(), 0)["state"]
+	Log.info("World", "lavoro: %s ai servizi del paese; da fuori %s le famiglie, %s il Comune" % [Purse.money(billed), Purse.money(families), Purse.money(town)])
+
+
+## For every shop: how much its work is wanted against the start, and the
+## share its staff managed to do.
+func _shop_need() -> Dictionary:
+	var sums := {}
+	for job: String in _estate()["trade"]:
+		var t: Dictionary = estate["trade"][job]
+		var def := _job_def(job)
+		if def.is_empty():
+			continue
+		var s: Array = sums.get_or_add(_vmoney.payer_for(def), [0.0, 0.0, 0.0])
+		s[0] += float(t["asked"])
+		s[1] += float(t["ref"])
+		s[2] += float(t["asked"]) * float(t["served"])
+	var out := {}
+	for acc: String in sums:
+		var s: Array = sums[acc]
+		if s[0] > 0.0 and s[1] > 0.0:
+			out[acc] = {"weight": clampf(s[0] / s[1], 0.5, 2.0), "served": s[2] / s[0]}
+	return out
+
+
+func _load_text() -> String:
+	var busy := PackedStringArray()
+	var idle := PackedStringArray()
+	var none := PackedStringArray()
+	for job: String in estate["trade"]:
+		var t: Dictionary = estate["trade"][job]
+		var name := str(_job_def(job).get("name", job))
+		var pct := float(t["load"])
+		if pct < 0.0:
+			none.append(name)
+		elif pct > float(_workload.data["busy"]):
+			busy.append("%s %d%%" % [name, int(pct * 100.0)])
+		elif pct < float(_workload.data["idle"]):
+			idle.append("%s %d%%" % [name, int(pct * 100.0)])
+	var out := PackedStringArray()
+	for x: Array in [["Troppo lavoro", busy], ["Poco lavoro", idle], ["Non lo fa nessuno, si chiama da fuori", none]]:
+		if not (x[1] as PackedStringArray).is_empty():
+			out.append("%s: %s." % [x[0], ", ".join(x[1])])
+	return "Tutti hanno il lavoro giusto." if out.is_empty() else "\n".join(out)

@@ -1,6 +1,6 @@
 # Motore dei piani liberi: progetto
 
-Stato: **proposta da approvare, nessun codice scritto** (2026-12-08). Nasce dalla richiesta del committente: abitanti che dimostrano intelligenza con le decisioni di ogni giorno, e un gioco che risponde bene quando il giocatore esce dai binari. Amplia GDD §18 e anticipa nella beta parte delle Fasi 5 e 6.
+Stato: **approvato; tappe A e B fatte** (2026-12-08, D-160). Prossima: C, paese in ombra. Nasce dalla richiesta del committente: abitanti che dimostrano intelligenza con le decisioni di ogni giorno, e un gioco che risponde bene quando il giocatore esce dai binari. Amplia GDD §18 e anticipa nella beta parte delle Fasi 5 e 6.
 
 ## 1. Scelte principali
 
@@ -149,7 +149,7 @@ Il completamento ha anche un tetto: se riesce quasi tutto, gli imprevisti non co
 - **Economia.** Più iniziative muovono più soldi: la prova lunga di due anni si ripete alla tappa D.
 - **Dimensione di `world.gd`.** Il motore sta in `scripts/plans/`; `world.gd` offre solo lettura dei fatti ed effetti.
 
-## 12. Decisioni da confermare
+## 12. Decisioni confermate
 
 1. **Popolazione.** Oggi il paese ha circa 150 abitanti. Proposta: motore provato a 220, paese lasciato a 150 fino alla tappa D; poi si decide se crescere, perché servono anche case e lavori.
 2. **Reati nati dai piani.** Proposta: sì, solo per adulti con onestà bassa e senza alternative migliori.

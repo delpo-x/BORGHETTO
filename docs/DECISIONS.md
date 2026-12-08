@@ -1607,3 +1607,23 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - «Con calma» salta la sfida senza premio né danno, per chi non può giocare a tempo.
 - I posti presi dagli abitanti che se ne vanno ora hanno compiti generici: prima non ne avevano.
 - **Prova D-155..158:** due anni simulati, paese stabile (147 abitanti, risparmi in crescita, nessun pignoramento spontaneo).
+
+## D-159 — Chi lavora per chi
+
+- **Richiesta del committente:** valutare il carico di lavoro di ogni mestiere alla partenza; ogni bisogno si soddisfa con un servizio o un prodotto di qualcun altro.
+- **Catalogo:** `workload.json` elenca per tutti i 56 mestieri chi li cerca, quante volte a settimana e per quante ore, e per i prodotti da chi arrivano i materiali. Le quantità si contano a ogni risveglio: persone per età, famiglie, pazienti, guasti veri, reati, turisti. Le frequenze sono stime da tarare.
+- **Frazioni:** 150 abitanti non bastano a riempire la settimana di dentista, ottico, notaio e simili. Si contano 300 persone delle frazioni intorno che vengono in paese per questi servizi.
+- **Partenza:** ogni mestiere è occupato tra il 60% e il 95% di una settimana di 38 ore.
+- **Quando il lavoro è troppo, o chi lo fa è malato o in cella:** coda fino a una settimana, poi si chiama da fuori e si paga di più. Paga il Comune per scuola, posta, polizia e uffici, le famiglie per il resto. Nei negozi senza personale i clienti spendono fuori paese.
+- **Prezzi:** le riparazioni seguono le forbici di Marshall tra ore richieste e ore disponibili.
+- **Soldi:** badante, idraulico, elettricista, muratore, personal trainer e allenatore di tennis sono pagati per le ore fatte. Prima avevano una quota fissa della spesa, non copriva gli stipendi e dopo circa cinque settimane perdevano il posto.
+- **In gioco:** la bacheca dei lavori ha la voce «Chi ha troppo lavoro».
+- **Prova:** due anni simulati, paese stabile (circa 150 abitanti, 60 al lavoro).
+
+## D-160 — Motore dei piani liberi, tappe A e B
+
+- Progetto approvato dal committente (`docs/PIANI_LIBERI.md`), comprese le tre proposte del §12.
+- **Codice:** `scripts/plans/` (pianificatore, validatore, esecutore) e `data/definitions/plans/actions.json`: 35 fatti, 24 azioni, 6 obiettivi. Ogni fatto e ogni azione ha una prova.
+- **Non ancora collegato al gioco:** per ora gira solo sul paese finto di `tools/plans_eval`.
+- **Misure, 150 e 220 persone, 70 giorni di paese:** 20 scenari su 20; zero azioni non valide, zero soldi creati o persi, zero cicli; stesso seguito salvando a ogni passo; completamento 82% e 77%; autonomia 97% e 95%; un piano si costruisce in 0,2 ms, nel caso peggiore 4 ms.
+- Il controllo di validità è scritto a parte, senza usare il validatore.

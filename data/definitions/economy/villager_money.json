@@ -48,8 +48,7 @@
 		"bld_casa_media": 1,
 		"bld_palazzo_uffici": 1,
 		"bld_rifugio": 1,
-		"cantina": 1,
-		"servizi": 3
+		"cantina": 1
 	},
 	"supply_share": 0.5,
 	"savings": {

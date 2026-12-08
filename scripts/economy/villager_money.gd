@@ -85,8 +85,10 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 ## The weekly settlement. Returns {state, report}; report counts wages paid
 ## and unpaid, households that could not cover food or bills, total moved.
 ## `factor`: the span in weeks (D-062); every amount is scaled by it.
+## `need` {shop: {weight, served}} (D-159): how much its work is wanted against
+## the start, and the share its staff can do; the rest is spent out of town.
 func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0, food_index: float = 1.0,
-		energy_index: float = 1.0, cpi: float = 1.0) -> Dictionary:
+		energy_index: float = 1.0, cpi: float = 1.0, need: Dictionary = {}) -> Dictionary:
 	var k := factor
 	var st := state.duplicate(true)
 	var acc: Dictionary = st["accounts"]
@@ -137,9 +139,11 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	var kinds := {}
 	for h: Dictionary in households:
 		kinds[h["id"]] = str(h.get("kind", ""))
-	var weights := 0
+	var shops := {}
+	var weights := 0.0
 	for s: String in data["shops"]:
-		weights += int(data["shops"][s])
+		shops[s] = float(data["shops"][s]) * float(need.get(s, {}).get("weight", 1.0))
+		weights += float(shops[s])
 	for hh: String in by_hh:
 		var help := 0
 		for p: Dictionary in by_hh[hh]:
@@ -174,7 +178,9 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			if extra > 0:
 				spend += int(float(extra) * float(data["wealth"]["wealth_share"]) * minf(k, 1.0))
 		for s: String in data["shops"]:
-			var part := spend * int(data["shops"][s]) / maxi(weights, 1)
+			var whole := int(spend * float(shops[s]) / maxf(weights, 0.01))
+			var part := int(whole * float(need.get(s, {}).get("served", 1.0)))
+			_move(acc, hh, OUT, whole - part, rep)
 			if part > 0 and _move(acc, hh, s, part, rep):
 				takings[s] = int(takings.get(s, 0)) + part
 				rep["spent"] += part

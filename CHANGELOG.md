@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Carico di lavoro vero per ogni mestiere: code, supplenti da fuori, prezzi delle riparazioni secondo le ore (D-159).
+- Motore dei piani liberi, tappe A e B: provato su un paese finto, non ancora collegato al gioco (D-160).
 - Medico a pagamento, con prestito automatico della banca (D-155); pignoramento e rivendita dei beni (D-156).
 - Usura di oggetti e auto, riparazioni, auto del giocatore (D-157).
 - Piccole sfide durante il turno di lavoro (D-158).
