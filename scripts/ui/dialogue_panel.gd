@@ -166,7 +166,7 @@ func show_dialogue(id: String, title: String, topics: Array) -> void:
 	visible = true
 	_close_composer()
 	_input.text = ""
-	_input.grab_focus()
+	_focus_input()
 
 
 ## Fills the composer: `ops` and `targets` are {id, label}; `levers` are
@@ -352,7 +352,7 @@ func _close_composer() -> void:
 	_topics.visible = true
 	_scroll.visible = true
 	if visible:
-		_input.grab_focus()
+		_focus_input()
 
 
 func _send_action() -> void:
@@ -384,7 +384,7 @@ func _submit() -> void:
 		return
 	_input.text = ""
 	line_sent.emit("", t)
-	_input.grab_focus()
+	_focus_input()
 
 
 static func _text(base: int, color: Color) -> Label:
@@ -401,3 +401,10 @@ static func _button(t: String, base: int) -> Button:
 	b.custom_minimum_size = Vector2(0, 48)
 	A11y.style_button(b, base)
 	return b
+
+
+## On a phone the focus would open the keyboard over the dialogue: there the
+## player taps the field to write.
+func _focus_input() -> void:
+	if not OS.has_feature("mobile"):
+		_input.grab_focus()

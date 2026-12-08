@@ -1520,3 +1520,11 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Dati di debug:** spenti di serie (`game.debug_mode`), perché la scheda degli abitanti mostrava tutto. Si riaccendono da `user://config.json`.
 - **Build:** `export_presets.cfg` con Windows e Android (arm64). I file finiscono in `build/`, fuori dal repository.
 - **Prova:** 465 test su 465. L'eseguibile Windows esportato supera l'autotest, 54 su 54, e parte in finestra. L'apk è costruito e firmato con la chiave di debug, ma non è stato provato su un telefono.
+
+## D-146 — Prove della beta
+
+- **Partite a caso:** quattro partite da 70 giornate con scelte casuali, più tre da 12 giornate su ogni oggetto interattivo con il giocatore ricco. Nessun blocco. Il denaro totale non cambia mai; solo il giocatore va in rosso, per le multe. Dopo la ricarica i dati sono gli stessi.
+- **Cinque anni di paese, due mondi:** abitanti tra 147 e 163, indice dei prezzi quasi sempre tra 1,3 e 1,55 dopo il primo semestre, tutti i mestieri coperti quasi sempre dal secondo anno. Una notte dura circa un secondo su PC.
+- **Da sapere:** i minori calano piano, da 55 a 44 in cinque anni. Su tempi molto lunghi la popolazione invecchia.
+- **Corretto:** errore in console quando un menu si chiudeva subito; "troppe assenze" scritto anche a chi era licenziato per lavoro fatto male; la tastiera del telefono si sarebbe aperta a ogni dialogo.
+- **Telefono:** solo orizzontale, perché in verticale il testo è troppo piccolo.

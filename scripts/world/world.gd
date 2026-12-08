@@ -5442,7 +5442,7 @@ func _payday(ended_holiday: bool) -> String:
 		else:
 			out = "Il datore di lavoro non ha i soldi per pagarti."
 	if res["fired"]:
-		out += " Sei stat%s licenziat%s: troppe assenze." % (["a", "a"] if player.get("gender", "M") == "F" else ["o", "o"])
+		out += " Sei stat%s licenziat%s: %s." % ((["a", "a"] if player.get("gender", "M") == "F" else ["o", "o"]) + ["lavoro fatto male" if res["why"] == "tasks" else "troppe assenze"])
 	elif res["warned"] and res["why"] == "tasks":
 		out += " Il titolare ti richiama: ieri il lavoro è stato fatto male."
 	elif res["warned"]:
