@@ -234,7 +234,7 @@ Si allega anche `car_compact_side.png`, così restano nella stessa scala.
 
 ## 10. Vestiti, attrezzi e oggetti (ramo `grafica/sprite`)
 
-Fatti l'8 dicembre 2026 insieme al terzo elenco, otto pezzi per immagine (`arredi_040` - `arredi_052`). Tutti insieme in `art_ref/arredi/tavola_040_052.png`. Nessuno è ancora collegato al gioco.
+Fatti l'8 dicembre 2026 insieme al terzo elenco, otto pezzi per immagine (`arredi_040` - `arredi_052`). Tutti insieme in `art_ref/arredi/tavola_040_052.png`. Quelli collegati al gioco sono elencati in D-138.
 
 - [x] Vestiti, icone 32 px, `cloth_`: tshirt, shirt, sweater, hoodie, leather_jacket, coat, raincoat, dress, jeans, shorts, skirt, shoes, rubber_boots, sneakers, scarf, gloves, straw_hat, beanie, flat_cap, cap, glasses, handbag, backpack.
 - [x] Abiti speciali e da lavoro, icone 32 px, `cloth_`: wedding_dress, tuxedo, football_shirt, firefighter, postman, hivis, dungarees, chef.

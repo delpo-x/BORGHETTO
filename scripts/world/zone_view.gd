@@ -125,6 +125,31 @@ func _add_surfaces(zone: ZoneData, tile_size: int, ground: Node2D) -> void:
 			ground.add_child(s)
 
 
+## What stands on each pair of feast cells, in order (D-138).
+const FEAST: PackedStringArray = ["market_stall", "market_stall", "stage", "party_table"]
+
+
+## Things that come and go (D-138): [{sprite, cell, width, lift}], not solid.
+func set_props(props: Array, tile_size: int) -> void:
+	for c in get_children():
+		if c.is_in_group("prop"):
+			remove_child(c)
+			c.queue_free()
+	for p: Dictionary in props:
+		var s := Sprite2D.new()
+		s.add_to_group("prop")
+		s.texture = load("%s/%s.png" % [FURNITURE_DIR, p["sprite"]])
+		s.centered = false
+		var k: float = p["width"] / s.texture.get_width()
+		s.scale = Vector2(k, k)
+		s.position = (Vector2(p["cell"]) + Vector2(0.5, 0.5)) * tile_size
+		s.offset = Vector2(-s.texture.get_width() / 2.0, (tile_size / 2.0 - p.get("lift", 0.0)) / k - s.texture.get_height())
+		if p.get("lift", 0.0) > 0.0:   # on top of the furniture of its cell
+			s.position.y += 1.0
+			s.offset.y -= 1.0 / k
+		add_child(s)
+
+
 ## The stalls of a feast (D-124): a picture and a solid box every two cells.
 func set_stalls(cells: Array[Vector2i], tile_size: int) -> void:
 	for c in get_children():
@@ -141,7 +166,7 @@ func set_stalls(cells: Array[Vector2i], tile_size: int) -> void:
 		shape.shape = box
 		body.add_child(shape)
 		var s := Sprite2D.new()
-		s.texture = load(FURNITURE_DIR + "/market_stall.png")
+		s.texture = load("%s/%s.png" % [FURNITURE_DIR, FEAST[i / 2 % FEAST.size()]])
 		s.centered = false
 		var k := 36.0 / s.texture.get_width()
 		s.scale = Vector2(k, k)
@@ -170,13 +195,10 @@ func set_crate(animal: String, cell: Vector2i, tile_size: int) -> void:
 		s.offset = Vector2(-floorf(s.texture.get_width() / 2.0), tile_size / 2.0 - 1.0 - s.texture.get_height())
 		n.add_child(s)
 	else:
-		n.draw.connect(func() -> void:
-			n.draw_rect(Rect2(-8, -6, 16, 13), Color("#2a1a12"))
-			for y in 3:
-				n.draw_rect(Rect2(-7, -5 + y * 4, 14, 3), Color("#a8743f"))
-			n.draw_rect(Rect2(-4, -4, 8, 4), Color("#1a1a1a"))
-			for x in 3:
-				n.draw_rect(Rect2(-3 + x * 3, -4, 1, 4), Color("#8a8a8a")))
+		var s := Sprite2D.new()
+		s.texture = load(FURNITURE_DIR + "/crate.png")
+		s.scale = Vector2(0.5, 0.5)
+		n.add_child(s)
 	add_child(n)
 
 

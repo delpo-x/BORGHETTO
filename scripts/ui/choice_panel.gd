@@ -49,7 +49,14 @@ func _ready() -> void:
 	visible = false
 
 
-## `options` are {id, label}; a close button ("Chiudi" unless
+## Picture of a choice (D-138): item_<icon>.png, null when there
+## is none.
+static func icon_of(o: Dictionary) -> Texture2D:
+	var path := "res://assets/sprites/furniture/item_%s.png" % str(o.get("icon", ""))
+	return load(path) if o.get("icon", "") != "" and ResourceLoader.exists(path) else null
+
+
+## `options` are {id, label, icon optional}; a close button ("Chiudi" unless
 ## `close_label` says otherwise) is added at the end.
 func show_choices(title: String, text: String, options: Array, close_label: String = "Chiudi") -> void:
 	_title.text = title
@@ -65,6 +72,8 @@ func show_choices(title: String, text: String, options: Array, close_label: Stri
 		# Long labels wrap inside the panel instead of widening it (1.4.10).
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		A11y.style_button(b, 20)
+		b.icon = icon_of(o)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		MapPanelScript.press_feedback(b)
 		var id: String = o["id"]
 		b.pressed.connect(func() -> void:

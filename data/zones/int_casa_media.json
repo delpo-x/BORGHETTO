@@ -45,7 +45,8 @@
 		{"sprite": "table", "at": [6, 4], "size": [1, 1], "width": 17, "floor": "floor_wood"},
 		{"sprite": "chair_back", "at": [1, 5], "size": [1, 1], "width": 11, "floor": "floor_wood"},
 		{"sprite": "chair_back", "at": [2, 5], "size": [1, 1], "width": 11, "floor": "floor_wood"},
-		{"sprite": "plant", "at": [12, 6], "size": [1, 1], "width": 13, "floor": "floor_wood"}
+		{"sprite": "plant", "at": [12, 6], "size": [1, 1], "width": 13, "floor": "floor_wood"},
+		{"sprite": "microphone", "at": [9, 1], "size": [2, 1], "width": 7, "lift": 12, "floor": "floor_wood"}
 	],
 	"spawns": {
 		"entrance": [

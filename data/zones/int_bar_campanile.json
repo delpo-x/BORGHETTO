@@ -16,7 +16,7 @@
 	},
 	"rows": [
 		"WWWWWWWWWWWWWW",
-		"WsssssoooooopW",
+		"WsssssoootoopW",
 		"WooooooooooooW",
 		"WkkkkkoocctooW",
 		"WooooooooooooW",
@@ -28,6 +28,7 @@
 	],
 	"surfaces": { "floor": "floor_wood", "wall": "wall_front", "wall_top": "wall_top", "door": "door" },
 	"furniture": [
+		{"sprite": "tv", "at": [9, 1], "size": [1, 1], "width": 18, "floor": "floor_wood"},
 		{ "sprite": "bar_shelf", "at": [1, 1], "size": [5, 1], "floor": "floor_wood" },
 		{ "sprite": "bar_counter", "at": [1, 3], "size": [5, 1], "floor": "floor_wood" },
 		{ "sprite": "bistro_chair", "at": [8, 3], "size": [1, 1], "seat": "front", "width": 10, "floor": "floor_wood" },

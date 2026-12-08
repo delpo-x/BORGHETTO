@@ -63,7 +63,7 @@ func menu(stock: Dictionary, shop: String, adult: bool, market: RefCounted, pric
 		if items[i].get("adults_only", false) and not adult:
 			continue
 		var left := int(stock.get(shop, {}).get(i, 0))
-		out.append({"id": i, "label": "%s — %s%s" % [items[i]["label"], Purse.money(market.price(prices, i, left)), "" if left > 0 else " (finito)"]})
+		out.append({"id": i, "label": "%s — %s%s" % [items[i]["label"], Purse.money(market.price(prices, i, left)), "" if left > 0 else " (finito)"], "icon": i})
 	return out
 
 

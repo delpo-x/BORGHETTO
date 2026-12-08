@@ -165,6 +165,7 @@ var home_rent := 0.0  # weekly rent of a home now, cents (D-082)
 var arrears: Dictionary = {}  # household -> weeks of rent unpaid
 var loan: Dictionary = {}  # the player's bank loan (D-082)
 var _stalls_up := false
+var _props_key := ""  # what _update_props() last showed
 var town_event: Dictionary = {}  # what happens in the piazza today (D-120)
 var town_last: Dictionary = {}  # event id -> town date of its last time
 var dream_state: Dictionary = {"id": "", "done": []}  # the player's dream (D-119)
@@ -590,8 +591,10 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	_effects.set_chimneys(StreetView.chimneys(zone, _tile_size) if zone.kind == "exterior" else none)
 	_pathing = Pathing.new(zone)
 	_stalls_up = false
+	_props_key = ""
 	_update_stalls()
 	_show_crate()
+	_update_props()
 	_anchors = NpcPlacement.home_anchors(zone)
 	_views.clear()
 	_spawn_npcs(zone, false)
@@ -638,6 +641,7 @@ func _process(_delta: float) -> void:
 	_use_tick()
 	_work_tick()
 	_funeral_tick()
+	_update_props()
 	_event_tick()
 	if clock.quarter() != _last_quarter and current_zone != null:
 		_last_quarter = clock.quarter()
@@ -809,7 +813,7 @@ func try_interact() -> void:
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "casa_fridge" and not "knife" in fight["owned"]:
-		_ask("kitchen", _focus["title"], str(_focus["text"]) + " Nel cassetto accanto c'è un coltello da cucina.", [{"id": "knife", "label": "Prendi il coltello"}])
+		_ask("kitchen", _focus["title"], str(_focus["text"]) + " Nel cassetto accanto c'è un coltello da cucina.", [{"id": "knife", "label": "Prendi il coltello", "icon": "kitchen_knife"}])
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "municipio_sportello" and politics["next"] >= 0:
@@ -841,7 +845,8 @@ func try_interact() -> void:
 		interacted.emit(_focus["id"])
 		return
 	_message_cell = player_cell()
-	_hud.show_message(_focus["title"], _focus["text"])
+	var board := _board_text() if _focus["id"] == "notice_board" else ""
+	_hud.show_message(_focus["title"], board if board != "" else _focus["text"])
 	Log.info("World", "interazione %s (%s)" % [_focus["id"], _focus["verb"]])
 	interacted.emit(_focus["id"])
 
@@ -3261,7 +3266,7 @@ func _goods_menu() -> Array:
 	for id: String in ids:
 		var it := _shop.item(id)
 		if not it.is_empty():
-			out.append({"id": "g:" + id, "label": "%s (%d)" % [it["label"], int(goods[id])]})
+			out.append({"id": "g:" + id, "label": "%s (%d)" % [it["label"], int(goods[id])], "icon": id})
 	return out
 
 
@@ -3315,7 +3320,7 @@ func open_pocket() -> void:
 	var items := _subst.pocket(use_state)
 	items.append_array(_goods_menu())
 	for w: String in fight["owned"]:
-		items.append({"id": "w:" + w, "label": ("Riponi: " if fight["held"] == w else "Impugna: ") + str(_combat.weapon(w)["label"])})
+		items.append({"id": "w:" + w, "label": ("Riponi: " if fight["held"] == w else "Impugna: ") + str(_combat.weapon(w)["label"]), "icon": _combat.weapon(w).get("icon", "")})
 	var empty := items.is_empty()
 	if not _groups.data.is_empty() and not economy.is_empty():
 		items.append({"id": "group", "label": _groups.text("title")})
@@ -3558,7 +3563,39 @@ func _start_event(id: String, poor: Dictionary, first: Array = []) -> void:
 	Log.info("World", "evento: %s, %d persone" % [id, (town_event["crowd"] as Array).size()])
 
 
-## Two stalls stand in the piazza while a feast is on (D-124). They wait for
+## Pictures that depend on what is going on (D-138): the coffin at a funeral,
+## the ballot box before a vote, the crib of a family with a small child.
+func _update_props() -> void:
+	if current_zone == null:
+		return
+	var props: Array = []
+	if current_zone.building_id == "bld_chiesa" and not Funerals.ongoing(funerals, "bld_chiesa", clock.day(), clock.minute_of_day()).is_empty():
+		props.append({"sprite": "coffin", "cell": Vector2i(7, 3), "width": 26.0})
+	if current_zone.id == "int_municipio" and not _politics.data.is_empty() and _politics.campaign(politics, Calendar.date_of(clock.day())):
+		props.append({"sprite": "ballot_box", "cell": Vector2i(3, 6), "width": 10.0, "lift": 13.0})
+	if not visit.is_empty() and current_zone.id == str(_visits.data.get("zone", "")):
+		for id: String in _household(str(visit["household"])).get("members", []):
+			var p: Dictionary = people_by_id.get(id, {})
+			if not p.is_empty() and Lifecycle.is_alive(p) and int(p["age"]) <= 2:
+				props.append({"sprite": "crib", "cell": Vector2i(8, 1), "width": 15.0})
+				break
+	if str(props) == _props_key:
+		return
+	_props_key = str(props)
+	_zone_view.set_props(props, _tile_size)
+
+
+## The notice board in the piazza (D-138): today's event, the vote.
+func _board_text() -> String:
+	var lines := PackedStringArray()
+	if not town_event.is_empty():
+		lines.append("%s. %s" % [_town.event(town_event["id"])["title"], _town.describe(town_event)])
+	if not _politics.data.is_empty() and politics["next"] >= 0:
+		lines.append("Prossime elezioni comunali: %s." % _vote_date())
+	return "\n".join(lines)
+
+
+## Two stalls, a stage and a laid table stand in the piazza while a feast is on (D-124). They wait for
 ## the player to step away before closing their cells.
 func _update_stalls() -> void:
 	if current_zone == null or current_zone.kind != "exterior" or not _town.data.has("stalls"):
@@ -6083,7 +6120,7 @@ func _on_line_sent(topic: String, text: String) -> void:
 	if _on_call == "":
 		_overhear(npc_id, whisper)
 	if topic == "gift" and not _shop.data.is_empty():
-		var g := _goods_menu().map(func(o: Dictionary) -> Dictionary: return {"id": str(o["id"]).substr(2), "label": o["label"]})
+		var g := _goods_menu().map(func(o: Dictionary) -> Dictionary: return {"id": str(o["id"]).substr(2), "label": o["label"], "icon": o["icon"]})
 		if g.is_empty():
 			_hud.dialogue_panel.add_line("Gioco", _shop.text("gift_none"), true)
 		else:

@@ -25,12 +25,13 @@
 	],
 	"surfaces": {"floor": "floor_tile", "wall": "wall_front", "wall_top": "wall_top", "door": "door"},
 	"furniture": [
+		{"sprite": "forge", "at": [9, 3], "size": [1, 1], "width": 19, "floor": "floor_tile"},
+		{"sprite": "workbench", "at": [10, 3], "size": [1, 1], "width": 19, "floor": "floor_tile"},
 		{"sprite": "shelf", "at": [1, 1], "size": [4, 1], "repeat": 2, "floor": "floor_tile"},
 		{"sprite": "shelf", "at": [8, 1], "size": [5, 1], "repeat": 3, "floor": "floor_tile"},
 		{"sprite": "car_mini", "at": [2, 3], "size": [2, 2], "width": 40, "floor": "floor_tile"},
-		{"sprite": "table", "at": [9, 3], "size": [1, 1], "width": 17, "floor": "floor_tile"},
-		{"sprite": "table", "at": [10, 3], "size": [1, 1], "width": 17, "floor": "floor_tile"},
-		{"sprite": "counter", "at": [12, 5], "size": [1, 1], "width": 19, "floor": "floor_tile"}
+		{"sprite": "counter", "at": [12, 5], "size": [1, 1], "width": 19, "floor": "floor_tile"},
+		{"sprite": "car_lift", "at": [2, 3], "size": [2, 2], "width": 46, "floor": "floor_tile"}
 	],
 	"spawns": {
 		"entrance": [

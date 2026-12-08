@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Arredi nuovi in negozi, case e piazza, bacheca del paese, icone nei menu (D-138).
 - Pioggia e neve secondo la stagione, fumo dai camini, polvere sotto i passi e scintille nei combattimenti (D-137).
 - Servizi comprabili da chi lavora in casa: vestiti, capelli, lezioni, dolci, carte (D-136). Chi entra come cliente non viene più accompagnato subito alla porta.
 - Gruppi: circoli aperti, clan segreti con il pizzo ai negozi, circoli fondati dagli abitanti (D-135).

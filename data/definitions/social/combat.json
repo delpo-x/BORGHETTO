@@ -5,9 +5,9 @@
 	"ko_minutes": 120, "ko_health": 40, "warmth": -40, "licence_cents": 60000, "licence_floor": -10,
 	"weapons": {
 		"fists": {"label": "Pugni", "damage": 12, "range": 1.6, "seconds": 0.6, "gun": false},
-		"knife": {"label": "Coltello da cucina", "damage": 30, "range": 1.6, "seconds": 0.8, "gun": false},
-		"rifle": {"label": "Fucile da caccia", "damage": 50, "range": 8, "seconds": 1.6, "gun": true},
-		"pistol": {"label": "Pistola", "damage": 40, "range": 7, "seconds": 1.4, "gun": true}
+		"knife": {"label": "Coltello da cucina", "icon": "kitchen_knife", "damage": 30, "range": 1.6, "seconds": 0.8, "gun": false},
+		"rifle": {"label": "Fucile da caccia", "icon": "doppia_canna", "damage": 50, "range": 8, "seconds": 1.6, "gun": true},
+		"pistol": {"label": "Pistola", "icon": "pistola_p9", "damage": 40, "range": 7, "seconds": 1.4, "gun": true}
 	},
 	"offence": {"fists": {"fine_cents": 50000, "hours": 24, "deed": "aggressione"}, "weapon": {"fine_cents": 200000, "hours": 72, "deed": "aggressione_armata"}}
 }

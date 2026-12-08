@@ -1443,3 +1443,12 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Tecnica:** solo `CPUParticles2D`, senza programmi esterni. Con i movimenti ridotti non si muove niente: pioggia e neve restano come velo di colore.
 - **Prova:** 457 test su 457, autotest 54 su 54. Immagini controllate con sereno, pioggia e neve; 144 fotogrammi al secondo sul computer di sviluppo. Per vederli: `--show-weather=rain` o `snow`.
 - **Manca:** prova sul telefono, neve a terra, ombrelli, effetti del meteo su abitanti e turisti, polvere sotto gli abitanti.
+
+## D-138 — Arredi e oggetti nuovi nel gioco
+
+- **Negozi e uffici:** forno, giornali, fiori, poltrone e specchio dal parrucchiere, manichino e macchina da cucire, forgia, ponte dell'officina, banchi da falegname, cassaforte, lavandini, microfono della radio. Televisore al bar e in casa del giocatore, divano nelle case visitate, gabinetto nelle celle.
+- **All'aperto:** nuova casella solida `prop`, con gli arredi scritti nella mappa come nelle stanze. Bacheca, campanelli, giornali, botti, torchio e cassa in cantina, lapidi accanto alla chiesa, bicicletta, scooter, auto della polizia e ambulanza.
+- **Secondo il momento:** bara durante un funerale, urna in campagna elettorale, culla nelle case con un bambino fino a 2 anni, palco e tavola imbandita alle feste.
+- **Bacheca:** dice l'evento del giorno e la data delle elezioni.
+- **Menu:** icone per merci, regali e armi.
+- **Non usati:** vestiti (solo icone), quasi tutti gli attrezzi, festone. Serve prima una funzione di gioco.

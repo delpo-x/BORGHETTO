@@ -89,7 +89,7 @@ func _is_building(c: Vector2i) -> bool:
 
 func _ground(c: Vector2i) -> Array:
 	var t := _zone.tile_id_at(c)
-	if t == "lamp":
+	if t in ["lamp", "prop"]:
 		t = "paving" if _zone.tile_id_at(c + Vector2i.LEFT) == "paving" else ""
 	return GROUND.get(t, PLAIN)
 
