@@ -56,6 +56,7 @@ const StreetView := preload("res://scripts/world/street_view.gd")
 const Groups := preload("res://scripts/social/groups.gd")
 const Politics := preload("res://scripts/social/politics.gd")
 const Projects := preload("res://scripts/social/projects.gd")
+const ArtDesk := preload("res://scripts/world/art_desk.gd")
 const TownEvents := preload("res://scripts/simulation/town_events.gd")
 const Legal := preload("res://scripts/economy/legal.gd")
 const Credit := preload("res://scripts/economy/credit.gd")
@@ -636,6 +637,7 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	_update_stalls()
 	_update_cells()
 	_show_crate()
+	_art.walls()
 	_update_props()
 	_anchors = NpcPlacement.home_anchors(zone)
 	_views.clear()
@@ -1176,6 +1178,7 @@ func _generate_population() -> void:
 		groups = Groups.from_saved(saved.get("groups"))
 		lesson_day = int(saved.get("lesson_day", -1))
 		estate = saved.get("estate", {}) if typeof(saved.get("estate")) == TYPE_DICTIONARY else {}
+		_art.loaded()
 		town_last = saved.get("town_last", {}) if typeof(saved.get("town_last")) == TYPE_DICTIONARY else {}
 		dream_state = _dreams.from_saved(saved.get("player", {}).get("dream") if typeof(saved.get("player")) == TYPE_DICTIONARY else null)
 		_gifted = saved.get("gifted", {}) if typeof(saved.get("gifted")) == TYPE_DICTIONARY else {}
@@ -3621,7 +3624,8 @@ func _buy(id: String) -> void:
 func _give(id: String) -> void:
 	var npc_id: String = _hud.dialogue_panel.npc_id
 	var p: Dictionary = people_by_id.get(npc_id, {})
-	if p.is_empty() or int(goods.get(id, 0)) <= 0:
+	var painting: Dictionary = _art.work(id.substr(4)) if id.begins_with("art:") else {}
+	if p.is_empty() or (int(goods.get(id, 0)) <= 0 and painting.is_empty()):
 		return
 	var seed := absi(hash([int(population.get("seed", 0)), npc_id, clock.day()]))
 	var title := NpcCard.title_of(p, knows(npc_id, "name"))
@@ -3633,14 +3637,16 @@ func _give(id: String) -> void:
 		_hud.dialogue_panel.add_line(title, _shop.text("gift_again", seed), false)
 		return
 	_gifted[key] = true
-	goods = Shop.take(goods, id)
+	var warm: int = _art.give(painting["id"], p) if not painting.is_empty() else _shop.gift_warmth(id, p)
+	if painting.is_empty():
+		goods = Shop.take(goods, id)
 	worn = _shop.worn_from(worn, goods)
 	_dress_player()
 	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
-	rel["warmth"] = clampi(int(rel["warmth"]) + _shop.gift_warmth(id, p), -100, 100)
+	rel["warmth"] = clampi(int(rel["warmth"]) + warm, -100, 100)
 	relations[npc_id] = rel
 	_remember(npc_id, "gift", 2)
-	_hud.dialogue_panel.add_line("Tu", "(regali: %s)" % _shop.item(id)["label"], true)
+	_hud.dialogue_panel.add_line("Tu", "(regali: %s)" % (painting["title"] if not painting.is_empty() else _shop.item(id)["label"]), true)
 	_hud.dialogue_panel.add_line(title, _shop.text("gift_ok", seed), false)
 
 
@@ -3695,6 +3701,7 @@ func open_pocket() -> void:
 		return
 	var items := _subst.pocket(use_state)
 	items.append_array(_goods_menu())
+	items.append_array(_art.pocket())
 	for w: String in fight["owned"]:
 		items.append({"id": "w:" + w, "label": ("Riponi: " if fight["held"] == w else "Impugna: ") + str(_combat.weapon(w)["label"]), "icon": _combat.weapon(w).get("icon", "")})
 	var empty := items.is_empty()
@@ -4518,6 +4525,7 @@ func _fight_starts() -> void:
 			return
 
 
+var _art := ArtDesk.new(self)  # D-175: music and painting
 var _brawl_now := {}  # D-153: the brawl waiting for the player's choice
 
 
@@ -5809,6 +5817,12 @@ func _on_choice(id: String) -> void:
 	if mode == "service":
 		_service_bought(id)
 		return
+	if mode == "pocket" and id == "art" or mode == "art":
+		_art.choice(id)
+		return
+	if mode == "music":
+		_art.music(id)
+		return
 	if mode == "gift":
 		_give(id)
 		return
@@ -6263,6 +6277,7 @@ func live_week() -> Dictionary:
 		_study_week()
 		suits.append_array(_skills_week())
 		_feelings_week()
+		_art.week(_span_passed / 7.0)
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
@@ -7533,6 +7548,7 @@ func _on_line_sent(topic: String, text: String) -> void:
 		_overhear(npc_id, whisper)
 	if topic == "gift" and not _shop.data.is_empty():
 		var g := _goods_menu().map(func(o: Dictionary) -> Dictionary: return {"id": str(o["id"]).substr(2), "label": o["label"], "icon": o["icon"]})
+		g.append_array(_art.gifts())
 		if g.is_empty():
 			_hud.dialogue_panel.add_line("Gioco", _shop.text("gift_none"), true)
 		else:
@@ -9172,11 +9188,11 @@ func _skills_choice(id: String) -> void:
 	var c: Dictionary = _skills.data["player"]
 	var hours := float(c["hours"])
 	var options: Array = []
-	if id in ["skills", "fields"]:
-		var ids: Array = (_skills.data["skills" if id == "skills" else "fields"] as Dictionary).keys()
+	if id in ["skills", "fields", "arts"]:
+		var ids: Array = (_skills.data[id] as Dictionary).keys()
 		ids.sort_custom(func(a: String, b: String) -> bool: return _skills.level(me, a) > _skills.level(me, b))
 		if id == "skills":
-			options = [{"id": "fields", "label": "Mestieri e specializzazioni"}, {"id": "write", "label": "Scrivi un libro\n%d%%" % int(100.0 * float(me.get("draft", 0.0)) / float(_skills.data["book"]["weeks"]))}]
+			options = [{"id": "fields", "label": "Mestieri e specializzazioni"}, {"id": "arts", "label": "Musica e pittura"}, {"id": "write", "label": "Scrivi un libro\n%d%%" % int(100.0 * float(me.get("draft", 0.0)) / float(_skills.data["book"]["weeks"]))}]
 		for i: String in ids:
 			options.append({"id": "s:" + i, "label": "%s: %d" % [_skills.def(i)["name"], roundi(_skills.level(me, i))]})
 		_ask("skills", "Competenze", "Si impara leggendo, facendo, lavorando e da chi è più bravo. Ogni seduta dura %d ore; la seconda del giorno rende la metà." % int(hours), options)
@@ -9210,11 +9226,11 @@ func _skills_choice(id: String) -> void:
 		price[w] = int(int(price[w]) * _cpi() * Calendar.weeks())
 	if id.begins_with("s:"):
 		for w: String in price:
-			if closed and w != "read" or w == "mentor" and mentor.is_empty():
+			if closed and w != "read" or w == "mentor" and mentor.is_empty() or w == "practice" and _skills.data["arts"].has(skill):
 				continue
 			options.append({"id": "w:%s:%s" % [skill, w], "label": "%s%s\n%s" % [_skills.data["sources"][w]["label"], " da " + str(mentor["first_name"]) if w == "mentor" else "", Purse.money(price[w])]})
 		options.append({"id": "skills", "label": "Indietro"})
-		_ask("skills", _skills.def(skill)["name"], _skills.describe(me, skill) + "." + (" Senza la laurea puoi solo leggere." if closed else ""), options)
+		_ask("skills", _skills.def(skill)["name"], _skills.describe(me, skill) + "." + (" Senza la laurea puoi solo leggere." if closed else " Per esercitarti usa lo strumento o i colori dalla tasca." if _skills.data["arts"].has(skill) else ""), options)
 		return
 	var way := id.get_slice(":", 2)
 	var to := str(mentor.get("household", Business.OUTSIDE)) if way == "mentor" else Business.OUTSIDE
@@ -9280,6 +9296,9 @@ func _use_object(id: String) -> void:
 		_hud.show_message(it["label"], "È tuo. Puoi tenerlo o regalarlo.")
 		return
 	var s: String = it["skill"]
+	if _skills.data["arts"].has(s):
+		_art.use(id, s)
+		return
 	var before := _skills.level(_me(), s)
 	_train(s, "practice", float(_skills.data["player"]["hours"]))
 	_hud.show_message(it["label"], "%s: da %.1f a %.1f." % [_skills.def(s)["name"], before, _skills.level(_me(), s)])

@@ -90,11 +90,11 @@ func test_town_buys_from_shelves() -> void:
 
 
 func test_every_catalogue_object_has_a_picture_and_a_moving_price() -> void:
-	var skills: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/simulation/skills.json"))["skills"]
+	var skills: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/simulation/skills.json"))
 	assert_true(shop.catalogue["groups"].size() > 10)
 	for g: Dictionary in shop.catalogue["groups"]:
 		for id: String in g["items"]:
 			assert_true(ResourceLoader.exists("res://assets/sprites/furniture/item_%s.png" % id.trim_prefix("obj_")), id)
-			assert_true(not g["items"][id].has("skill") or skills.has(g["items"][id]["skill"]), id)
+			assert_true(not g["items"][id].has("skill") or skills["skills"].has(g["items"][id]["skill"]) or skills["arts"].has(g["items"][id]["skill"]), id)
 	assert_true(shop.order_price("obj_laptop", 1, 1, 1.0) != shop.order_price("obj_laptop", 1, 2, 1.0))
 	assert_eq(shop.order_price("bread", 1, 1, 1.0), 0)

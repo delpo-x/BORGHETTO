@@ -20,7 +20,7 @@ func load_default() -> bool:
 
 
 func def(id: String) -> Dictionary:
-	return data["skills"].get(id, data["fields"].get(id, {}))
+	return data["skills"].get(id, data["fields"].get(id, data["arts"].get(id, {})))
 
 
 func field(job: String) -> String:
@@ -36,17 +36,21 @@ func trade(job: String) -> String:
 ## Gives `p` a past: gifts from the parents in `by_id` (or drawn), then the
 ## years lived so far at home, at school and at their job. Once per person.
 func ensure(p: Dictionary, seed: int, by_id: Dictionary = {}) -> void:
-	if p.has("skills"):
+	if p.has("skills") and p.get("gift", {}).has("painting"):
 		return
 	var folks: Array = (p.get("parents", []) as Array).filter(func(i: String) -> bool: return by_id.get(i, {}).has("gift"))
-	p["gift"] = {}
-	for id: String in data["skills"].keys() + data["fields"].keys():
+	p.get_or_add("gift", {})
+	for id: String in data["skills"].keys() + data["fields"].keys() + data["arts"].keys():
+		if p["gift"].has(id):
+			continue  # older saves only miss the talent for the arts (D-175)
 		var a := absi(hash([seed, p["id"], id, "dote"]))
 		var draw := (a % 101 + (a / 101) % 101) / 2.0  # most people are average
 		var base := 50.0
 		for f: String in folks:
 			base += (float(by_id[f]["gift"].get(id, 50.0)) - 50.0) / folks.size()
 		p["gift"][id] = roundi(clampf(draw if folks.is_empty() else base + (draw - 50.0) * 0.6, 0.0, 100.0))
+	if p.has("skills"):
+		return
 	p["skills"] = {}
 	p["idle"] = {}
 	var age := float(p.get("age", 30))

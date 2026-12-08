@@ -1,0 +1,58 @@
+{
+	"schema_version": 1,
+	"_doc": "Music and painting (D-175), the same rules for villagers and player. play: weight of instrument, music and creativity in how well someone plays; paint: painting, creativity, observation. time: share of the result by sessions of work, the last one for any further session. luck: points a single work or evening can vary. reactions: from which score a listener loves, likes or bears it; taste: points by liking. tips: cents before prices and generosity. round: what a happy customer spends more at the bar, and the share of it that goes to who plays. worth: cents of an average painting by an unknown; what a person would pay comes from quality, fame, taste, money and what they already own (art.gd). drop_in: percent of the free adults who come to listen at the bar or within cells of the fountain, plus fame and warmth divided by those numbers; show.visit the same for a show. All values are defaults to tune.",
+	"play": [0.65, 0.25, 0.1],
+	"paint": [0.75, 0.15, 0.1],
+	"time": [0.55, 0.78, 0.92, 1.0],
+	"luck": 12,
+	"paints": {"obj_tempera": {"label": "Tempera", "factor": 0.9}, "obj_oil_paints": {"label": "Olio", "factor": 1.08}},
+	"reactions": {"love": 60, "like": 38, "bear": 18},
+	"taste": 14,
+	"mourning": -20,
+	"late": -30,
+	"late_from": 1320,
+	"early_to": 480,
+	"bar_min": 20,
+	"per_day": 2,
+	"tips": {"love": 250, "like": 80},
+	"round": [350, 0.4],
+	"fame_gain": 5.0,
+	"fame_fade": 0.01,
+	"worth": 6000,
+	"spend_max": 0.02,
+	"buyers": 10,
+	"drop_in": {"base": 3, "fame": 8, "warmth": 12, "cells": 12},
+	"show": {"visit": 8, "works": 3, "days": 28, "rent": 8000, "hours": 3, "from": 540, "to": 1020},
+	"genres": {
+		"popolare": {"label": "Musica popolare", "old": 25},
+		"leggera": {"label": "Canzoni italiane", "old": 10},
+		"classica": {"label": "Musica classica", "old": 10},
+		"rock": {"label": "Rock", "old": -25},
+		"jazz": {"label": "Jazz e blues", "old": 0}
+	},
+	"instruments": {
+		"guitar": ["leggera", "rock", "popolare", "jazz", "classica"],
+		"violin": ["classica", "popolare", "jazz"],
+		"trumpet": ["jazz", "popolare", "classica"],
+		"accordion": ["popolare", "leggera"],
+		"drum": ["popolare", "rock", "jazz"],
+		"flute": ["classica", "popolare"],
+		"keyboard": ["leggera", "classica", "jazz", "rock"]
+	},
+	"subjects": {
+		"piazza": {"label": "La piazza", "titles": ["La piazza", "Portici", "Panchine vuote", "La fontanella"]},
+		"church": {"label": "La chiesa", "titles": ["Il campanile", "Il portone", "Il sagrato", "Le campane"]},
+		"vineyard": {"label": "I vigneti", "titles": ["Filari", "Colline", "Vendemmia", "La cantina da lontano"]},
+		"still_life": {"label": "Natura morta", "titles": ["Frutta sul tavolo", "Il vaso", "Due mele", "Tavola vuota"]},
+		"animal": {"label": "Un animale", "titles": ["Il gatto", "Il cane del vicino", "Attesa", "Bestia tranquilla"]},
+		"abstract": {"label": "Astratto", "titles": ["Senza titolo", "Rumore", "Forma", "Equilibrio"]},
+		"self": {"label": "Autoritratto", "titles": ["Autoritratto"]},
+		"portrait": {"label": "Ritratto di qualcuno", "titles": ["Ritratto di {name}"]}
+	},
+	"styles": {
+		"realistic": "Realista", "impressionist": "Impressionista", "geometric": "Geometrico", "naive": "Ingenuo", "dark": "A tinte scure"
+	},
+	"lights": ["all'alba", "di mattina", "a mezzogiorno", "al tramonto", "di sera", "nella nebbia", "dopo la pioggia", "d'inverno"],
+	"moods": ["calmo", "malinconico", "allegro", "inquieto", "ironico", "solenne", "intimo", "brusco"],
+	"walls": {"int_casa_giocatore": [3, 4, 5], "int_casa_abitanti": [3, 8]}
+}

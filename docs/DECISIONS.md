@@ -1741,3 +1741,15 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Non toccata:** la frequenza con cui nascono litigi e antipatie tra chi non è nemico.
 - **Prova, otto paesi per 12 mesi, prima e dopo:** nemici contro una persona al massimo 64 e 3; scontri tra nemici 484 e 36; antipatie riconciliate 6% e 29%; ancora attive 60% e 39%; risse 38 e 35. Dati in `tools/relations_eval`.
 - **Prossimo ciclo, separato:** le risse nascono tutte da una lite furiosa casuale. Il committente vuole causa identificabile, peso di relazione e carattere, contesto e conseguenze; la rissa resta una possibilità, mai automatica. Le quattro settimane non si accorciano per ora.
+
+## D-175 — Musica e pittura, fase 1
+
+- **Richiesta del committente:** musica generale più un'abilità per strumento; creatività generale distinta; talento come predisposizione; quadri unici con autore; esibizioni; mercato dell'arte. Abitanti e giocatore con le stesse regole: le funzioni di `scripts/social/art.gd` prendono una persona qualunque. Gli abitanti artisti e l'audio sono la fase 2.
+- **Suonare:** conta lo strumento (65%), la musica (25%), la creatività (10%). Esercitarsi con la chitarra non insegna il violino; chi sa di musica impara un nuovo strumento un po' prima.
+- **Esibizioni:** un'ora, al massimo due al giorno, in casa, al bar (serve il barista e saper suonare) o per strada. Ascolta chi c'è; al bar e vicino alla fontana, se non piove, passa anche chi è libero, di più con notorietà e amici. Ognuno reagisce secondo bravura, gusti, lutto e ora. Le mance escono dai conti delle famiglie e calano con chi ha già ascoltato. Il bar dà il 40% di quanto ha venduto in più.
+- **Dipingere:** servono pennello, tela e colori; tela e colori si consumano. Quattro sedute per il meglio, ma si può firmare prima. Qualità da pittura, creatività, osservazione, tempo, colori e un po' di fortuna. Titolo, luce, tono, immagine e qualità variano a ogni opera. I ritratti sono solo di adulti.
+- **Quadri:** restano per sempre nel salvataggio con autore e proprietario. Si appendono in casa; quelli regalati o venduti si vedono in casa di chi li ha.
+- **Prezzo:** nessun prezzo fisso. Ogni persona ha un massimo che dipende da qualità, notorietà, gusti, soldi e quadri già in casa. Compra chi lo vuole di più, a metà tra il suo massimo e quello del secondo. Chi vende molto in poco tempo abbassa la domanda.
+- **Mostre:** in Municipio, almeno tre quadri propri non appesi, sala a pagamento, una ogni 28 giorni. Con la notorietà arrivano visitatori da fuori.
+- **Prova in partita:** serata al bar con bravura 85 e poca notorietà, circa 8 euro; quadro riuscito circa 70 euro, molto bello 210, straordinario 310, a prezzi di fine primo anno (1,88 volte l'inizio).
+- **Prova lunga:** quattro partite casuali da 40 giorni con strumenti e colori regalati: 93 esibizioni, 55 quadri, 5 vendite, nessun errore, totale dei soldi costante. Nessuna mostra in queste partite; le mostre sono state provate a parte.

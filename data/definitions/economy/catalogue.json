@@ -106,8 +106,11 @@
 			"obj_book": {"label": "Libro", "anchor": 1600, "gift_warmth": 5, "skill": "culture"},
 			"obj_open_book": {"label": "Romanzo", "anchor": 1500, "gift_warmth": 5, "skill": "literature"},
 			"obj_glue": {"label": "Colla", "anchor": 300, "gift_warmth": 3},
-			"obj_palette": {"label": "Tavolozza", "anchor": 2000, "gift_warmth": 6, "skill": "creativity"},
-			"obj_paintbrush": {"label": "Pennello", "anchor": 600, "gift_warmth": 4, "skill": "creativity"},
+			"obj_palette": {"label": "Tavolozza", "anchor": 2000, "gift_warmth": 6, "skill": "painting"},
+			"obj_paintbrush": {"label": "Pennello", "anchor": 600, "gift_warmth": 4, "skill": "painting"},
+			"obj_canvas": {"label": "Tela", "anchor": 900, "gift_warmth": 4, "skill": "painting"},
+			"obj_tempera": {"label": "Colori a tempera", "anchor": 1100, "gift_warmth": 5, "skill": "painting"},
+			"obj_oil_paints": {"label": "Colori a olio", "anchor": 2600, "gift_warmth": 7, "skill": "painting"},
 			"obj_stapler": {"label": "Cucitrice", "anchor": 900, "gift_warmth": 4},
 			"obj_folder": {"label": "Cartellina", "anchor": 300, "gift_warmth": 3, "skill": "administration"},
 			"obj_drawing_compass": {"label": "Compasso", "anchor": 900, "gift_warmth": 4, "skill": "precision"},
@@ -117,13 +120,13 @@
 			"obj_map": {"label": "Cartina", "anchor": 800, "gift_warmth": 4, "skill": "observation"}
 		}},
 		{"label": "Musica", "job": "", "items": {
-			"obj_guitar": {"label": "Chitarra", "anchor": 18000, "gift_warmth": 13, "skill": "creativity"},
-			"obj_violin": {"label": "Violino", "anchor": 32000, "gift_warmth": 15, "skill": "creativity"},
-			"obj_trumpet": {"label": "Tromba", "anchor": 28000, "gift_warmth": 15, "skill": "creativity"},
-			"obj_accordion": {"label": "Fisarmonica", "anchor": 60000, "gift_warmth": 15, "skill": "creativity"},
-			"obj_drum": {"label": "Tamburo", "anchor": 12000, "gift_warmth": 11, "skill": "creativity"},
-			"obj_flute": {"label": "Flauto", "anchor": 9000, "gift_warmth": 10, "skill": "creativity"},
-			"obj_keyboard": {"label": "Tastiera", "anchor": 21000, "gift_warmth": 14, "skill": "creativity"}
+			"obj_guitar": {"label": "Chitarra", "anchor": 18000, "gift_warmth": 13, "skill": "guitar"},
+			"obj_violin": {"label": "Violino", "anchor": 32000, "gift_warmth": 15, "skill": "violin"},
+			"obj_trumpet": {"label": "Tromba", "anchor": 28000, "gift_warmth": 15, "skill": "trumpet"},
+			"obj_accordion": {"label": "Fisarmonica", "anchor": 60000, "gift_warmth": 15, "skill": "accordion"},
+			"obj_drum": {"label": "Tamburo", "anchor": 12000, "gift_warmth": 11, "skill": "drum"},
+			"obj_flute": {"label": "Flauto", "anchor": 9000, "gift_warmth": 10, "skill": "flute"},
+			"obj_keyboard": {"label": "Tastiera", "anchor": 21000, "gift_warmth": 14, "skill": "keyboard"}
 		}},
 		{"label": "Giochi e bambini", "job": "newsagent", "items": {
 			"obj_teddy_bear": {"label": "Orsacchiotto", "anchor": 2200, "gift_warmth": 6},

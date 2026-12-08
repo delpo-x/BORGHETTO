@@ -52,13 +52,15 @@ func _ready() -> void:
 ## Picture of a choice (D-138): item_<icon>.png, null when there
 ## is none.
 static func icon_of(o: Dictionary) -> Texture2D:
+	if o.get("texture") is Texture2D:  # a painting (D-175)
+		return o["texture"]
 	var path := "res://assets/sprites/furniture/item_%s.png" % str(o.get("icon", ""))
 	if str(o.get("icon", "")).begins_with("cloth_"):
 		path = "res://assets/sprites/furniture/%s.png" % o["icon"]
 	return load(path) if o.get("icon", "") != "" and ResourceLoader.exists(path) else null
 
 
-## `options` are {id, label, icon optional}; a close button ("Chiudi" unless
+## `options` are {id, label, icon optional, texture optional}; a close button ("Chiudi" unless
 ## `close_label` says otherwise) is added at the end.
 func show_choices(title: String, text: String, options: Array, close_label: String = "Chiudi") -> void:
 	_title.text = title

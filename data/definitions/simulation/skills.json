@@ -37,6 +37,17 @@
 		"diagnosis": {"name": "Diagnosi", "traits": ["curiosity", "prudence"]},
 		"sport": {"name": "Sport", "body": ["speed", "agility", "coordination"]}
 	},
+	"arts": {
+		"music": {"name": "Musica", "body": ["coordination"], "traits": ["curiosity"]},
+		"painting": {"name": "Pittura", "body": ["dexterity"], "traits": ["curiosity"]},
+		"guitar": {"name": "Chitarra", "body": ["dexterity", "coordination"]},
+		"violin": {"name": "Violino", "body": ["dexterity", "coordination"], "traits": ["prudence"]},
+		"trumpet": {"name": "Tromba", "body": ["endurance"]},
+		"accordion": {"name": "Fisarmonica", "body": ["coordination", "strength"]},
+		"drum": {"name": "Tamburo", "body": ["coordination", "endurance"]},
+		"flute": {"name": "Flauto", "body": ["dexterity", "endurance"]},
+		"keyboard": {"name": "Tastiera", "body": ["dexterity", "coordination"]}
+	},
 	"fields": {
 		"wood": {"name": "Legno e materiali", "body": ["coordination", "dexterity"]},
 		"plumbing": {"name": "Impianti idraulici", "body": ["dexterity", "coordination"]},

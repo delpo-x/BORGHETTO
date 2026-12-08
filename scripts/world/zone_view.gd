@@ -185,6 +185,21 @@ func set_stalls(cells: Array[Vector2i], tile_size: int) -> void:
 		add_child(body)
 
 
+## Paintings on the top wall, one per column of `cells` (D-175).
+func set_paintings(pictures: Array, cells: Array, tile_size: int) -> void:
+	for c in get_children():
+		if c.is_in_group("painting"):
+			remove_child(c)
+			c.queue_free()
+	for i in mini(pictures.size(), cells.size()):
+		var s := Sprite2D.new()
+		s.add_to_group("painting")
+		s.texture = pictures[i]
+		s.scale = Vector2(0.5, 0.5)
+		s.position = Vector2(float(cells[i]) + 0.5, 0.5) * tile_size
+		add_child(s)
+
+
 ## A protected animal (D-126): its picture if there is one, else a closed
 ## crate. "" takes it away.
 func set_crate(animal: String, cell: Vector2i, tile_size: int) -> void:
