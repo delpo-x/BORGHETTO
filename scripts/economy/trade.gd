@@ -117,3 +117,17 @@ static func owner_of(dwelling: String, owners: Array, seed: int) -> String:
 	if owners.is_empty():
 		return "fuori"
 	return str(owners[absi(hash([seed, dwelling, "proprietario"])) % owners.size()])
+
+
+## D-140: does `p` take the taxi for a trip of `tiles`? roll: 0..99.
+func takes_taxi(p: Dictionary, tiles: float, wet: bool, cpi: float, roll: int) -> bool:
+	var r: Dictionary = data.get("taxi", {}).get("riders", {})
+	if r.is_empty() or int(p["age"]) < 18 or p.get("job", "") == data["taxi"]["job"] or tiles < float(r["min_tiles"]):
+		return false
+	var pct := float(r["tourist_pct"] if p.get("tourist", false) else (r["elder_pct"] if int(p["age"]) >= int(r["elder_age"]) else r["pct"]))
+	return roll < pct * (float(r["wet"]) if wet else 1.0) / maxf(cpi, 0.1)
+
+
+## Taxi fare for `tiles` (D-106).
+func taxi_fare(tiles: float, cpi: float) -> int:
+	return int(float(data["taxi"]["base_cents"]) * cpi * (1.0 + tiles / float(data["taxi"]["tiles_ref"])))

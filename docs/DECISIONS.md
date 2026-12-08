@@ -1461,3 +1461,21 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Turisti:** una settimana più piovosa del solito per la stagione ne porta meno, una più asciutta di più. In media il totale non cambia.
 - **Prova:** 459 test su 459, autotest 54 su 54.
 - **Manca:** battute sul tempo, raccolto della vigna, malanni da freddo.
+
+## D-140 — Il taxi per abitanti e turisti
+
+- **Chi lo prende:** adulti e turisti che si spostano tra due posti ad almeno 12 caselle. Probabilità per spostamento: 4%, 25% dai 70 anni in su e per i turisti. Doppia con pioggia o neve, più bassa se il paese è caro.
+- **Soldi:** stessa tariffa del giocatore (D-106), dalla famiglia del passeggero a quella del tassista. Paga solo chi ha in cassa almeno 20 corse. I turisti pagano con soldi di fuori.
+- **In strada:** il passeggero cammina fino all'auto e sale. Il taxi segue le strade, lo lascia vicino alla meta e torna al parcheggio. Una corsa alla volta. Se il giocatore è al chiuso si muovono solo i soldi.
+- **Disegni:** `taxi_front` e `taxi_back` ricavati dall'utilitaria, colorata di giallo.
+- **Prova:** in cinque giorni simulati 7 corse con il sereno e 27 con la pioggia continua. 461 test su 461, autotest 54 su 54.
+- **Manca:** il tassista visibile alla guida; la chiamata del giocatore non aspetta che il taxi sia libero. Contano solo le corse del giorno giocato, non quelle degli altri giorni della settimana.
+
+## D-141 — Veicoli in scala con le persone
+
+- **Richiesta del committente:** proporzioni reali e posizione corretta.
+- **Scala:** un adulto di 1,72 m è alto 24 px, quindi 14 px per metro. Prima un'auto era lunga 31 px, cioè circa 2,2 m.
+- **Misure:** auto larghe da 1,7 a 2,2 m secondo il modello, taxi 4,4 m, auto della polizia 4,2 m, ambulanza 5,3 m, camion 4,6 m, bicicletta e scooter circa 1,8 m.
+- **Parcheggio:** auto di muso o di coda, una per posto tra le righe. Il camion occupa due posti, quindi i mezzi fermi sono quattro e non cinque.
+- **Altri posti:** ambulanza accanto al poliambulatorio, polizia a bordo strada davanti al municipio, tre auto in scala nell'autosalone, auto sollevata tra le colonne del ponte in officina.
+- **Limite:** case e strade restano piccole rispetto alle persone, come prima.

@@ -89,3 +89,43 @@ func test_owner_of_free_home_is_stable() -> void:
 	assert_eq(Trade.owner_of("a#0", owners, 7), Trade.owner_of("a#0", owners, 7))
 	assert_true(Trade.owner_of("a#0", owners, 7) in owners)
 	assert_eq(Trade.owner_of("a#0", [], 7), "fuori")
+
+
+## D-140
+func test_who_takes_the_taxi() -> void:
+	var count := func(p: Dictionary, tiles: float, wet: bool, cpi: float) -> int:
+		return range(100).filter(func(r: int) -> bool: return tr.takes_taxi(p, tiles, wet, cpi, r)).size()
+	var adult := {"age": 40, "job": ""}
+	var old := {"age": 80, "job": ""}
+	assert_true(count.call(old, 20.0, false, 1.0) > count.call(adult, 20.0, false, 1.0), "gli anziani di più")
+	assert_true(count.call(adult, 20.0, true, 1.0) > count.call(adult, 20.0, false, 1.0), "con la pioggia di più")
+	assert_true(count.call(old, 20.0, false, 1.5) < count.call(old, 20.0, false, 1.0), "se è caro di meno")
+	assert_eq(count.call(old, 5.0, true, 1.0), 0, "vicino si va a piedi")
+	assert_eq(count.call({"age": 15, "job": ""}, 20.0, true, 1.0), 0, "minorenni no")
+	assert_eq(count.call({"age": 75, "job": "taxi_driver"}, 20.0, true, 1.0), 0, "il tassista guida")
+
+
+func test_taxi_drives_between_all_doors() -> void:
+	var world := preload("res://scripts/world/world_data.gd").new()
+	world.load_all()
+	var zone: RefCounted = world.zones["ext_borghetto"]
+	var Taxi := preload("res://scripts/world/taxi_view.gd")
+	var park: Vector2i = Taxi.stop_near(zone, Vector2i(23, 16))
+	var grid: AStarGrid2D = Taxi.roads(zone)
+	var doors: Dictionary = preload("res://scripts/npc/npc_placement.gd").home_anchors(zone)
+	for d: String in doors:
+		assert_true(not grid.get_id_path(park, Taxi.stop_near(zone, doors[d])).is_empty(), d)
+	var car: Node2D = Taxi.new()
+	assert_true(car.setup(zone, 16, park, Taxi.stop_near(zone, doors["bld_bar_campanile"]), Taxi.stop_near(zone, doors["bld_officina"])))
+	var seen: Array = []
+	car.at_pickup.connect(func() -> void: seen.append("pickup"))
+	car.at_drop.connect(func() -> void: seen.append("drop"))
+	car.back.connect(func() -> void: seen.append("back"))
+	for i in 600:
+		car.step(0.1)
+	assert_eq(seen, ["pickup"], "aspetta il passeggero")
+	car.ready_to_go = true
+	for i in 900:
+		car.step(0.1)
+	assert_eq(seen, ["pickup", "drop", "back"])
+	car.free()

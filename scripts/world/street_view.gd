@@ -15,10 +15,17 @@ const GROUND := {
 	"pitch": ["grass", Color(0.85, 1.12, 0.85)], "lot": ["grass", Color(1.45, 0.95, 1.1)],
 	"vineyard": ["grass", Color(1.25, 0.9, 1.0)],
 }
+## Vehicles are in scale with people (D-141): an adult, 1.72 m, is 24 px tall.
+const METRE := 14.0
 ## Parked on the car tiles, in map order (D-124): the taxi and the truck have
-## their own place, the others change every day (D-134).
-const PARKED: PackedStringArray = ["", "", "taxi", "", "truck"]
+## their own place, the others change every day (D-134). Cars stand nose in,
+## one bay (2 cells) each; the truck lies across two bays.
+const PARKED: PackedStringArray = ["", "", "taxi_back", "truck"]
 const CARS: PackedStringArray = ["compact", "family", "petite", "cargo", "mini", "urban", "executive", "bestia", "r6", "urban_plus", "fulmine"]
+## Width in metres, mirrors included, of each model seen from the front.
+const CAR_WIDTH := {"compact": 1.7, "family": 2.0, "petite": 1.85, "cargo": 1.9, "mini": 1.7, "urban": 2.0, "executive": 2.1, "bestia": 2.2,
+	"r6": 1.75, "urban_plus": 2.1, "fulmine": 2.1, "taxi": 1.8}
+const TRUCK_LENGTH := 4.6
 static var day := 0
 const PLAIN := ["grass", Color.WHITE]
 const BUILDINGS: PackedStringArray = ["house", "church", "winery", "door", "door_closed"]
@@ -32,17 +39,22 @@ const LINE := Color(0.16, 0.09, 0.09, 0.85)
 var _zone: ZoneData
 var _ts := 16.0
 var _tex := {}
+var _floors := {}          # cell of outdoor furniture -> tile id of its ground
 
 
 func setup(zone: ZoneData, tile_size: int) -> void:
 	_zone = zone
 	_ts = tile_size
+	for f: Dictionary in zone.furniture:
+		for x in range(f["rect"].position.x, f["rect"].end.x):
+			_floors[Vector2i(x, f["rect"].end.y - 1)] = zone.id_of(f["floor"])
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	for n: String in ["grass", "road", "paving", "roof", "house_wall", "door", "tree", "hedge", "fountain", "bench", "church_front",
-			"vine", "door_side", "winery_door", "lamp_post", "taxi", "truck"]:
+			"vine", "door_side", "winery_door", "lamp_post", "taxi_back", "truck"]:
 		_tex[n] = load("%s/%s.png" % [DIR, n])
 	for n in CARS:
-		_tex["car_%s_side" % n] = load("%s/car_%s_side.png" % [DIR, n])
+		for way: String in ["front", "back"]:
+			_tex["car_%s_%s" % [n, way]] = load("%s/car_%s_%s.png" % [DIR, n, way])
 
 
 ## Chimney tops, px (D-137): one per house, two on long ones, on the far
@@ -89,6 +101,8 @@ func _is_building(c: Vector2i) -> bool:
 
 func _ground(c: Vector2i) -> Array:
 	var t := _zone.tile_id_at(c)
+	if t == "prop" and _floors.has(c):
+		return GROUND.get(_floors[c], PLAIN)
 	if t in ["lamp", "prop"]:
 		t = "paving" if _zone.tile_id_at(c + Vector2i.LEFT) == "paving" else ""
 	return GROUND.get(t, PLAIN)
@@ -258,12 +272,16 @@ func standing() -> Array[Node2D]:
 				"lamp":
 					out.append(_prop("lamp_post", c, 11.0))
 				"car":
-					n = 2
 					var model := PARKED[parked % PARKED.size()]
+					n = 4 if model == "truck" else 2
+					var kind := "taxi"
 					if model == "":
-						model = "car_%s_side" % CARS[(day * 3 + parked) % CARS.size()]
-					var car := _prop(model, c, 31.0)
-					car.position.x += _ts / 2.0
+						kind = CARS[(day * 3 + parked) % CARS.size()]
+						model = "car_%s_%s" % [kind, "front" if (day + parked) % 2 == 0 else "back"]
+					var car := _prop(model, c, (TRUCK_LENGTH if model == "truck" else float(CAR_WIDTH[kind])) * METRE)
+					if model == "taxi_back":
+						car.name = "ParkedTaxi"
+					car.position.x += _ts * (n - 1) / 2.0
 					out.append(car)
 					parked += 1
 				"fountain":

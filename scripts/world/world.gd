@@ -49,6 +49,7 @@ const Goals := preload("res://scripts/social/goals.gd")
 const Smuggling := preload("res://scripts/social/smuggling.gd")
 const Combat := preload("res://scripts/social/combat.gd")
 const CombatView := preload("res://scripts/world/combat_view.gd")
+const TaxiView := preload("res://scripts/world/taxi_view.gd")
 const StreetView := preload("res://scripts/world/street_view.gd")
 const Groups := preload("res://scripts/social/groups.gd")
 const Politics := preload("res://scripts/social/politics.gd")
@@ -165,6 +166,8 @@ var home_rent := 0.0  # weekly rent of a home now, cents (D-082)
 var arrears: Dictionary = {}  # household -> weeks of rent unpaid
 var loan: Dictionary = {}  # the player's bank loan (D-082)
 var _stalls_up := false
+var _taxi: Dictionary = {}    # the ride on screen (D-140): {who, view, pickup, drop, stage}
+var _taxi_until := 0.0        # game minutes: the taxi is busy until then
 var _props_key := ""  # what _update_props() last showed
 var town_event: Dictionary = {}  # what happens in the piazza today (D-120)
 var town_last: Dictionary = {}  # event id -> town date of its last time
@@ -593,6 +596,7 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	_pathing = Pathing.new(zone)
 	_stalls_up = false
 	_props_key = ""
+	_taxi = {}
 	_update_stalls()
 	_show_crate()
 	_update_props()
@@ -642,6 +646,7 @@ func _process(_delta: float) -> void:
 	_use_tick()
 	_work_tick()
 	_funeral_tick()
+	_taxi_tick()
 	_update_props()
 	_event_tick()
 	if clock.quarter() != _last_quarter and current_zone != null:
@@ -1170,6 +1175,8 @@ func _spawn_npcs(zone: ZoneData, walk: bool) -> void:
 	var alive := living()
 	for p: Dictionary in alive:
 		where[p["id"]] = npc_where(p, minute)
+	if walk and visit.is_empty():
+		_taxi_for_town(alive, where)
 	if zone.kind == "interior":
 		for p: Dictionary in alive:
 			# In their flat upstairs, not in the shop (D-129).
@@ -1190,6 +1197,9 @@ func _spawn_npcs(zone: ZoneData, walk: bool) -> void:
 	var cells := NpcPlacement.place(zone, alive, shown)
 	for p: Dictionary in alive:
 		var npc_id: String = p["id"]
+		if _taxi.get("who", "") == npc_id and _taxi["riding"]:
+			continue
+		var got_out: bool = _taxi.get("who", "") == npc_id and _taxi.has("drop")
 		var view: Node2D = _views.get(npc_id)
 		if view != null and not is_instance_valid(view):
 			_views.erase(npc_id)
@@ -1198,16 +1208,15 @@ func _spawn_npcs(zone: ZoneData, walk: bool) -> void:
 		if view == null:
 			var from: String = _was.get(npc_id, "")
 			# From one door to another, home to work: seen only on the way.
-			var passing: bool = walk and target == null and indoors.has(npc_id) and from != where[npc_id] and _anchors.has(from) and _anchors.has(where[npc_id])
+			var passing: bool = walk and target == null and indoors.has(npc_id) and (got_out or from != where[npc_id] and _anchors.has(from)) and _anchors.has(where[npc_id])
 			if target == null and not passing:
 				continue
-			view = NpcView.new()
-			view.setup(p, _gen.appearance)
-			view.vanished.connect(func(id: String) -> void: _views.erase(id))
-			_zone_view.add_child(view)
-			_views[npc_id] = view
+			view = _new_view(p)
 			# Who was inside comes out of that door.
 			var door: Variant = _way_in_out(from if zone.kind == "exterior" and _anchors.has(from) else where[npc_id])
+			if got_out:  # of the taxi (D-140)
+				door = _taxi["drop"]
+				_taxi.erase("drop")
 			if passing:
 				view.position = cell_center(door)
 				view.walk(_points(door, _anchors[where[npc_id]]), true)
@@ -1476,12 +1485,99 @@ func _taxi_driver() -> Dictionary:
 
 ## Fare to `stop` from where the player is.
 func taxi_fare(stop: String) -> int:
-	var t: Dictionary = _trade.data["taxi"]
 	var town: ZoneData = data.zones.get("ext_borghetto")
 	var from: Vector2i = player_cell() if current_zone == town else town.spawns.get("casa_out", Vector2i.ZERO)
 	var to: Vector2i = town.spawns.get(stop, from)
 	var tiles := Vector2(to - from).length()
-	return int(float(t["base_cents"]) * _market.cpi(market) * (1.0 + tiles / float(t["tiles_ref"])))
+	return _trade.taxi_fare(tiles, _market.cpi(market))
+
+
+## D-140: one of the people now on the move takes the taxi. The fare is paid
+## wherever the player is; the ride is seen only outdoors.
+func _taxi_for_town(people: Array, where: Dictionary) -> void:
+	if _was.is_empty() or economy.is_empty() or not _taxi.is_empty() or clock.total_minutes < _taxi_until:
+		return
+	var drv := _taxi_driver()
+	if drv.is_empty():
+		return
+	var town: ZoneData = data.zones["ext_borghetto"]
+	var doors := NpcPlacement.home_anchors(town)
+	var wet := sky(clock.minute_of_day()) != Weather.CLEAR
+	var cpi := _market.cpi(market)
+	for p: Dictionary in people:
+		var id: String = p["id"]
+		var from := str(_was.get(id, ""))
+		var to := str(where[id])
+		if from == to or not doors.has(from) or not doors.has(to) or _foes.has(id):
+			continue
+		var tiles := Vector2(doors[to] - doors[from]).length()
+		if not _trade.takes_taxi(p, tiles, wet, cpi, absi(hash([int(population.get("seed", 0)), id, clock.quarter(), "taxi"])) % 100):
+			continue
+		var fare := _trade.taxi_fare(tiles, cpi)
+		var payer: String = Business.OUTSIDE if p.get("tourist", false) else str(p["household"])
+		if payer != Business.OUTSIDE and Purse.balance(economy, payer) < fare * int(_trade.data["taxi"]["riders"]["keep"]):
+			continue
+		if payer != str(drv["household"]):
+			var r := _purse.pay(economy, payer, str(drv["household"]), fare, "corsa in taxi", clock.day(), clock.minute_of_day())
+			if not r["ok"]:
+				continue
+			economy = r["state"]
+		_taxi_until = clock.total_minutes + float(_trade.data["taxi"]["riders"]["busy"])
+		Log.info("World", "taxi: %s da %s a %s, %s" % [id, from, to, Purse.money(fare)])
+		if current_zone == town:
+			_show_taxi(p, doors[from], doors[to])
+		return
+
+
+## The passenger walks to the car, rides, gets out and walks on.
+func _show_taxi(p: Dictionary, from: Vector2i, to: Vector2i) -> void:
+	var parked: Node2D = _zone_view.get_node_or_null("ParkedTaxi")
+	if parked == null:
+		return
+	var id: String = p["id"]
+	var v: Node2D = _views.get(id)
+	var start := _cell_of(v) if v != null and is_instance_valid(v) else from
+	var pickup := TaxiView.stop_near(current_zone, start)
+	var drop := TaxiView.stop_near(current_zone, to)
+	var car := TaxiView.new()
+	if not car.setup(current_zone, _tile_size, TaxiView.stop_near(current_zone, Vector2i((parked.position / _tile_size).floor())), pickup, drop):
+		car.free()
+		return
+	parked.visible = false
+	_zone_view.add_child(car)
+	_taxi = {"who": id, "drop": drop, "riding": true}
+	if v == null or not is_instance_valid(v):
+		v = _new_view(p)
+		v.position = cell_center(from)
+	v.seated = -1
+	v.place_id = ""
+	v.walk(_points(start, pickup), true)
+	car.at_drop.connect(func() -> void:
+		_taxi["riding"] = false
+		_spawn_npcs(current_zone, true))
+	car.back.connect(func() -> void:
+		parked.visible = true
+		_taxi = {}
+		car.queue_free())
+	var ride := _taxi
+	car.at_pickup.connect(func() -> void: ride["waiting"] = true)
+	ride["car"] = car
+
+
+## The car leaves when the passenger is on board.
+func _taxi_tick() -> void:
+	if _taxi.get("waiting", false) and not _views.has(_taxi["who"]):
+		_taxi["waiting"] = false
+		_taxi["car"].ready_to_go = true
+
+
+func _new_view(p: Dictionary) -> Node2D:
+	var view := NpcView.new()
+	view.setup(p, _gen.appearance)
+	view.vanished.connect(func(id: String) -> void: _views.erase(id))
+	_zone_view.add_child(view)
+	_views[p["id"]] = view
+	return view
 
 
 func _taxi_menu() -> void:

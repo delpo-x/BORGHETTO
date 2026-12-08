@@ -16,7 +16,7 @@
 	"shelter_mornings": 2,
 	"home": {"zone": "int_casa_giocatore", "cell": [8, 2]},
 	"shelter": {"zone": "int_rifugio", "cell": [4, 3]},
-	"truck": {"zone": "ext_borghetto", "cells": [[27, 16], [28, 16]]},
+	"truck": {"zone": "ext_borghetto", "cells": [[25, 16], [26, 16], [27, 16], [28, 16]]},
 	"animals": {
 		"wolf": {"label": "un cucciolo di lupo", "words": ["lupo", "lupi", "lupetto"], "pay": 90000},
 		"lynx": {"label": "un cucciolo di lince", "words": ["lince", "linci"], "pay": 140000},

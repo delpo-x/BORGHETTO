@@ -81,6 +81,10 @@
 	"taxi": {
 		"_doc": "D-106: the player calls a taxi from the phone when a taxi driver lives in town, is alive, not sick today, between from and to (minutes of the day; a taxi works holidays too) and not in the cells. Fare = base_cents x cpi x (1 + tiles / tiles_ref), tiles: straight distance in the town map from the player's spot (the house exit when indoors) to the stop; paid to the driver's household. The player is set down at the stop.",
 		"job": "taxi_driver",
+		"riders": {
+			"_doc": "D-140: adults of the town and tourists take the taxi too when they go from one place to another at least min_tiles apart (straight line). Chance per trip, %: pct, or elder_pct from elder_age up, or tourist_pct; x wet in rain or snow; divided by the cost of living, so a dear town rides less. Villagers pay the player's fare from the household, only if it holds keep fares; tourists pay from 'fuori'. One ride at a time, busy game minutes each.",
+			"min_tiles": 12, "pct": 4, "elder_age": 70, "elder_pct": 25, "tourist_pct": 25, "wet": 2, "keep": 20, "busy": 20
+		},
 		"base_cents": 500,
 		"tiles_ref": 20,
 		"stops": {

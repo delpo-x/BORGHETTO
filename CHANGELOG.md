@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Anche abitanti e turisti prendono il taxi, che si vede girare per il paese (D-140).
+- Veicoli in scala con le persone e parcheggiati nei posti giusti (D-141).
 - Con pioggia e neve la gente apre l'ombrello o va al coperto, e i turisti cambiano con il tempo (D-139).
 - Arredi nuovi in negozi, case e piazza, bacheca del paese, icone nei menu (D-138).
 - Pioggia e neve secondo la stagione, fumo dai camini, polvere sotto i passi e scintille nei combattimenti (D-137).
