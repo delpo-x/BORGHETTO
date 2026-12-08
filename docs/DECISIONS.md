@@ -1660,3 +1660,15 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Carriera:** la paga base non cambia. Più 1% per ogni anno di scuola nel gioco, massimo 15%; più 5% quando si segue una seconda classe. Un insegnante può passare a un'altra scuola e il più esperto diventa preside se il posto è libero.
 - **Giocatore:** la scrivania del preside mostra come va ogni scuola.
 - **Prova:** quattro paesi per due anni. Cassa del Comune mai vista sotto 25.000 € ai controlli trimestrali; il minimo è nel paese con 26 alunni alle elementari, che per oltre un anno ha pagato un supplente per la seconda classe. Negli altri tre sale fino a 70.000 €.
+
+## D-165 — Le filiere
+
+- **Richiesta del committente:** ogni mestiere può arricchirsi solo se ci sono le condizioni: domanda, specializzazione, reputazione, investimenti, eventi. Piano in docs/ECONOMIA.md.
+- **Clienti:** le famiglie scelgono tra chi vende. Contano bravura e fama di chi lavora, distanza da casa e prudenza della famiglia (chi risparmia va al supermercato). Pane e carne si comprano dal fornaio, dal macellaio o al supermercato. Se un mestiere è scoperto i clienti vanno da chi resta, o fuori.
+- **Indispensabili e opportunistici:** la spesa per i secondi segue il benessere della famiglia e gli eventi.
+- **Forniture:** ristorante, bar, supermercato, pasticceria e artigiani comprano da altri mestieri del paese. Il 2% delle vendite va in pubblicità ai media locali. Il 2% degli acquisti fuori va a camionista e corriere, che tengono solo il 40% della vecchia paga fissa.
+- **Libri:** ogni mestiere ha vendite e costi propri. Gli utili di un negozio condiviso vanno a chi li ha prodotti. Nella scheda (modalità debug) si leggono paga, compensi, utili, livello e fama.
+- **Bravura:** talento più anni di lavoro; apprendista, qualificato, specializzato, esperto. La fama segue la qualità e cala se il lavoro è in ritardo. Insieme spostano tariffe e clienti tra 0,65 e 1,4 volte il normale. Saper gestire (prudenza e trattativa) è a parte e riduce il costo delle merci.
+- **Lavori in casa:** le famiglie proprietarie con risparmi rifanno cucina, bagno, impianto, tetto, cancello, mobili. Paga la famiglia; se in paese nessuno è capace o libero si chiama da fuori. Chi compra casa paga notaio e agenzia; chi apre un locale paga gli artigiani.
+- **Eventi:** crisi, ripresa, rincari, carne scarsa, cerimonie, case da sistemare, incendio. Uno alla volta.
+- **Prova:** quattro paesi per due anni, stabili: 148-160 abitanti, nessun negozio sotto i 3.000 € ai controlli trimestrali, Comune sempre sopra i 40.000 € nei controlli letti.

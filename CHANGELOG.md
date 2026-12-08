@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Filiere economiche: clienti che scelgono, forniture tra negozi, bravura e fama, ristrutturazioni, eventi (D-165).
 - Insegnanti per elementari, medie e superiori, organico secondo gli alunni, supplenze, voti e carriera (D-164).
 - La paga di un lavoro si scopre solo facendolo (D-163).
 - Asilo, elementari, medie e superiori in paese; università telematica dal telefono (D-162).

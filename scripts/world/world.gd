@@ -2065,6 +2065,9 @@ func _apply_businesses() -> void:
 	for i in range(jobs.size() - 1, -1, -1):
 		if jobs[i].has("payer"):
 			jobs.remove_at(i)
+	_vmoney.biz_types = {}
+	for r: Dictionary in businesses:
+		_vmoney.biz_types[r["id"]] = r["type"]
 	for s: String in (_vmoney.data["shops"] as Dictionary).keys():
 		if s.begins_with("loc_"):
 			_vmoney.data["shops"].erase(s)
@@ -2170,6 +2173,8 @@ func _start_business(type_id: String, premises: String, from_acc: String, owner:
 	var cap := _biz.capital(t, _type_wage(t))
 	if not economy.is_empty():
 		economy = _purse.pay(economy, from_acc, Business.OUTSIDE, equip + rent, "apertura " + type_id, clock.day(), clock.minute_of_day())["state"]
+		if not t.get("home", false):
+			_estate().get_or_add("works", []).append({"who": premises, "parts": _chains().data["opening"], "skill": 0.0, "label": "locale nuovo"})
 		economy = _purse.pay(economy, from_acc, premises, cap, "capitale " + type_id, clock.day(), clock.minute_of_day())["state"]
 		if _legal.at_work(living()):
 			_pay_lawyer(from_acc, _legal.opening_fee(equip + rent + cap), "avvocato: apertura " + type_id)
@@ -2510,6 +2515,15 @@ func _mortgage_week() -> PackedStringArray:
 		economy = _purse.pay(economy, id, Business.OUTSIDE, int(t["down"]), "acconto della casa", clock.day(), 0)["state"]
 		mortgages[id] = _credit.open(int(t["amount"]), y, clock.day(), int(md["weeks"]))
 		h["renter"] = false
+		var price := int(t["down"]) + int(t["amount"])
+		_notary_fee(id, int(price * float(_chains().data["purchase"]["notary"])), "notaio: atto di acquisto")
+		var agent := int(price * float(_chains().data["purchase"]["agent"]))
+		if not _worker("estate_agent").is_empty():
+			var ar := _purse.pay(economy, id, "bld_palazzo_uffici", agent, "agenzia immobiliare", clock.day(), 0)
+			economy = ar["state"]
+			if ar["ok"]:
+				_book("estate_agent", agent, 0)
+		_estate().get_or_add("works", []).append({"who": id})
 		arrears.erase(id)
 		Log.info("World", "mutuo: la famiglia %s compra casa, acconto %s, rata %s" % [id, Purse.money(int(t["down"])), Purse.money(int(t["instalment"]))])
 	return out
@@ -3029,6 +3043,7 @@ func _trade_week() -> void:
 				economy = r["state"]
 				total += int(part[acc])
 				var bought := int(int(part[acc]) * _vmoney.supply(acc))
+				_book_till(acc, int(part[acc]), bought)
 				_vat(acc, int(part[acc]) - bought)
 				economy = _purse.pay(economy, acc, Business.OUTSIDE, bought, "materie prime", clock.day(), 0)["state"]
 	total += _client_fees(seed, f)
@@ -3053,6 +3068,7 @@ func _client_fees(seed: int, f: float) -> int:
 		if r["ok"]:
 			economy = r["state"]
 			total += int(fees[j["id"]])
+			_book(j["id"], int(fees[j["id"]]), 0)
 	return total
 
 
@@ -3911,6 +3927,8 @@ func _event_tick() -> void:
 					parts[p["household"]] = int(parts.get(p["household"], 0)) + int(e["spend"])
 			var res := Purse.collect(economy, to, parts, "evento: " + e["id"], clock.day())
 			economy = res["state"]
+			if e["spend_to"] != "family":
+				_event_supplies(to, int(res["total"]))
 			Log.info("World", "evento %s: %s a %s" % [e["id"], Purse.money(int(res["total"])), to])
 		if e.has("town_cost"):
 			var r := _purse.pay(economy, "comune", Business.OUTSIDE, int(e["town_cost"]), "riparazione: " + e["id"], clock.day(), clock.minute_of_day())
@@ -6067,9 +6085,10 @@ func live_week() -> Dictionary:
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
 			_market.food_index(market) if not _market.data.is_empty() else 1.0,
 			_market.index_of(market, "energy") if not _market.data.is_empty() else 1.0,
-			_market.cpi(market) if not _market.data.is_empty() else 1.0, _shop_need(), _estate()["earned"])
+			_market.cpi(market) if not _market.data.is_empty() else 1.0, _shop_need(), _estate()["earned"], _chain_ctx())
 		estate["earned"] = {}
 		economy = m["state"]
+		_chain_books(m["report"])
 		_trade_week()
 		_bank_cuts(m["report"])
 		var suits: PackedStringArray = out["news"]
@@ -6089,7 +6108,10 @@ func live_week() -> Dictionary:
 		var rep: Dictionary = m["report"]
 		_business_rents()
 		suits.append_array(_care_week())
+		suits.append_array(_shock_week())
 		suits.append_array(_wear_week())
+		_works_week()
+		_shops_reopen()
 		_workload_week()
 		_parish_week()
 		suits.append_array(_school_week())
@@ -6249,7 +6271,7 @@ func open_npc_card(npc_id: String) -> void:
 			if hb["drug"] != "":
 				parts.append("fa uso di %s" % _subst.items[hb["drug"]]["label"].to_lower())
 			sections.append(["Abitudini (dato interno, debug)", ", ".join(parts).capitalize() + "." if not parts.is_empty() else "Nessun vizio."])
-		var cash := VillagerMoney.describe(economy, p)
+		var cash := (VillagerMoney.describe(economy, p) + " " + _income_text(p)).strip_edges()
 		if cash != "":
 			sections.append(["Soldi (dato interno, debug)", cash])
 		sections.append(["Bisogni (dato interno, debug)", _needs.describe(needs.get(npc_id, {}))])
@@ -7452,7 +7474,7 @@ func _names() -> Dictionary:
 # --- paid doctors, seizures, wear (D-155 to D-157) --------------------------------------
 
 func _estate() -> Dictionary:
-	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0], ["earned", {}], ["study", {}], ["school", {}]]:
+	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0], ["earned", {}], ["study", {}], ["school", {}], ["books", {}], ["income", {}], ["shock", {}], ["ref", 0.0], ["empty", {}]]:
 		if not estate.has(k[0]):
 			estate[k[0]] = k[1]
 	return estate
@@ -7545,7 +7567,8 @@ func _care_week() -> PackedStringArray:
 			var kind := _care.kind(r % 100, hurt and i == 0)
 			var cents := _care_price(kind, kind == "visit" and i == 0 and at_home.has(p["id"]))
 			_care_pay(str(p["household"]), jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor", cents, str(_care.data["labels"][kind]))
-			_earn(_worker_account(jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor"), cents)
+			var by: String = jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor"
+			_earn(_worker_account(by), cents, by)
 			patients += 1
 			operations += 1 if kind == "operation" else 0
 			total += cents
@@ -7731,7 +7754,7 @@ func _bank_stock() -> void:
 
 func _repair_cost(r: Dictionary) -> int:
 	var away := _worker_account(str(r["job"])) == Business.OUTSIDE
-	return int(_wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), away) * (1.0 if away else float(_estate()["trade"].get(r["job"], {}).get("price", 1.0))))
+	return int(_wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), away) * (1.0 if away else float(_estate()["trade"].get(r["job"], {}).get("price", 1.0)) * _rate(str(r["job"]))))
 
 
 ## Craftsmen with a shop are paid through it, the others in hand (D-161).
@@ -7759,14 +7782,20 @@ func _repair_paid(to: String, r: Dictionary, cost: int) -> void:
 	var parts := mini(int(float(r["parts"]) * _cpi()), cost)
 	if to.begins_with("bld_"):
 		_vat(to, cost)
+		_book(str(r["job"]), cost, parts)
 	else:
-		_earn(to, cost - parts)
+		_earn(to, cost - parts, str(r["job"]))
 	economy = _purse.pay(economy, to, shop, parts, "ricambi", clock.day(), 0, true)["state"]
 	_vat(shop, parts)
+	_book("hardware_owner", parts, parts / 2)
 	economy = _purse.pay(economy, shop, Business.OUTSIDE, parts / 2, "materie prime", clock.day(), 0, true)["state"]
 
 
-func _earn(household: String, cents: int) -> void:
+func _earn(household: String, cents: int, job: String = "") -> void:
+	if job != "" and cents > 0:
+		var id := str(_worker(job).get("id", PLAYER_ID if household == Purse.PLAYER else ""))
+		if id != "":
+			_gain[id] = int(_gain.get(id, 0)) + cents
 	if household != Purse.PLAYER and cents > 0:
 		_estate()["earned"][household] = int(estate["earned"].get(household, 0)) + cents
 
@@ -8063,13 +8092,13 @@ func _workload_week() -> void:
 		if not def.is_empty() and _vmoney.payer_for(def) == _workload.data["billed"]:
 			var who := _worker_account(job)
 			var far := _workload.asked(job, {"outside": count["outside"]})
-			var hour := float(r["price"]) * float(_workload.data["rates"].get(job, 1.0)) * float(r["served"]) * weeks
+			var hour := float(r["price"]) * float(_workload.data["rates"].get(job, 1.0)) * _rate(job) * float(r["served"]) * weeks
 			var near := _workload.bill(base - far, _vmoney.wage(def), hour)
 			var away := _workload.bill(far, _vmoney.wage(def), hour)
 			billed += near
 			abroad += away
 			if who != Business.OUTSIDE:
-				due.append([who, near + away])
+				due.append([who, near + away, job])
 		if float(r["over"]) <= 0.0 or def.is_empty() or shops.has(_vmoney.payer_for(def)):
 			continue
 		var cost := _workload.outside_cost(float(r["over"]) * _workload.asked(job, count, true) * weeks / maxf(hours, 0.01), _vmoney.wage(def))
@@ -8097,11 +8126,11 @@ func _workload_week() -> void:
 		var r := _purse.pay(economy, _workload.data["billed"], x[0], mini(int(x[1]), Purse.balance(economy, _workload.data["billed"])), "lavoro fatto", clock.day(), 0)
 		economy = r["state"]
 		if r["ok"]:
-			_earn(x[0], int(x[1]))
+			_earn(x[0], int(x[1]), x[2])
 	Log.info("World", "lavoro: %s ai servizi del paese; da fuori %s le famiglie, %s il Comune" % [Purse.money(billed), Purse.money(families), Purse.money(town)])
 
 
-## For every shop: how much its work is wanted against the start, and the
+## For every trade: how much its work is wanted against the start, and the
 ## share its staff managed to do.
 func _shop_need() -> Dictionary:
 	var sums := {}
@@ -8110,7 +8139,7 @@ func _shop_need() -> Dictionary:
 		var def := _job_def(job)
 		if def.is_empty():
 			continue
-		var s: Array = sums.get_or_add(_vmoney.payer_for(def), [0.0, 0.0, 0.0])
+		var s: Array = sums.get_or_add(job, [0.0, 0.0, 0.0])
 		s[0] += float(t["asked"])
 		s[1] += float(t["ref"])
 		s[2] += float(t["asked"]) * float(t["served"])
@@ -8143,6 +8172,255 @@ func _load_text() -> String:
 	return "Tutti hanno il lavoro giusto." if out.is_empty() else "\n".join(out)
 
 
+# --- chains of the economy (D-165) ------------------------------------------------------
+
+var _gain := {}  # {person: cents} earned for work done since the last settlement
+var _till := {}  # {job: [sales, costs]} outside the families' shopping
+
+
+func _chains() -> RefCounted:
+	return _vmoney.chains
+
+
+func _worker(job: String) -> Dictionary:
+	for p: Dictionary in living():
+		if p.get("job", "") == job:
+			return p
+	return {}
+
+
+func _rate(job: String) -> float:
+	var p := _worker(job)
+	return 1.0 if p.is_empty() else _chains().rate(_chains().skill(p, int(population.get("seed", 0))), float(p.get("fame", 50.0)))
+
+
+func _book(job: String, sales: int, costs: int) -> void:
+	var t: Array = _till.get_or_add(job, [0, 0])
+	t[0] += sales
+	t[1] += costs
+
+
+## Takings of a till shared by several trades, by the weight of each.
+func _book_till(account: String, sales: int, costs: int) -> void:
+	var w := {}
+	var sum := 0.0
+	for job: String in _chains().data["sellers"]:
+		if _chains().data["sellers"][job]["at"] == account and not _worker(job).is_empty():
+			w[job] = maxf(float(_chains().data["sellers"][job]["weight"]), 0.5)
+			sum += w[job]
+	for job: String in w:
+		_book(job, int(sales * w[job] / sum), int(costs * w[job] / sum))
+
+
+## What makes customers choose, for the settlement (see chains.gd).
+func _chain_ctx() -> Dictionary:
+	var seed := int(population.get("seed", 0))
+	var e := _estate()
+	var ctx := {"held": {}, "appeal": {}, "thrift": {}, "near": {}, "taste": {}, "ref": e["ref"], "boost": {}, "supply": {}, "carriers": [], "carrier_jobs": _trade.data.get("carriers", []), "margin": {}}
+	var wish := {}
+	for p: Dictionary in living():
+		if p.get("tourist", false):
+			continue
+		var job := str(p.get("job", ""))
+		if int(p["age"]) >= 18:
+			wish.get_or_add(p["household"], []).append(50 - int(p.get("traits", {}).get("prudence", 50)))
+		if job == "":
+			continue
+		ctx["held"][job] = true
+		ctx["appeal"][job] = _chains().rate(_chains().skill(p, seed), float(p.get("fame", 50.0)))
+		ctx["thrift"][job] = _chains().thrift(p)
+		if job in ctx["carrier_jobs"]:
+			ctx["carriers"].append(str(p["household"]))
+	var mine := str(work_state.get("job", "")).trim_prefix("vac:")
+	if str(work_state.get("job", "")).begins_with("vac:"):
+		ctx["held"][mine] = true
+	for r: Dictionary in businesses:
+		if r["owner"] == PLAYER_ID and Business.is_home(r["id"]):
+			ctx["held"][r["id"] + "_staff"] = true  # the player is the staff
+	for hh: String in wish:
+		ctx["taste"][hh] = clampf(wish[hh].reduce(func(a: int, b: int) -> int: return a + b, 0) / (wish[hh] as Array).size() / 50.0, -0.6, 0.6)
+	var town: ZoneData = data.zones.get("ext_borghetto")
+	var doors := NpcPlacement.home_anchors(town) if town != null else {}
+	for h: Dictionary in population["households"]:
+		if not wish.has(h["id"]) or not doors.has(h.get("home", "")):
+			continue
+		var far := {}
+		for s: Dictionary in _chains().data["sellers"].values():
+			if doors.has(s["at"]):
+				far[s["at"]] = 1.0 / (1.0 + Vector2(doors[s["at"]] - doors[h["home"]]).length() / 80.0)
+		ctx["near"][h["id"]] = far
+	var s: Dictionary = _chains().shock(e["shock"])
+	for job: String in _chains().data["sellers"]:
+		for k: String in ["boost", "supply"]:
+			var all := float(s.get(k, {}).get("all", 1.0)) if k == "supply" or _chains().data["sellers"][job].get("luxury", false) else 1.0
+			ctx[k][job] = float(s.get(k, {}).get(job, all))
+	for job: String in e["books"]:
+		var b: Dictionary = e["books"][job]
+		var def := _job_def(job)
+		if not def.is_empty():
+			ctx["margin"][job] = maxi(0, int(b["sales"]) - int(b["costs"]) - _vmoney.wage(def)) + _vmoney.wage(def) / 10
+	return ctx
+
+
+## Books of every trade and income of every worker, weekly averages. Skill
+## grows with the weeks, the good name follows the work.
+func _chain_books(rep: Dictionary) -> void:
+	var e := _estate()
+	var weeks := maxf(_span_passed / 7.0, 0.01)
+	var part := 1.0 - pow(0.9, weeks)
+	for job: String in rep["books"]:
+		_book(job, rep["books"][job][0], rep["books"][job][1])
+	for job: String in e["books"]:
+		_book(job, 0, 0)
+	for job: String in _till.keys():
+		var now: Array = _till.get(job, [0, 0])
+		var b: Dictionary = e["books"].get(job, {"sales": now[0] / weeks, "costs": now[1] / weeks})
+		_till.erase(job)
+		e["books"][job] = {"sales": int(lerpf(b["sales"], now[0] / weeks, part)), "costs": int(lerpf(b["costs"], now[1] / weeks, part))}
+		if int(e["books"][job]["sales"]) == 0:
+			e["books"].erase(job)
+	e["ref"] = float(rep["free"]) / maxi(int(rep["heads"]), 1)
+	var seed := int(population.get("seed", 0))
+	var old: Dictionary = e["income"]
+	e["income"] = {}
+	for hh: String in rep["freight"]:
+		e["earned"][hh] = int(e["earned"].get(hh, 0)) + int(rep["freight"][hh])
+	for p: Dictionary in living():
+		var job := str(p.get("job", ""))
+		if job == "" or p.get("tourist", false):
+			continue
+		var paid: Array = rep["paid"].get(p["id"], [0, 0])
+		var fees := int(_gain.get(p["id"], 0)) + (int(rep["freight"].get(p["household"], 0)) if job in _trade.data.get("carriers", []) else 0)
+		var now := {"paga": paid[0] / weeks, "compensi": fees / weeks, "utili": paid[1] / weeks}
+		var was: Dictionary = old.get(p["id"], now)
+		for k: String in now:
+			now[k] = int(lerpf(float(was.get(k, 0)), now[k], part))
+		e["income"][p["id"]] = now
+		var c: Dictionary = p.get_or_add("craft", {})
+		c[job] = float(c.get(job, 0.0)) + weeks
+		p["fame"] = snappedf(_chains().fame(float(p.get("fame", 50.0)), _chains().skill(p, seed), float(e["trade"].get(job, {}).get("served", 1.0)), weeks), 0.1)
+	_gain = {}
+
+
+func _income_text(p: Dictionary) -> String:
+	var i: Dictionary = _estate()["income"].get(p["id"], {})
+	if i.is_empty():
+		return ""
+	var parts := PackedStringArray()
+	for k: String in i:
+		if int(i[k]) > 0:
+			parts.append("%s %s" % [k, Purse.money(int(i[k]))])
+	return "A settimana: %s. Sul lavoro: %s, fama %d." % [", ".join(parts), _chains().level(_chains().skill(p, int(population.get("seed", 0)))), int(p.get("fame", 50))]
+
+
+## One job of `parts` [[job, hours, cents]] paid by `who`: craftsmen of the town
+## with the skill and the time, the others from outside.
+func _do_work(who: String, parts: Array, min_skill: float, label: String) -> bool:
+	var plan: Array = []
+	var total := 0
+	for x: Array in parts:
+		var r := {"job": x[0], "hours": x[1], "parts": x[2]}
+		var p := _worker(x[0])
+		var here: bool = not p.is_empty() and str(p["household"]) != who and _has_hands(x[0], float(x[1])) and _chains().skill(p, int(population.get("seed", 0))) >= min_skill
+		var cost := _repair_cost(r) if here else _wear.repair(r, _vmoney.wage(_job_def(x[0])), _cpi(), true)
+		plan.append([r, cost, _repair_account(x[0]) if here else Business.OUTSIDE, here])
+		total += cost
+	var hh: Dictionary = {}
+	for h: Dictionary in population["households"]:
+		if h["id"] == who:
+			hh = h
+	var keep := int(float(_vmoney.data["savings"].get(hh.get("kind", ""), 500000)) * _cpi()) if not hh.is_empty() else 0
+	if Purse.balance(economy, who) < total + keep:
+		return false
+	for x: Array in plan:
+		if _pay_repair(who, x[0], x[1], x[2], "lavori: " + label):
+			_use_hands(x[0]["job"], float(x[0]["hours"]), x[3])
+	Log.info("World", "lavori: %s, %s per %s, %d su %d in paese" % [who, label, Purse.money(total), plan.filter(func(x: Array) -> bool: return x[3]).size(), plan.size()])
+	return true
+
+
+## Families that own their home and have savings do it up.
+func _works_week() -> void:
+	var e := _estate()
+	var todo: Array = e.get("works", [])
+	e["works"] = []
+	var seed := int(population.get("seed", 0))
+	var all: Array = _chains().data["works"]
+	var live := _live_households()
+	for h: Dictionary in _housed(live):
+		if not _pays_rent(h) and absi(hash([seed, h["id"], clock.day(), "lavori"])) % 1000 < int(10.0 * float(_chains().data["works_pct"]) * _span_passed / 7.0):
+			todo.append({"who": h["id"]})
+	for t: Dictionary in todo:
+		var w: Dictionary = t if t.has("parts") else all[absi(hash([seed, t["who"], clock.day(), "quali lavori"])) % all.size()]
+		if economy["accounts"].has(t["who"]):
+			_do_work(t["who"], w["parts"], float(w.get("min_skill", w.get("skill", 0.0))), w["label"])
+
+
+## What the stalls of an event buy from the other trades.
+func _event_supplies(to: String, total: int) -> void:
+	for job: String in _chains().data["event_buys"]:
+		var at := str(_chains().data["sellers"][job]["at"])
+		var cents := int(total * float(_chains().data["event_buys"][job]))
+		if at != to and not _worker(job).is_empty():
+			var r := _purse.pay(economy, to, at, cents, "forniture per la festa", clock.day(), 0)
+			economy = r["state"]
+			if r["ok"]:
+				_book(job, cents, 0)
+				_vat(at, cents)
+
+
+func _shock_week() -> PackedStringArray:
+	var e := _estate()
+	var was := str(e["shock"].get("id", ""))
+	var seed := int(population.get("seed", 0))
+	e["shock"] = _chains().next_shock(e["shock"], _span_passed / 7.0, seed, clock.day())
+	var s: Dictionary = _chains().shock(e["shock"])
+	if s.is_empty() or s["id"] == was:
+		return PackedStringArray()
+	var text := str(s["text"])
+	if s.has("fire"):
+		var jobs: Array = _chains().data["sellers"].keys().filter(func(j: String) -> bool: return not _worker(j).is_empty())
+		if jobs.is_empty():
+			return PackedStringArray()
+		var job: String = jobs[absi(hash([seed, clock.day(), "incendio"])) % jobs.size()]
+		var at := str(_chains().data["sellers"][job]["at"])
+		var lost := int(maxi(Purse.balance(economy, at), 0) * float(s["fire"]))
+		var b := data.buildings.get_building(at)
+		text = "%s: danni per %s, %s." % [text, Purse.money(lost), str(b.get("name", "Cantina"))]
+		for x: Array in [["bricklayer", 0.4], ["carpenter", 0.35], ["electrician", 0.25]]:
+			var to := _repair_account(x[0])
+			var r := _purse.pay(economy, at, to, int(lost * float(x[1])), "danni dell'incendio", clock.day(), 0)
+			economy = r["state"]
+			if r["ok"] and to != at:
+				_repair_paid(to, {"job": x[0], "parts": int(lost * float(x[1]) / 2.0 / _cpi())}, int(lost * float(x[1])))
+	Log.info("World", "economia: " + text)
+	return PackedStringArray([text])
+
+
+## A shop left without staff and money finds a new investor from outside.
+func _shops_reopen() -> void:
+	var e := _estate()
+	var staffed := {}
+	for p: Dictionary in living():
+		var def := _job_def(str(p.get("job", "")))
+		if not def.is_empty():
+			staffed[_vmoney.payer_for(def)] = true
+	for s: Dictionary in _chains().data["sellers"].values():
+		var at := str(s["at"])
+		if staffed.has(at):
+			e["empty"].erase(at)
+			continue
+		if staffed.has("seen:" + at):
+			continue
+		staffed["seen:" + at] = true
+		e["empty"][at] = float(e["empty"].get(at, 0.0)) + _span_passed / 7.0
+		var miss := int(_vmoney.data["business_capital"]) - Purse.balance(economy, at)
+		if float(e["empty"][at]) >= float(_chains().data["reopen_weeks"]) and miss > 0:
+			economy = _purse.pay(economy, Business.OUTSIDE, at, miss, "nuovo investitore", clock.day(), 0)["state"]
+			e["empty"].erase(at)
+			Log.info("World", "economia: un investitore rilancia %s" % at)
+
+
 # --- VAT, parish, notary, studies (D-161) -----------------------------------------------
 
 func _vat(account: String, gross: int) -> void:
@@ -8171,7 +8449,7 @@ func _notary_fee(from: String, cents: int, reason: String) -> void:
 	var r := _purse.pay(economy, from, to, cents, reason, clock.day(), 0)
 	economy = r["state"]
 	if r["ok"] and to != Business.OUTSIDE:
-		_earn(to, cents)
+		_earn(to, cents, "notary")
 
 
 ## A lease goes through the notary when it starts and once a year; tenant and
