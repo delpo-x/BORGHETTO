@@ -1621,7 +1621,10 @@
 			"kind": "counter",
 			"verb": "Guarda",
 			"title": "Medie",
-			"text": "Una carta geografica e un compasso dimenticato."
+			"text": "Una carta geografica e un compasso dimenticato.",
+			"jobs": [
+				"teacher_middle"
+			]
 		},
 		{
 			"id": "scuola_classe_superiori",
@@ -1634,6 +1637,7 @@
 			"title": "Superiori",
 			"text": "Un problema di fisica, risolto a metà.",
 			"jobs": [
+				"teacher_high",
 				"athlete"
 			]
 		},

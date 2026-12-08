@@ -73,7 +73,7 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 			continue
 		res["vacant"][j] = open
 		if vm.data["wage_by_job"].has(j):
-			if not people.any(func(p: Dictionary) -> bool: return p.get("degree", "") == j and str(p.get("status", "")) == "unemployed" and not p.get("deceased", false)):
+			if not people.any(func(p: Dictionary) -> bool: return p.get("degree", "") == job.get("degree", j) and str(p.get("status", "")) == "unemployed" and not p.get("deceased", false)):
 				continue  # closed profession: it takes a degree (D-161)
 		var payer: String = vm.payer_for(job)
 		while open > 0 and (res["hired"] as Array).size() < int(data["max_hires"]) and not cutting.has(payer):
@@ -87,7 +87,7 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 				if p.get("deceased", false) or str(p.get("status", "")) != "unemployed" or taken.has(p["id"]):
 					continue
 				var age := int(p.get("age", 0))
-				if vm.data["wage_by_job"].has(j) and p.get("degree", "") != j:
+				if vm.data["wage_by_job"].has(j) and p.get("degree", "") != job.get("degree", j):
 					continue
 				if age < maxi(adult, int(job.get("age_min", adult))) or age > int(job.get("age_max", 99)):
 					continue

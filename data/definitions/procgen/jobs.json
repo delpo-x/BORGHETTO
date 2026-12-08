@@ -133,10 +133,38 @@
 		},
 		{
 			"id": "teacher",
-			"name": "Insegnante",
+			"name": "Maestro elementare",
 			"slots": 1,
 			"age_min": 26,
 			"age_max": 66,
+			"workplace": "bld_scuola",
+			"physical_class": "office",
+			"social_bonus": {
+				"teaching": 25,
+				"eloquence": 5
+			}
+		},
+		{
+			"id": "teacher_middle",
+			"name": "Insegnante delle medie",
+			"slots": 1,
+			"age_min": 26,
+			"age_max": 66,
+			"degree": "teacher",
+			"workplace": "bld_scuola",
+			"physical_class": "office",
+			"social_bonus": {
+				"teaching": 25,
+				"eloquence": 5
+			}
+		},
+		{
+			"id": "teacher_high",
+			"name": "Insegnante delle superiori",
+			"slots": 1,
+			"age_min": 26,
+			"age_max": 66,
+			"degree": "teacher",
 			"workplace": "bld_scuola",
 			"physical_class": "office",
 			"social_bonus": {

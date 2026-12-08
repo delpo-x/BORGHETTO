@@ -155,6 +155,7 @@ var _care := preload("res://scripts/economy/care.gd").new()
 var _wear := preload("res://scripts/economy/wear.gd").new()
 var _study := {}  # study.json (D-161)
 var _workload := preload("res://scripts/economy/workload.gd").new()
+var _school := preload("res://scripts/simulation/school.gd").new()  # D-164
 var lesson_day := -1         # the day of the last speaking lesson
 var _groups := Groups.new()
 var groups: Dictionary = Groups.empty()  # clubs and clans (D-135)
@@ -419,6 +420,7 @@ func _ready() -> void:
 	_care.load_default()
 	_wear.load_default()
 	_workload.load_default()
+	_school.load_default()
 	_study = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/economy/study.json"))
 	if not _couples.load_default():
 		for e in _couples.errors:
@@ -864,6 +866,11 @@ func try_interact() -> void:
 		return
 	if _focus.get("id", "") == "casa_fridge" and not "knife" in fight["owned"]:
 		_ask("kitchen", _focus["title"], str(_focus["text"]) + " Nel cassetto accanto c'è un coltello da cucina.", [{"id": "knife", "label": "Prendi il coltello", "icon": "kitchen_knife"}])
+		interacted.emit(_focus["id"])
+		return
+	if _focus.get("id", "") == "scuola_cattedra" and not (_estate()["school"] as Dictionary).is_empty():
+		_message_cell = player_cell()
+		_hud.show_message(_focus["title"], _school.text(estate["school"]))
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "municipio_sportello" and politics["next"] >= 0:
@@ -1838,7 +1845,7 @@ func _vacancy_offers() -> Array:
 	if _vmoney.data.is_empty():
 		return out
 	for j: Dictionary in _gen.jobs_cat["jobs"]:
-		if int(vacancies.get(j["id"], 0)) <= 0 or Business.is_home(j["id"]) or (_vmoney.data["wage_by_job"].has(j["id"]) and not j["id"] in _estate()["study"].get("done", [])):
+		if int(vacancies.get(j["id"], 0)) <= 0 or Business.is_home(j["id"]) or (_vmoney.data["wage_by_job"].has(j["id"]) and not j.get("degree", j["id"]) in _estate()["study"].get("done", [])):
 			continue
 		var age := int(player.get("age", 18))
 		if age < int(j.get("age_min", 18)) or age > int(j.get("age_max", 99)):
@@ -3450,6 +3457,12 @@ func _hiring_week() -> void:
 		return
 	var jobs := {}
 	for j: Dictionary in _gen.jobs_cat["jobs"]:
+		jobs[j["id"]] = j
+	_school_moves()
+	var posts := _school.posts(_school.pupils(living()))
+	for l: String in posts:
+		var j: Dictionary = (jobs[_school.data["levels"][l]["job"]] as Dictionary).duplicate()
+		j["slots"] = posts[l]
 		jobs[j["id"]] = j
 	var staff := living()
 	var mine := str(work_state.get("job", ""))
@@ -6079,6 +6092,7 @@ func live_week() -> Dictionary:
 		suits.append_array(_wear_week())
 		_workload_week()
 		_parish_week()
+		suits.append_array(_school_week())
 		_study_week()
 		_housing_week()
 		_npc_credit_week()
@@ -7438,7 +7452,7 @@ func _names() -> Dictionary:
 # --- paid doctors, seizures, wear (D-155 to D-157) --------------------------------------
 
 func _estate() -> Dictionary:
-	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0], ["earned", {}], ["study", {}]]:
+	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0], ["earned", {}], ["study", {}], ["school", {}]]:
 		if not estate.has(k[0]):
 			estate[k[0]] = k[1]
 	return estate
@@ -7951,6 +7965,7 @@ func _estate_choice(mode: String, id: String) -> void:
 
 # --- who works for whom (D-159) ---------------------------------------------------------
 
+var _absent := {}  # workers ill, hurt or held in that stretch
 var _hands := {}  # job -> {workers, gave, used, repairs} in the stretch being settled
 
 
@@ -7968,8 +7983,10 @@ func _count_hands(weeks: float) -> void:
 		if not _hands.has(job):
 			continue
 		_hands[job]["workers"] += 1
+		_absent.erase(p["id"])
 		if _quirks.quirk(p, clock.day() - 1, seed) == "sick" or fight["out"].has(p["id"]) or Custody.is_held(custody, p["id"], clock.day(), clock.minute_of_day()):
 			away[job] = int(away.get(job, 0)) + 1
+			_absent[p["id"]] = true
 	var mine := str(work_state.get("job", "")).trim_prefix("vac:")
 	if str(work_state.get("job", "")).begins_with("vac:") and _hands.has(mine):
 		_hands[mine]["workers"] += 1
@@ -8009,6 +8026,11 @@ func _work_count(weeks: float) -> Dictionary:
 		for g: Array in [["preschool", 3, 5], ["pupils", 6, 17], ["adults", 18, 999], ["elders", 65, 999], ["frail", 80, 999]]:
 			c[g[0]] += 1 if age >= int(g[1]) and age <= int(g[2]) else 0
 	c["households"] = homes.size()
+	var kids := _school.pupils(living())
+	var posts := _school.posts(kids)
+	for l: String in kids:
+		c[l] = kids[l]
+		c[l + "_classes"] = maxi(posts[l], 1 if kids[l] > 0 else 0)
 	c["workplaces"] = places.size()
 	for job: String in _hands:
 		c["repairs"] += int(_hands[job]["fixed"]) / weeks
@@ -8051,6 +8073,8 @@ func _workload_week() -> void:
 		if float(r["over"]) <= 0.0 or def.is_empty() or shops.has(_vmoney.payer_for(def)):
 			continue
 		var cost := _workload.outside_cost(float(r["over"]) * _workload.asked(job, count, true) * weeks / maxf(hours, 0.01), _vmoney.wage(def))
+		if _school.level_of(job) != "":
+			continue  # substitutes follow school.json (D-164)
 		if job in _workload.data["public"]:
 			town += cost
 		else:
@@ -8169,6 +8193,99 @@ func _lease_fee(h: Dictionary, unit: String) -> void:
 	_notary_fee(Purse.PLAYER if owned_units.has(unit) else Business.OUTSIDE, cents, "notaio: contratto di affitto")
 
 
+## Teachers move to the level that needs them; the most experienced one
+## takes the principal's post when it is free (D-164).
+func _school_moves() -> void:
+	var staff := {}
+	var head := false
+	for p: Dictionary in living():
+		head = head or p.get("job", "") == "principal"
+		var l := _school.level_of(str(p.get("job", "")))
+		if l != "":
+			(staff.get_or_add(l, []) as Array).append(p)
+	var mine := str(work_state.get("job", "")).trim_prefix("vac:")
+	if not head and mine != "principal":
+		var best: Dictionary = {}
+		var top := float(_school.data["principal_years"])
+		var def := _job_def("principal")
+		for l: String in staff:
+			for p: Dictionary in staff[l]:
+				if l != "asilo" and int(p["age"]) >= int(def["age_min"]) and int(p["age"]) <= int(def["age_max"]) and _school.years(p, l) >= top:
+					best = p
+					top = _school.years(p, l)
+		if not best.is_empty():
+			(staff[_school.level_of(best["job"])] as Array).erase(best)
+			best["job"] = "principal"
+			Log.info("World", "scuola: %s diventa preside" % best["id"])
+	var posts := _school.posts(_school.pupils(living()))
+	for l: String in posts:
+		if l == "asilo" or not (staff.get(l, []) as Array).is_empty() or posts[l] == 0 or mine == _school.data["levels"][l]["job"]:
+			continue
+		for o: String in staff:
+			if o != "asilo" and (staff[o] as Array).size() > int(posts[o]):
+				var p: Dictionary = (staff[o] as Array).pop_back()
+				p["job"] = _school.data["levels"][l]["job"]
+				staff[l] = [p]
+				Log.info("World", "scuola: %s passa da %s a %s" % [p["id"], o, l])
+				break
+
+
+## Lessons of the stretch: who teaches whom, substitutes, marks, raises.
+func _school_week() -> PackedStringArray:
+	var news := PackedStringArray()
+	var weeks := maxf(_span_passed / 7.0, 0.01)
+	var all := living()
+	var count := _school.pupils(all)
+	var staff := {}
+	var here := {}
+	for p: Dictionary in all:
+		var l := _school.level_of(str(p.get("job", "")))
+		if l == "":
+			p.erase("raise")
+			continue
+		(staff.get_or_add(l, []) as Array).append(_school.skill(p, l))
+		if not _absent.has(p["id"]):
+			(here.get_or_add(l, []) as Array).append(_school.skill(p, l))
+	var mine := _school.level_of(str(work_state.get("job", "")).trim_prefix("vac:"))
+	if mine != "":
+		for d: Dictionary in [staff, here]:
+			(d.get_or_add(mine, []) as Array).append(0.55)
+	var payroll := 0
+	for p: Dictionary in all:
+		var def := _job_def(str(p.get("job", "")))
+		payroll += _vmoney.wage(def) if not def.is_empty() and _vmoney.payer_for(def) == "comune" else 0
+	var rich := Purse.balance(economy, "comune") >= payroll * int(_school.data["sub_weeks"])
+	# An illness lasts a week at most: the rest of the stretch is normal.
+	var ill := minf(1.0, 1.0 / weeks)
+	var bad := _school.cover(count, here, rich)
+	var good := _school.cover(count, staff, rich)
+	var cost := 0.0
+	var covering := {}
+	for l: String in count:
+		var wage := _vmoney.wage(_job_def(_school.data["levels"][l]["job"]))
+		cost += (int(bad[l]["subs"]) * ill + int(good[l]["subs"]) * (1.0 - ill)) * weeks * wage * float(_workload.data["outside_price"])
+		if bad[l]["how"] == "joined":
+			covering[bad[l]["by"]] = true
+		var was := str(_estate()["school"].get(l, {}).get("how", "own"))
+		if bad[l]["how"] in ["joined", "none"] and was != bad[l]["how"]:
+			news.append("Scuola: %s %s." % [l, str(_school.data["words"][bad[l]["how"]]) % ([bad[l]["by"]] if bad[l]["how"] == "joined" else [])])
+	if cost > 0.0:
+		economy = _purse.pay(economy, "comune", Business.OUTSIDE, int(cost), "supplenti a scuola", clock.day(), 0)["state"]
+	for p: Dictionary in all:
+		var job := _school.level_of(str(p.get("job", "")))
+		if job != "":
+			var t: Dictionary = p.get_or_add("taught", {})
+			t[job] = float(t.get(job, 0.0)) + weeks
+			p["raise"] = _school.raise(p, covering.has(job))
+			continue
+		for l: String in count:
+			if _school.is_pupil(p, l):
+				p["marks"] = snappedf(_school.learn(float(p.get("marks", 60.0)), float(bad[l]["quality"]) * ill + float(good[l]["quality"]) * (1.0 - ill), weeks), 0.1)
+	estate["school"] = bad
+	Log.info("World", "scuola: %s, supplenti %s" % [", ".join(count.keys().map(func(l: String) -> String: return "%s %d %s %.2f" % [l, count[l], bad[l]["how"], bad[l]["quality"]])), Purse.money(int(cost))])
+	return news
+
+
 ## Young people finish school: who can and wants to goes on studying.
 func _study_week() -> void:
 	var seed := int(population.get("seed", 0))
@@ -8179,8 +8296,10 @@ func _study_week() -> void:
 			continue
 		var hh := str(p["household"])
 		var keen := int(p.get("traits", {}).get("ambition", 0)) + int(p.get("traits", {}).get("curiosity", 0))
+		var marks := float(p.get("marks", 60.0))
+		keen += roundi((marks - 60.0) * float(_school.data["mark_keen"]))
 		if not p.has("study"):
-			if p.has("degree") or int(p["age"]) > 20 or int(p["age"]) < 18 or p.get("study_no", false) or keen < int(_study["keen"]) or Purse.balance(economy, hh) < int(_study["tuition"]) * int(_study["reserve_weeks"]):
+			if marks < float(_school.data["pass"]) or p.has("degree") or int(p["age"]) > 20 or int(p["age"]) < 18 or p.get("study_no", false) or keen < int(_study["keen"]) or Purse.balance(economy, hh) < int(_study["tuition"]) * int(_study["reserve_weeks"]):
 				continue
 			var jobs: Array = (_study["years"] as Dictionary).keys().filter(func(j: String) -> bool:
 				return (keen >= int(_study["hard_keen"]) or int(_study["years"][j]) < int(_study["hard_from"])) and (j != "priest" or p["gender"] == "M"))

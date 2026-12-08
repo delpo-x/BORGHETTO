@@ -13,7 +13,7 @@ func before_each() -> void:
 
 func test_catalogs_load() -> void:
 	assert_true(gen.errors.is_empty(), ", ".join(gen.errors))
-	assert_eq(gen.mandatory_places(), 57)
+	assert_eq(gen.mandatory_places(), 59)
 
 
 func test_same_seed_same_population() -> void:

@@ -1650,3 +1650,13 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 
 - **Richiesta del committente:** il giocatore non deve vedere quanto guadagnano i lavori futuri, neanche quando sceglie l'università.
 - **Scelta:** annunci, posti liberi e università mostrano mestiere, luogo, orari o anni di studio, mai la paga. Il giocatore la scopre al primo risveglio dopo aver lavorato.
+
+## D-164 — La scuola segue gli alunni
+
+- **Richiesta del committente:** due insegnanti in più, ma dentro una scuola credibile che si adatta alla popolazione e al bilancio del Comune.
+- **Organico:** educatore d'asilo, maestro elementare, insegnante delle medie, insegnante delle superiori. Un posto ogni 24 alunni per scuola; con meno di 5 alunni la scuola si unisce a una compatibile e il posto non si riapre. Nessuno viene licenziato perché gli alunni calano.
+- **Assenze:** la classe si unisce a una compatibile se ci sta; altrimenti arriva un supplente da fuori, se il Comune ha almeno 4 settimane di stipendi in cassa; altrimenti si accorpa comunque, con lezioni peggiori. Il Comune assume solo con 8 settimane in cassa.
+- **Qualità:** dipende da talento ed esperienza dell'insegnante, di più nella sua fascia. I voti degli alunni la seguono e contano per l'università (sotto 45 non ci si iscrive).
+- **Carriera:** la paga base non cambia. Più 1% per ogni anno di scuola nel gioco, massimo 15%; più 5% quando si segue una seconda classe. Un insegnante può passare a un'altra scuola e il più esperto diventa preside se il posto è libero.
+- **Giocatore:** la scrivania del preside mostra come va ogni scuola.
+- **Prova:** quattro paesi per due anni. Cassa del Comune mai vista sotto 25.000 € ai controlli trimestrali; il minimo è nel paese con 26 alunni alle elementari, che per oltre un anno ha pagato un supplente per la seconda classe. Negli altri tre sale fino a 70.000 €.

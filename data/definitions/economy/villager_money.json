@@ -24,7 +24,7 @@
 		"optician": 125000,
 		"game_developer": 72000,
 		"chemist": 50000,
-		"teacher": 39000,
+		"teacher": 39000, "teacher_middle": 39000, "teacher_high": 39000,
 		"kindergarten_teacher": 36000,
 		"nurse": 42000
 	},

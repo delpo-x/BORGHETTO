@@ -140,7 +140,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			amount = 0 if j["id"] in data["by_work"] else wage(j)
 			from = payer_for(j)
 			if from == "comune":
-				amount = int(amount * bonus)
+				amount = int(amount * bonus * (1.0 + float(p.get("raise", 0.0))))  # D-164
 		elif p.get("status", "") == "retired":
 			amount = int(float(data["pension"]) * cpi)  # indexed to prices (D-080)
 			from = OUT

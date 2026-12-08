@@ -1,0 +1,20 @@
+{
+	"schema_version": 1,
+	"_doc": "The town's school (D-164). Each level has its own teacher (`job`), ages and the compatible levels it can be taught `with`. A level needs a teacher for every class_max pupils; with fewer than `few` it joins a compatible level and no new teacher is hired (who is there stays until they leave or move to a level that needs one). When a teacher is missing the level joins a compatible one if both fit in a class; else the Comune pays a substitute from outside, if it holds sub_weeks of its payroll; else the classes are joined anyway, or left alone. quality: what makes a lesson good, 0..1. Pupils' marks (start 60) drift towards quality x 100 in about learn_weeks; university asks for pass, and every mark above or below 60 counts mark_keen towards the wish to study (study.json keen). raise: share of the wage for each year taught in the game, at most `most`, and for looking after a second level. A principal's post goes first to a teacher with principal_years of experience. Values are defaults to tune.",
+	"levels": {
+		"asilo": {"job": "kindergarten_teacher", "ages": [3, 5], "with": []},
+		"elementari": {"job": "teacher", "ages": [6, 10], "with": ["medie"]},
+		"medie": {"job": "teacher_middle", "ages": [11, 13], "with": ["superiori", "elementari"]},
+		"superiori": {"job": "teacher_high", "ages": [14, 18], "with": ["medie"]}
+	},
+	"class_max": 24,
+	"few": 5,
+	"sub_weeks": 4,
+	"quality": {"base": 0.3, "talent": 0.35, "experience": 0.25, "full_years": 20, "joined": 0.85, "sub": 0.5, "none": 0.15},
+	"learn_weeks": 104,
+	"pass": 45,
+	"mark_keen": 0.5,
+	"raise": {"year": 0.01, "most": 0.15, "cover": 0.05},
+	"principal_years": 12,
+	"words": {"own": "con il proprio insegnante", "joined": "insieme alle %s", "sub": "con un supplente da fuori", "none": "senza insegnante"}
+}
