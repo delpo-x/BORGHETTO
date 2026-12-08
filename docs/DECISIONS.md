@@ -1627,3 +1627,26 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Non ancora collegato al gioco:** per ora gira solo sul paese finto di `tools/plans_eval`.
 - **Misure, 150 e 220 persone, 70 giorni di paese:** 20 scenari su 20; zero azioni non valide, zero soldi creati o persi, zero cicli; stesso seguito salvando a ogni passo; completamento 82% e 77%; autonomia 97% e 95%; un piano si costruisce in 0,2 ms, nel caso peggiore 4 ms.
 - Il controllo di validità è scritto a parte, senza usare il validatore.
+
+## D-161 — IVA, paghe, parrocchia, notaio e studi
+
+- **Richiesta del committente:** chi produce e vende paga l'IVA, che va al Comune e paga i dipendenti pubblici; il prete vive di testamenti, offerte e donazioni; il notaio incassa anche dagli affitti; guadagni realistici, più alti dove servono più studi.
+- **IVA:** 22%, 10% sugli alimentari, dentro il prezzo e al netto di quella sugli acquisti. Vale per vendite a famiglie, giocatore, turisti e fuori paese. Uffici, media e ambulatorio vendono servizi e non la versano. Il contributo dello Stato al Comune non c'è più. Se il Comune supera i 55.000 €, l'eccedenza va ai dipendenti, fino al 35% della paga.
+- **Prete:** nessuno stipendio, incassa quello che la parrocchia raccoglie: 5 € a settimana per famiglia, donazioni di chi è generoso, testamenti (quando una casa resta vuota, nel 40% dei casi, 5% dei soldi o metà se non c'è famiglia). Il sagrestano resta pagato dalla diocesi.
+- **Notaio:** contratto nuovo quattro settimane di affitto, rinnovo annuale una e mezza, metà inquilino e metà proprietario; 4% degli affitti brevi ai turisti.
+- **Utili:** divisi tra chi lavora nell'attività, in proporzione alla paga. Export ridotto da 24.000 a 9.500 € a settimana e con materie prime da pagare. La spesa alimentare va per il 60% al supermercato e per il 40% ai Portici Nord.
+- **Artigiani e servizi a domicilio:** incassano le ore fatte, niente paga fissa; i ricambi si comprano in ferramenta.
+- **Studi:** 16 mestieri chiedono da 3 a 11 anni dopo la scuola. I diciannovenni ambiziosi e curiosi studiano se la famiglia può pagare; senza soldi lasciano. Chi ha finito può prendere il posto quando si libera. Il giocatore si iscrive (D-162) e contano solo le giornate in cui studia.
+- **Prova:** quattro paesi per due anni, nessuno in crisi; partite casuali senza errori.
+
+## D-162 — Scuole in paese, università telematica
+
+- **Richiesta del committente:** asilo, elementari, medie e superiori sono in paese; l'università è telematica.
+- **Scelta:** la Scuola ospita asilo (3-5 anni), elementari (6-10), medie (11-13) e superiori (14-18), la mattina dei giorni feriali. I bambini dai 3 anni ora ci vanno. La scheda del paesano dice quale scuola fa. L'interno della Scuola ha quattro aule, una per scuola, con 48 posti a sedere; ognuno va nella sua.
+- **Università:** gli abitanti studiano da casa e non lasciano il paese. Il giocatore si iscrive e studia dal telefono («Università telematica»), ovunque si trovi.
+- **Limite:** il personale resta un insegnante, un maestro d'asilo e il preside; le ore in più le coprono supplenti da fuori, pagati dal Comune.
+
+## D-163 — La paga non si vede prima
+
+- **Richiesta del committente:** il giocatore non deve vedere quanto guadagnano i lavori futuri, neanche quando sceglie l'università.
+- **Scelta:** annunci, posti liberi e università mostrano mestiere, luogo, orari o anni di studio, mai la paga. Il giocatore la scopre al primo risveglio dopo aver lavorato.

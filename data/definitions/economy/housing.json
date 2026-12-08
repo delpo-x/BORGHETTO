@@ -1,5 +1,6 @@
 {
 	"schema_version": 1,
+	"lease": {"_doc": "D-161: the notary on leases, in weeks of rent, half from the tenant and half from the landlord: a new lease, the yearly renewal; short_share of a tourist let.", "new_weeks": 4, "renew_weeks": 1.5, "short_share": 0.04},
 	"_doc": "Home rents (D-082). Tenure is fixed per world and household: a household rents with chance renter_share % (renter_share_elderly for the elderly), else it owns. Weekly rent by Marshall's scissors: demand = households in town, supply = dwellings (units of procgen homes); rent = anchor x (D/S)^(1/(ed+es)), moving `adjust` of the way each week, within floor..ceiling x anchor, times a small shock. Tenants pay it each week to 'fuori' (owners out of town, the estate agency). A tenant who cannot pay falls behind (arrears, counted); after evict_weeks weeks behind the household is evicted (D-083): it moves in with a relative's household in town, else the parish takes it in (bld_chiesa); either way it no longer pays rent and its arrears are written off. The player owns their house and may buy more (D-084).",
 	"renter_share": 30,
 	"renter_share_elderly": 12,

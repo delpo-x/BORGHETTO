@@ -1,0 +1,28 @@
+{
+	"schema_version": 1,
+	"_doc": "Studies (D-161). Years of study after school (18-19) for the jobs that need a degree; each needs `age` at least by law or habit. At the end of school a villager goes on studying when ambition + curiosity reach `keen` and the family can pay (tuition a week, for reserve_weeks); they choose by a fixed draw among the jobs, the hardest only with high marks. Who cannot pay any more stops. A graduate can take that job when it is free; nobody else in town can. University is online (D-162): villagers study from home, the player enrols on the phone and must study there once a day (`hours`): only the days studied count, for the town time they stand for. Values are defaults to tune.",
+	"years": {
+		"doctor": 11,
+		"dentist": 6,
+		"optician": 10,
+		"notary": 9,
+		"lawyer": 7,
+		"pharmacist": 5,
+		"psychologist": 6,
+		"vet": 5,
+		"chemist": 5,
+		"principal": 8,
+		"bank_manager": 5,
+		"game_developer": 4,
+		"teacher": 5,
+		"kindergarten_teacher": 5,
+		"nurse": 3,
+		"priest": 6
+	},
+	"keen": 105,
+	"hard_from": 6,
+	"hard_keen": 125,
+	"tuition": 4000,
+	"reserve_weeks": 26,
+	"hours": 3
+}

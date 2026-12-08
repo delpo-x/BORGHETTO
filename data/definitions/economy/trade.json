@@ -1,12 +1,12 @@
 {
 	"schema_version": 1,
-	"_doc": "Money from outside the town (D-089). Villagers work in town; the only bridges to the outside are listed here. Export: truck drivers and couriers carry the town's products out; each week producers get export_ref x (carriers at work / carriers_ref) x cpi^-price_elasticity x (1 +/- shock) from 'fuori', split by producer weight: a dear town sells less. Tourists: tourists_ref visitors a week x season[month] x cpi^-price_elasticity x (1 +/- shock), each spending spend_each x cpi, split by place weight. Jobs paid from outside: actors (they work out of town), the game developer (works from home for outside clients), truck driver, courier, taxi driver (carries goods and people in and out). Every other job is paid in town: services (caregiver, plumber, electrician, bricklayer, personal trainer, tennis coach) by the 'servizi' account, which households pay through their shopping.",
+	"_doc": "Money from outside the town (D-089). Villagers work in town; the only bridges to the outside are listed here. Export: truck drivers and couriers carry the town's products out; each week producers get export_ref x (carriers at work / carriers_ref) x cpi^-price_elasticity x (1 +/- shock) from 'fuori', split by producer weight: a dear town sells less. Tourists: tourists_ref visitors a week x season[month] x cpi^-price_elasticity x (1 +/- shock), each spending spend_each x cpi, split by place weight. Jobs paid from outside: actors (they work out of town), the game developer (works from home for outside clients), truck driver, courier, taxi driver (carries goods and people in and out). Every other job is paid in town: services (caregiver, plumber, electrician, bricklayer, personal trainer, tennis coach) for the work done, by whoever asks for it (D-161).",
 	"carriers": [
 		"truck_driver",
 		"courier"
 	],
 	"carriers_ref": 2,
-	"export_ref": 2400000,
+	"export_ref": 950000,
 	"producers": {
 		"cantina": 3,
 		"bld_falegnameria": 2,
@@ -38,9 +38,10 @@
 		"bld_rifugio": 1
 	},
 	"clients": {
-		"_doc": "D-111: professionals and local media also work for clients and advertisers outside the town. Each week, for every holder of the job at work, 'fuori' pays weekly[job] x (1 +/- shock) to whoever pays that job's wage. The fee does not follow the town's prices, so it does not feed inflation. Nobody in the job, no money. The bank manager and the lawyer are not here: they live on the town's money (D-112, credit.json bank and legal.json).",
+		"_doc": "D-111: professionals and local media also work for clients and advertisers outside the town. Each week, for every holder of the job at work, 'fuori' pays weekly[job] x (1 +/- shock) to whoever pays that job's wage. The fee does not follow the town's prices, so it does not feed inflation. Nobody in the job, no money. The bank manager is not here and the lawyer only in part: they live on the town's money (D-112, credit.json bank and legal.json).",
 		"weekly": {
-			"notary": 80000,
+			"notary": 190000,
+			"lawyer": 50000,
 			"estate_agent": 30000,
 			"editor_in_chief": 30000,
 			"journalist": 30000,

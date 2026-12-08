@@ -6,7 +6,9 @@ extends RefCounted
 ## already used, so nobody blocks an entrance or the player's start.
 
 const ZoneData := preload("res://scripts/world/zone_data.gd")
+const Routine := preload("res://scripts/npc/routine.gd")
 const MAX_RADIUS := 6
+const CLASSROOM := "scuola_classe_"
 
 
 ## Cell of the door of each place in this zone: the interactable `id` or
@@ -47,7 +49,8 @@ static func job_spots(zone: ZoneData) -> Dictionary:
 
 
 ## Inside a building, a worker at work goes to the own workstation instead
-## of the building's main spot. Others are left as they are.
+## of the building's main spot, and a pupil to the classroom of that age
+## (D-162). Others are left as they are.
 static func at_workstations(zone: ZoneData, people: Array, where: Dictionary) -> Dictionary:
 	var spots := job_spots(zone)
 	var out := where.duplicate()
@@ -55,6 +58,8 @@ static func at_workstations(zone: ZoneData, people: Array, where: Dictionary) ->
 		var job := str(p.get("job", ""))
 		if spots.has(job) and where.get(p["id"], "") == zone.building_id:
 			out[p["id"]] = spots[job]
+		elif zone.building_id == Routine.SCHOOL and job == "" and where.get(p["id"], "") == Routine.SCHOOL and Routine.grade(int(p["age"])) != "":
+			out[p["id"]] = CLASSROOM + Routine.grade(int(p["age"]))
 	return out
 
 
@@ -81,7 +86,7 @@ static func place(zone: ZoneData, people: Array, where: Dictionary = {}) -> Dict
 		var place_id: String = where.get(p["id"], p["home"])
 		if not anchors.has(place_id):
 			continue
-		var cell: Variant = _free_seat(zone, anchors[place_id], blocked) if place_id == zone.building_id else null
+		var cell: Variant = _free_seat(zone, anchors[place_id], blocked) if place_id == zone.building_id or (place_id.begins_with(CLASSROOM) and not str(p.get("job", "")) in job_spots(zone)) else null
 		if cell == null:
 			cell = _free_cell_near(zone, anchors[place_id], blocked)
 		if cell == null:

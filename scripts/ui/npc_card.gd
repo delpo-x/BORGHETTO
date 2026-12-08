@@ -8,6 +8,7 @@ extends Control
 signal closed
 
 const A11y := preload("res://scripts/ui/a11y.gd")
+const Routine := preload("res://scripts/npc/routine.gd")
 
 const STATUS := {
 	"child": ["Bambino", "Bambina"], "student": ["Studente", "Studentessa"],
@@ -109,6 +110,10 @@ static func describe(p: Dictionary, people_by_id: Dictionary, gen: RefCounted, h
 			occupation += " (%s)" % p["athlete_discipline"]
 	else:
 		occupation = STATUS.get(p["status"], ["", ""])[f]
+		if p.has("study"):
+			occupation += " (università telematica)"
+		elif str(p["status"]) in ["child", "student"] and Routine.grade(age) != "":
+			occupation += " (%s)" % Routine.grade(age)
 	out.append(["Occupazione", occupation if all or "job" in known else unknown])
 	var family := PackedStringArray()
 	if p["partner"] != "":

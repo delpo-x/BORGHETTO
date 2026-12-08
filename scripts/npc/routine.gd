@@ -29,12 +29,20 @@ static func where(p: Dictionary, minute: int, workplaces: Dictionary, holiday: b
 			if age < 19 and _between(minute, 8 * 60, 13 * 60):
 				return SCHOOL
 		"child":
-			if age >= 6 and _between(minute, 8 * 60, 13 * 60):
+			if age >= 3 and _between(minute, 8 * 60, 13 * 60):
 				return SCHOOL
 		"commuter":
 			if _between(minute, 7 * 60 + 30, 18 * 60 + 30):
 				return ""
 	return home
+
+
+## The school of that age (D-162): all four are in the town's school building.
+static func grade(age: int) -> String:
+	for g: Array in [[3, ""], [6, "asilo"], [11, "elementari"], [14, "medie"], [19, "superiori"]]:
+		if age < int(g[0]):
+			return g[1]
+	return ""
 
 
 static func workplaces_from(jobs_cat: Dictionary) -> Dictionary:

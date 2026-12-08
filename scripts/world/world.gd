@@ -153,6 +153,7 @@ var _service_npc := ""       # whose service the player is buying (D-136)
 var estate: Dictionary = {}
 var _care := preload("res://scripts/economy/care.gd").new()
 var _wear := preload("res://scripts/economy/wear.gd").new()
+var _study := {}  # study.json (D-161)
 var _workload := preload("res://scripts/economy/workload.gd").new()
 var lesson_day := -1         # the day of the last speaking lesson
 var _groups := Groups.new()
@@ -418,6 +419,7 @@ func _ready() -> void:
 	_care.load_default()
 	_wear.load_default()
 	_workload.load_default()
+	_study = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/economy/study.json"))
 	if not _couples.load_default():
 		for e in _couples.errors:
 			Log.error("World", e)
@@ -1534,6 +1536,7 @@ func _charge(to: String, cents: int, reason: String, debt: bool = false) -> bool
 			Purse.money(Purse.balance(economy, Purse.PLAYER))])
 		return false
 	economy = res["state"]
+	_vat(to, cents)
 	Log.info("World", "pagamento: %s a %s per %s" % [Purse.money(cents), to, reason])
 	return true
 
@@ -1580,6 +1583,7 @@ I tuoi figli:
 		contacts.push_front({"id": "smuggling", "label": "Leggi il messaggio del numero sconosciuto"})
 	if not _blackmail.data.is_empty() and not _counter_demand().is_empty():
 		contacts.push_front({"id": "counter", "label": "Leggi il messaggio di %s" % people_by_id.get(str(_counter_demand()["npc"]), {}).get("first_name", "?"), "icon": "letter"})
+	contacts.append({"id": "study", "label": "Università telematica"})  # D-162
 	_ask("phone", _phone.text("title"), text, contacts)
 
 
@@ -1834,7 +1838,7 @@ func _vacancy_offers() -> Array:
 	if _vmoney.data.is_empty():
 		return out
 	for j: Dictionary in _gen.jobs_cat["jobs"]:
-		if int(vacancies.get(j["id"], 0)) <= 0 or Business.is_home(j["id"]) or _vmoney.data["wage_by_job"].has(j["id"]):
+		if int(vacancies.get(j["id"], 0)) <= 0 or Business.is_home(j["id"]) or (_vmoney.data["wage_by_job"].has(j["id"]) and not j["id"] in _estate()["study"].get("done", [])):
 			continue
 		var age := int(player.get("age", 18))
 		if age < int(j.get("age_min", 18)) or age > int(j.get("age_max", 99)):
@@ -1861,7 +1865,7 @@ func _vacancy_offer(job_id: String) -> Dictionary:
 		return {}
 	var c := str(j.get("physical_class", ""))
 	var o := {"id": "vac:" + job_id, "label": str(j.get("name", job_id)), "workplace": j["workplace"], "hours": b["hours"],
-		"holiday": b.has("holiday_hours"), "class": c, "weekly_net": int(_vmoney.data["wage_by_class"].get(c, 30000)),
+		"holiday": b.has("holiday_hours"), "class": c, "weekly_net": int(_vmoney.data["wage_by_job"].get(job_id, _vmoney.data["wage_by_class"].get(c, 30000))),
 		"payer": _vmoney.payer_for(j), "town_job": job_id}
 	_work.offers[o["id"]] = o
 	return o
@@ -3017,6 +3021,9 @@ func _trade_week() -> void:
 			if r["ok"]:
 				economy = r["state"]
 				total += int(part[acc])
+				var bought := int(int(part[acc]) * _vmoney.supply(acc))
+				_vat(acc, int(part[acc]) - bought)
+				economy = _purse.pay(economy, acc, Business.OUTSIDE, bought, "materie prime", clock.day(), 0)["state"]
 	total += _client_fees(seed, f)
 	_town_fees(cpi, f)
 	Log.info("World", "da fuori: %s (export, clienti e %d turisti)" % [Purse.money(total), tourists_week])
@@ -3066,6 +3073,7 @@ func _short_lets() -> void:
 		var r := _purse.pay(economy, Business.OUTSIDE, who, int(res["price"]), "affitto breve ai turisti", clock.day(), 0)
 		if r["ok"]:
 			economy = r["state"]
+			_notary_fee(who, int(int(res["price"]) * float(_housing.data["lease"]["short_share"])), "notaio: affitto breve")
 			if who == Purse.PLAYER:
 				to_player += int(res["price"])
 	lodgings = res["booked"]
@@ -3094,6 +3102,7 @@ func _housing_week() -> void:
 		var key := "%s#%d" % [h.get("home", ""), int(h.get("unit", -1))]
 		var r := _purse.pay(economy, h["id"], Purse.PLAYER if owned_units.has(key) else Business.OUTSIDE, cents, "affitto di casa", clock.day(), 0)
 		economy = r["state"]
+		_lease_fee(h, key)
 		if r["ok"]:
 			arrears.erase(h["id"])
 		else:
@@ -5610,6 +5619,9 @@ func _on_choice(id: String) -> void:
 	if mode == "phone" and id == "car":
 		_car_menu()
 		return
+	if mode == "phone" and id == "study":
+		_study_choice(id)
+		return
 	if mode == "phone" and id == "taxi":
 		_taxi_menu()
 		return
@@ -5734,9 +5746,8 @@ func open_job_board() -> void:
 		if o["id"] == work_state["job"]:
 			continue
 		var b := data.buildings.get_building(o["workplace"])
-		options.append({"id": o["id"], "label": "%s, %s
-%s a settimana, ore %s" % [o["label"], b.get("name", ""),
-			Purse.money(_offer_pay(o)), PlayerWork.hours_label(o)]})
+		# The pay of a job is found out by doing it (D-163).
+		options.append({"id": o["id"], "label": "%s, %s\nOre %s" % [o["label"], b.get("name", ""), PlayerWork.hours_label(o)]})
 	var text := "Lavori disponibili. Ogni giornata di lavoro vale %s di paga." % str(Calendar.SPAN_LABELS[Calendar.span])
 	if not _rep.data.is_empty():
 		text += "\nLa tua reputazione in paese: %s." % _rep.label(_rep.town(reputation, _alive_ids()))
@@ -5746,9 +5757,8 @@ func open_job_board() -> void:
 		options.append({"id": "quit", "label": "Lascia il lavoro"})
 	for o: Dictionary in _vacancy_offers():
 		if o["id"] != work_state["job"]:
-			options.append({"id": o["id"], "label": "Posto libero: %s, %s
-%s a settimana, ore %s" % [o["label"],
-				data.buildings.get_building(o["workplace"]).get("name", ""), Purse.money(_offer_pay(o)), PlayerWork.hours_label(o)]})
+			options.append({"id": o["id"], "label": "Posto libero: %s, %s\nOre %s" % [o["label"],
+				data.buildings.get_building(o["workplace"]).get("name", ""), PlayerWork.hours_label(o)]})
 	if not _biz.data.is_empty():
 		options.append({"id": "biz", "label": "Attività in proprio"})
 	if not _estate()["trade"].is_empty():
@@ -5860,6 +5870,9 @@ func _task_done(kind: String) -> void:
 
 func _choose_job(id: String) -> void:
 	_message_cell = player_cell()
+	if id == "study" or id.begins_with("study:"):
+		_study_choice(id)
+		return
 	if id == "load":
 		_hud.show_message("Il lavoro in paese", _load_text())
 		return
@@ -6041,7 +6054,8 @@ func live_week() -> Dictionary:
 		var m := _vmoney.week(economy, population["people"], population["households"], _gen.jobs_cat, clock.day(), int(_purse.data["ledger_keep"]), _span_passed / 7.0,
 			_market.food_index(market) if not _market.data.is_empty() else 1.0,
 			_market.index_of(market, "energy") if not _market.data.is_empty() else 1.0,
-			_market.cpi(market) if not _market.data.is_empty() else 1.0, _shop_need())
+			_market.cpi(market) if not _market.data.is_empty() else 1.0, _shop_need(), _estate()["earned"])
+		estate["earned"] = {}
 		economy = m["state"]
 		_trade_week()
 		_bank_cuts(m["report"])
@@ -6064,6 +6078,8 @@ func live_week() -> Dictionary:
 		suits.append_array(_care_week())
 		suits.append_array(_wear_week())
 		_workload_week()
+		_parish_week()
+		_study_week()
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
@@ -7422,7 +7438,7 @@ func _names() -> Dictionary:
 # --- paid doctors, seizures, wear (D-155 to D-157) --------------------------------------
 
 func _estate() -> Dictionary:
-	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0]]:
+	for k: Array in [["index", 1.0], ["births", []], ["stock", []], ["wear", {}], ["cars", {}], ["lot", 2], ["sold", 0.0], ["trade", {}], ["patients", 0.0], ["operations", 0.0], ["born", 0.0], ["earned", {}], ["study", {}]]:
 		if not estate.has(k[0]):
 			estate[k[0]] = k[1]
 	return estate
@@ -7515,6 +7531,7 @@ func _care_week() -> PackedStringArray:
 			var kind := _care.kind(r % 100, hurt and i == 0)
 			var cents := _care_price(kind, kind == "visit" and i == 0 and at_home.has(p["id"]))
 			_care_pay(str(p["household"]), jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor", cents, str(_care.data["labels"][kind]))
+			_earn(_worker_account(jobs[(r / 100) % jobs.size()] if kind == "specialist" else "doctor"), cents)
 			patients += 1
 			operations += 1 if kind == "operation" else 0
 			total += cents
@@ -7703,11 +7720,11 @@ func _repair_cost(r: Dictionary) -> int:
 	return int(_wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), away) * (1.0 if away else float(_estate()["trade"].get(r["job"], {}).get("price", 1.0))))
 
 
-## Craftsmen are paid through the till that pays their wage (D-159).
+## Craftsmen with a shop are paid through it, the others in hand (D-161).
 func _repair_account(job: String) -> String:
 	var who := _worker_account(job)
 	var shop := _vmoney.payer_for(_job_def(job))
-	return shop if who != Business.OUTSIDE and (shop.begins_with("bld_") or shop == "servizi") else who
+	return shop if who != Business.OUTSIDE and shop.begins_with("bld_") else who
 
 
 func _pay_repair(from: String, r: Dictionary, cost: int, to: String, reason: String) -> bool:
@@ -7715,7 +7732,29 @@ func _pay_repair(from: String, r: Dictionary, cost: int, to: String, reason: Str
 		return true
 	var res := _purse.pay(economy, from, to, cost, reason, clock.day(), 0)
 	economy = res["state"]
+	if res["ok"]:
+		_repair_paid(to, r, cost)
 	return res["ok"]
+
+
+## The parts of a repair come from the hardware shop; the rest is earned.
+func _repair_paid(to: String, r: Dictionary, cost: int) -> void:
+	if to == Business.OUTSIDE:
+		return
+	var shop: String = _workload.data["parts_to"]
+	var parts := mini(int(float(r["parts"]) * _cpi()), cost)
+	if to.begins_with("bld_"):
+		_vat(to, cost)
+	else:
+		_earn(to, cost - parts)
+	economy = _purse.pay(economy, to, shop, parts, "ricambi", clock.day(), 0, true)["state"]
+	_vat(shop, parts)
+	economy = _purse.pay(economy, shop, Business.OUTSIDE, parts / 2, "materie prime", clock.day(), 0, true)["state"]
+
+
+func _earn(household: String, cents: int) -> void:
+	if household != Purse.PLAYER and cents > 0:
+		_estate()["earned"][household] = int(estate["earned"].get(household, 0)) + cents
 
 
 ## Uses one of the player's things. True (and the repair menu) if it is broken.
@@ -7864,7 +7903,10 @@ func _estate_choice(mode: String, id: String) -> void:
 		return
 	elif mode == "repair":
 		var t: Dictionary = _wear.data["things"][id]
-		if _charge(_repair_account(t["job"]), _repair_cost(t), "riparazione"):
+		var due := _repair_cost(t)
+		if _charge(_repair_account(t["job"]), due, "riparazione"):
+			if not _repair_account(t["job"]).begins_with("bld_"):
+				_repair_paid(_repair_account(t["job"]), t, due)
 			estate["wear"][PLAYER_ID][id] = 0.0
 			_hud.show_message(t["label"], "Riparazione fatta: funziona come nuovo.")
 	elif mode == "car_shop" and id == "sell":
@@ -7984,6 +8026,8 @@ func _workload_week() -> void:
 	var families := 0
 	var billed := 0
 	var abroad := 0
+	var due: Array = []
+	var got := 0
 	var town := 0
 	for job: String in _hands:
 		var hand: Dictionary = _hands[job]
@@ -7995,9 +8039,15 @@ func _workload_week() -> void:
 			"asked": snappedf(base, 0.1), "ref": float(old.get("ref", snappedf(base, 0.1)))}
 		var def := _job_def(job)
 		if not def.is_empty() and _vmoney.payer_for(def) == _workload.data["billed"]:
+			var who := _worker_account(job)
 			var far := _workload.asked(job, {"outside": count["outside"]})
-			billed += _workload.bill((base - far) * weeks * float(r["served"]), _vmoney.wage(def), float(r["price"]))
-			abroad += _workload.bill(far * weeks * float(r["served"]), _vmoney.wage(def), float(r["price"]))
+			var hour := float(r["price"]) * float(_workload.data["rates"].get(job, 1.0)) * float(r["served"]) * weeks
+			var near := _workload.bill(base - far, _vmoney.wage(def), hour)
+			var away := _workload.bill(far, _vmoney.wage(def), hour)
+			billed += near
+			abroad += away
+			if who != Business.OUTSIDE:
+				due.append([who, near + away])
 		if float(r["over"]) <= 0.0 or def.is_empty() or shops.has(_vmoney.payer_for(def)):
 			continue
 		var cost := _workload.outside_cost(float(r["over"]) * _workload.asked(job, count, true) * weeks / maxf(hours, 0.01), _vmoney.wage(def))
@@ -8006,15 +8056,24 @@ func _workload_week() -> void:
 		else:
 			families += cost
 	if abroad > 0:
+		got = abroad
 		economy = _purse.pay(economy, Business.OUTSIDE, _workload.data["billed"], abroad, "lavori per le frazioni", clock.day(), 0)["state"]
 	if town > 0:
 		economy = _purse.pay(economy, "comune", Business.OUTSIDE, town, "supplenti da fuori", clock.day(), 0)["state"]
 	var homes := _live_households()
 	for h: String in homes:
+		var had := Purse.balance(economy, _workload.data["billed"])
 		for x: Array in [[Business.OUTSIDE, families, "lavori fatti da fuori"], [_workload.data["billed"], billed, "assistenza, lavori e lezioni"]]:
 			var part := int(x[1]) / homes.size()
 			if part > 0:
 				economy = _purse.pay(economy, h, x[0], part, x[2], clock.day(), 0)["state"]
+		got += Purse.balance(economy, _workload.data["billed"]) - had
+	for x: Array in due:  # the till only passes on what came in
+		x[1] = int(float(x[1]) * got / maxi(billed + abroad, 1))
+		var r := _purse.pay(economy, _workload.data["billed"], x[0], mini(int(x[1]), Purse.balance(economy, _workload.data["billed"])), "lavoro fatto", clock.day(), 0)
+		economy = r["state"]
+		if r["ok"]:
+			_earn(x[0], int(x[1]))
 	Log.info("World", "lavoro: %s ai servizi del paese; da fuori %s le famiglie, %s il Comune" % [Purse.money(billed), Purse.money(families), Purse.money(town)])
 
 
@@ -8058,3 +8117,127 @@ func _load_text() -> String:
 		if not (x[1] as PackedStringArray).is_empty():
 			out.append("%s: %s." % [x[0], ", ".join(x[1])])
 	return "Tutti hanno il lavoro giusto." if out.is_empty() else "\n".join(out)
+
+
+# --- VAT, parish, notary, studies (D-161) -----------------------------------------------
+
+func _vat(account: String, gross: int) -> void:
+	if _vmoney.data.is_empty() or economy.is_empty():
+		return
+	var tax := _vmoney.vat(account, gross)
+	if tax > 0:
+		economy = _purse.pay(economy, account, "comune", tax, "IVA", clock.day(), clock.minute_of_day())["state"]
+
+
+## Now and then a generous household gives the parish something more.
+func _parish_week() -> void:
+	var weeks := _span_passed / 7.0
+	var parts := {}
+	for p: Dictionary in living():
+		var give := int(p.get("traits", {}).get("generosity", 0))
+		if int(p["age"]) >= 18 and not p.get("tourist", false) and give >= 60 and absi(hash([int(population.get("seed", 0)), p["id"], clock.day(), "donazione"])) % 1000 < int(80 * weeks):
+			parts[str(p["household"])] = int((give - 50) * 100 * _cpi())
+	economy = Purse.collect(economy, "parrocchia", parts, "donazioni", clock.day())["state"]
+
+
+func _notary_fee(from: String, cents: int, reason: String) -> void:
+	var to := _worker_account("notary")
+	if cents <= 0 or from == to:
+		return
+	var r := _purse.pay(economy, from, to, cents, reason, clock.day(), 0)
+	economy = r["state"]
+	if r["ok"] and to != Business.OUTSIDE:
+		_earn(to, cents)
+
+
+## A lease goes through the notary when it starts and once a year; tenant and
+## landlord pay half each.
+func _lease_fee(h: Dictionary, unit: String) -> void:
+	var l: Dictionary = _housing.data["lease"]
+	var fresh := str(h.get("lease", "")) != unit
+	if not h.has("lease"):
+		h["lease_day"] = Calendar.date_of(clock.day()) - absi(hash(h["id"])) % 365
+		fresh = h.has("arrived")
+	if not fresh and Calendar.date_of(clock.day()) - int(h["lease_day"]) < 365:
+		h["lease"] = unit
+		return
+	if h.has("lease") or fresh:
+		h["lease_day"] = Calendar.date_of(clock.day())
+	h["lease"] = unit
+	var cents := int(home_rent * float(l["new_weeks" if fresh else "renew_weeks"]) / 2.0)
+	_notary_fee(str(h["id"]), cents, "notaio: contratto di affitto")
+	_notary_fee(Purse.PLAYER if owned_units.has(unit) else Business.OUTSIDE, cents, "notaio: contratto di affitto")
+
+
+## Young people finish school: who can and wants to goes on studying.
+func _study_week() -> void:
+	var seed := int(population.get("seed", 0))
+	var weeks := _span_passed / 7.0
+	var fee := int(float(_study["tuition"]) * _cpi() * weeks)
+	for p: Dictionary in living():
+		if p.get("tourist", false) or p.get("status", "") != "unemployed" and not p.has("study"):
+			continue
+		var hh := str(p["household"])
+		var keen := int(p.get("traits", {}).get("ambition", 0)) + int(p.get("traits", {}).get("curiosity", 0))
+		if not p.has("study"):
+			if p.has("degree") or int(p["age"]) > 20 or int(p["age"]) < 18 or p.get("study_no", false) or keen < int(_study["keen"]) or Purse.balance(economy, hh) < int(_study["tuition"]) * int(_study["reserve_weeks"]):
+				continue
+			var jobs: Array = (_study["years"] as Dictionary).keys().filter(func(j: String) -> bool:
+				return (keen >= int(_study["hard_keen"]) or int(_study["years"][j]) < int(_study["hard_from"])) and (j != "priest" or p["gender"] == "M"))
+			jobs.sort()
+			p["study"] = {"job": jobs[absi(hash([seed, p["id"], "studi"])) % jobs.size()], "weeks": 0.0}
+			p["status"] = "student"
+		var r := _purse.pay(economy, hh, Business.OUTSIDE, fee, "università", clock.day(), 0)
+		economy = r["state"]
+		var s: Dictionary = p["study"]
+		s["weeks"] = float(s["weeks"]) + (weeks if r["ok"] else 0.0)
+		if not r["ok"] or float(s["weeks"]) >= int(_study["years"][s["job"]]) * 52.0:
+			p["status"] = "unemployed"
+			p["degree" if r["ok"] else "study_no"] = s["job"] if r["ok"] else true
+			p.erase("study")
+			Log.info("World", "studi: %s %s" % [p["id"], "laurea per " + str(p["degree"]) if r["ok"] else "lascia, mancano i soldi"])
+
+
+func _study_choice(id: String) -> void:
+	var s: Dictionary = _estate()["study"]
+	var fee := int(float(_study["tuition"]) * _cpi() * Calendar.weeks())
+	_message_cell = player_cell()
+	if id.begins_with("study:"):
+		var what := id.substr(6)
+		if what == "stop":
+			s.erase("job")
+			_hud.show_message("Università", "Hai lasciato gli studi.")
+		elif what == "go":
+			if int(s.get("day", -1)) == clock.day():
+				_hud.show_message("Università", "Per oggi hai già studiato.")
+				return
+			if not _charge(Business.OUTSIDE, fee, "università"):
+				return
+			s["day"] = clock.day()
+			s["weeks"] = float(s.get("weeks", 0.0)) + Calendar.weeks()
+			clock.total_minutes += int(_study["hours"]) * 60
+			var need := int(_study["years"][s["job"]]) * 52.0
+			var name := str(_job_def(s["job"]).get("name", s["job"]))
+			if float(s["weeks"]) >= need:
+				s.get_or_add("done", []).append(s["job"])
+				s.erase("job")
+				s["weeks"] = 0.0
+				_hud.show_message("Università", "Hai finito gli studi: ora puoi lavorare come %s, quando il posto è libero." % name.to_lower())
+			else:
+				_hud.show_message("Università", "Hai studiato %d ore. %s: %d%%." % [int(_study["hours"]), name, int(100.0 * float(s["weeks"]) / need)])
+		else:
+			s["job"] = what
+			s["weeks"] = 0.0
+			_hud.show_message("Università", "Iscrizione fatta. Studia dal telefono una volta al giorno: contano solo le giornate di studio.")
+		save_world()
+		return
+	var options: Array = []
+	if s.has("job"):
+		options = [{"id": "study:go", "label": "Studia oggi (%d ore)\n%s" % [int(_study["hours"]), Purse.money(fee)]}, {"id": "study:stop", "label": "Lascia gli studi"}]
+		_ask("jobs", "Università", "%s: %d%% del percorso." % [_job_def(s["job"]).get("name", ""), int(100.0 * float(s.get("weeks", 0.0)) / (int(_study["years"][s["job"]]) * 52.0))], options)
+		return
+	var jobs: Array = (_study["years"] as Dictionary).keys().filter(func(j: String) -> bool: return not j in s.get("done", []) and (j != "priest" or player.get("gender", "") == "M"))
+	jobs.sort_custom(func(a: String, b: String) -> bool: return int(_study["years"][a]) > int(_study["years"][b]))
+	for j: String in jobs:
+		options.append({"id": "study:" + j, "label": "%s\n%d anni di studio" % [_job_def(j).get("name", j), int(_study["years"][j])]})
+	_ask("jobs", "Università", "Scegli cosa diventare. Ogni giornata di studio vale %s e costa %s." % [str(Calendar.SPAN_LABELS[Calendar.span]), Purse.money(fee)], options)

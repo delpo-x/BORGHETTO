@@ -5,5 +5,6 @@
 	"start": 600,
 	"end": 690,
 	"cost": 300000,
-	"offering": 20000
+	"offering": 20000,
+	"will": {"_doc": "D-161: when a home is left empty, pct of the dead left the parish a share of the money (no_heirs when there is no family).", "pct": 40, "share": 0.05, "no_heirs": 0.5}
 }

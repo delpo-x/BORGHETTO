@@ -66,7 +66,7 @@ func test_routine_timetable() -> void:
 	assert_eq(Routine.where(worker, 14 * 60, wp), "house_0")
 	var pupil := _person("", "child", 8)
 	assert_eq(Routine.where(pupil, 10 * 60, wp), Routine.SCHOOL)
-	assert_eq(Routine.where(_person("", "child", 3), 10 * 60, wp), "house_0")
+	assert_eq(Routine.where(_person("", "child", 2), 10 * 60, wp), "house_0")
 	assert_eq(Routine.where(_person("", "commuter", 35), 12 * 60, wp), "")
 	assert_eq(Routine.where(_person("", "retired", 75), 12 * 60, wp), "house_0")
 
@@ -88,7 +88,8 @@ func test_every_workplace_is_on_the_map_or_declared_absent() -> void:
 func test_morning_village_has_pupils_by_the_school() -> void:
 	var world := WorldData.new()
 	world.load_all()
-	var zone = world.zones[WorldData.START_ZONE]
+	# Who is at school is inside it (D-128).
+	var zone = world.zones["int_scuola"]
 	var wp := Routine.workplaces_from(gen.jobs_cat)
 	var where: Dictionary = {}
 	var at_school := 0
@@ -96,13 +97,12 @@ func test_morning_village_has_pupils_by_the_school() -> void:
 		where[p["id"]] = Routine.where(p, 10 * 60, wp)
 		if where[p["id"]] == Routine.SCHOOL:
 			at_school += 1
-	var cells := NpcPlacement.place(zone, pop["people"], where)
-	var school_cell: Vector2i = NpcPlacement.home_anchors(zone)[Routine.SCHOOL]
+	var spots := NpcPlacement.at_workstations(zone, pop["people"], where)
+	var cells := NpcPlacement.place(zone, pop["people"], spots)
 	var near := 0
 	for npc_id: String in cells:
 		if where[npc_id] == Routine.SCHOOL:
 			near += 1
-			assert_true((cells[npc_id] - school_cell).length() <= NpcPlacement.MAX_RADIUS)
 	assert_true(at_school > 20)
 	assert_eq(near, at_school, "alunni senza posto vicino alla scuola")
 	var night := NpcPlacement.place(zone, pop["people"], _all(pop["people"], ""))

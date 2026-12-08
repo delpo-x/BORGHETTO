@@ -126,6 +126,12 @@ func settle(state: Dictionary, id: String, by_id: Dictionary, households: Array,
 	var left := int(acc[hh])
 	if to.is_empty() or left <= 0:
 		return out
+	var will := int(left * float(data["will"]["no_heirs" if to == ["fuori"] else "share"])) if absi(hash([id, "testamento"])) % 100 < int(data["will"]["pct"]) else 0
+	if will > 0:
+		acc[hh] = int(acc[hh]) - will
+		acc["parrocchia"] = int(acc.get("parrocchia", 0)) + will
+		left -= will
+		ledger.append({"day": day, "minute": 0, "from": hh, "to": "parrocchia", "cents": will, "reason": "testamento"})
 	var share := left / to.size()
 	for i in to.size():
 		var c := share + (left - share * to.size() if i == 0 else 0)

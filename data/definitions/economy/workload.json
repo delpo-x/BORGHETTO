@@ -14,6 +14,8 @@
 	"idle": 0.5,
 	"public": ["police_officer", "clerk", "postman", "librarian", "principal", "teacher", "kindergarten_teacher"],
 	"billed": "servizi",
+	"rates": {"_doc": "How much an hour on one's own account is worth against the wage of the class.", "plumber": 1.5, "electrician": 1.5, "bricklayer": 1.3, "tennis_coach": 1.2},
+	"parts_to": "bld_negozi_via_roma",
 	"free": ["priest", "sexton"],
 	"local": ["people", "adults", "preschool", "pupils", "elders", "frail", "households"],
 	"needs": {

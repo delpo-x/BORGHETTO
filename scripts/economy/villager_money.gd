@@ -47,6 +47,19 @@ func payer_for(job: Dictionary) -> String:
 	return payer_of(str(job.get("workplace", "")))
 
 
+## Share of its sales a business spends on goods from outside.
+func supply(account: String) -> float:
+	return float(data["supply_by"].get(account, data["supply_share"]))
+
+
+## VAT inside a price (D-161).
+func vat(account: String, cents: int, food := false) -> int:
+	if not (account.begins_with("bld_") or account.begins_with("loc_") or account == "cantina") or account in data["vat"]["exempt"]:
+		return 0
+	var r := float(data["vat"]["food" if food else "rate"])
+	return roundi(maxi(cents, 0) * r / (1.0 + r))
+
+
 ## Market wages (D-076, Labour state {segment: cents}); empty = anchors.
 var wages: Dictionary = {}
 
@@ -73,7 +86,8 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 		st = Purse.endow(st, h["id"], int(data["savings"].get(h.get("kind", ""), 500000)), day)
 	var biz := {}
 	for j: Dictionary in jobs_cat.get("jobs", []):
-		biz[payer_for(j)] = true
+		if payer_for(j) != "parrocchia":
+			biz[payer_for(j)] = true
 	for s: String in data["shops"]:
 		biz[s] = true
 	biz[data["food_to"]] = true
@@ -88,26 +102,29 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 ## `need` {shop: {weight, served}} (D-159): how much its work is wanted against
 ## the start, and the share its staff can do; the rest is spent out of town.
 func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0, food_index: float = 1.0,
-		energy_index: float = 1.0, cpi: float = 1.0, need: Dictionary = {}) -> Dictionary:
+		energy_index: float = 1.0, cpi: float = 1.0, need: Dictionary = {}, earned: Dictionary = {}) -> Dictionary:
 	var k := factor
 	var st := state.duplicate(true)
 	var acc: Dictionary = st["accounts"]
 	var jobs := {}
 	for j: Dictionary in jobs_cat.get("jobs", []):
 		jobs[j["id"]] = j
-	var rep := {"wages": 0, "unpaid_wages": 0, "pensions": 0, "support": 0, "short": [], "moved": 0, "spent": 0, "spent_by": {}, "billed_by": {}}
+	var rep := {"wages": 0, "unpaid_wages": 0, "pensions": 0, "support": 0, "short": [], "moved": 0, "spent": 0, "spent_by": {}, "billed_by": {}, "vat": 0}
 	var payroll := {}
 	for p: Dictionary in people:
 		if not p.get("deceased", false) and jobs.has(str(p.get("job", ""))):
 			var w := payer_for(jobs[p["job"]])
-			if w != OUT and w != "parrocchia":
+			if w != OUT and w != "parrocchia" and not p["job"] in data["by_work"]:
 				payroll[w] = int(payroll.get(w, 0)) + wage(jobs[p["job"]])
 	var takings := {}
 	for b: String in payroll:
 		var sales := int(float(payroll[b]) * float(data["state_transfer" if b == "comune" else "outside_sales"]) * k)
 		if _move(acc, OUT, b, sales, rep):
 			takings[b] = sales
-	var income := {}
+	var bonus := 1.0
+	if int(payroll.get("comune", 0)) > 0:
+		bonus += clampf((int(acc["comune"]) - float(data["public_bonus"]["above"]) * cpi) / (int(payroll["comune"]) * k), 0.0, float(data["public_bonus"]["most"]))
+	var income := earned.duplicate()  # {household: cents} already paid for work done (D-161)
 	var by_hh := {}
 	for p: Dictionary in people:
 		if p.get("deceased", false):
@@ -120,12 +137,16 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 		var from := ""
 		if str(p.get("job", "")) != "" and jobs.has(p["job"]):
 			var j: Dictionary = jobs[p["job"]]
-			amount = wage(j)
+			amount = 0 if j["id"] in data["by_work"] else wage(j)
 			from = payer_for(j)
+			if from == "comune":
+				amount = int(amount * bonus)
 		elif p.get("status", "") == "retired":
 			amount = int(float(data["pension"]) * cpi)  # indexed to prices (D-080)
 			from = OUT
 		amount = int(float(amount) * k)
+		if p.get("job", "") == data["from_offers"]["job"]:
+			amount = maxi(0, int(acc.get("parrocchia", 0)) - int(data["from_offers"]["keep"]))
 		if amount <= 0:
 			continue
 		if _move(acc, from, hh, amount, rep):
@@ -140,6 +161,7 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	for h: Dictionary in households:
 		kinds[h["id"]] = str(h.get("kind", ""))
 	var shops := {}
+	var food_sales := {}
 	var weights := 0.0
 	for s: String in data["shops"]:
 		shops[s] = float(data["shops"][s]) * float(need.get(s, {}).get("weight", 1.0))
@@ -158,13 +180,21 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			food += int(data["food_adult"]) if int(p.get("age", 0)) >= 18 else int(data["food_minor"])
 		food = int(food * food_index)  # market prices of the basket (D-075)
 		var short := false
-		for bill: Array in [[data["food_to"], int(food * k)], [OUT, int(float(data["bills"]) * energy_index * k)], ["comune", int(float(data["local_tax"]) * cpi * k)],
+		var bills: Array = []
+		var parts := 0.0
+		for s: String in data["food_split"]:
+			parts += 0.0 if s == "_doc" else float(data["food_split"][s])
+		for s: String in data["food_split"]:
+			if s != "_doc":
+				bills.append([s, int(food * k * float(data["food_split"][s]) / parts), true])
+		for bill: Array in bills + [[OUT, int(float(data["bills"]) * energy_index * k)], ["comune", int(float(data["local_tax"]) * cpi * k)],
 				["parrocchia", int(float(data["church_offering"]) * cpi * k)]]:
 			if _move(acc, hh, str(bill[0]), int(bill[1]), rep):
 				takings[bill[0]] = int(takings.get(bill[0], 0)) + int(bill[1])
-				if bill[0] == data["food_to"]:
+				if bill.size() > 2:
+					food_sales[bill[0]] = int(food_sales.get(bill[0], 0)) + int(bill[1])
 					rep["spent"] += int(bill[1])
-					rep["spent_by"][hh] = int(bill[1])
+					rep["spent_by"][hh] = int(rep["spent_by"].get(hh, 0)) + int(bill[1])
 				elif bill[0] != "parrocchia":
 					rep["billed_by"][hh] = int(rep["billed_by"].get(hh, 0)) + int(bill[1])
 			else:
@@ -188,7 +218,12 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	for b: String in takings:
 		if b == OUT or b == "comune" or b == "parrocchia":
 			continue
-		_move(acc, b, OUT, int(float(takings[b]) * float(data["supply_share"])), rep)
+		var food_part := int(food_sales.get(b, 0))
+		var bought := [int((int(takings[b]) - food_part) * supply(b)), int(food_part * float(data["food_supply"]))]
+		var tax := vat(b, int(takings[b]) - food_part - int(bought[0])) + vat(b, food_part - int(bought[1]), true)
+		if _move(acc, b, "comune", tax, rep):
+			rep["vat"] += tax
+		_move(acc, b, OUT, int(bought[0]) + int(bought[1]), rep)
 	if data.has("profit"):
 		rep["profit"] = _draw_profits(acc, people, jobs, payroll, rep)
 	var ledger: Array = st["ledger"]
@@ -199,27 +234,28 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 	return {"state": st, "report": rep}
 
 
-## D-086: what a town business holds above its keep goes to its owner.
-## Returns the total drawn.
+## D-086, D-161: what a town business holds above its keep goes to who works
+## there, in proportion to the wage. Returns the total drawn.
 func _draw_profits(acc: Dictionary, people: Array, jobs: Dictionary, payroll: Dictionary, rep: Dictionary) -> int:
-	var owner := {}
-	var best := {}
+	var staff := {}
 	for p: Dictionary in people:
-		if p.get("deceased", false) or not jobs.has(str(p.get("job", ""))):
-			continue
-		var b := payer_for(jobs[p["job"]])
-		var w := wage(jobs[p["job"]])
-		if acc.has(str(p.get("household", ""))) and w > int(best.get(b, -1)):
-			best[b] = w
-			owner[b] = str(p["household"])
+		if not p.get("deceased", false) and jobs.has(str(p.get("job", ""))) and acc.has(str(p.get("household", ""))):
+			(staff.get_or_add(payer_for(jobs[p["job"]]), []) as Array).append([str(p["household"]), maxi(wage(jobs[p["job"]]), 1)])
 	var total := 0
 	for b: String in acc.keys():
 		if not (b.begins_with("bld_") or b in ["cantina", "servizi"]):
 			continue
 		var keep := int(float(data["business_capital"]) * float(data["profit"]["keep_capital"])) + int(payroll.get(b, 0)) * int(data["profit"]["keep_weeks"])
 		var extra := int(acc[b]) - keep
-		if extra > 0 and _move(acc, b, str(owner.get(b, OUT)), extra, rep):
-			total += extra
+		if extra <= 0:
+			continue
+		var to: Array = staff.get(b, [[OUT, 1]])
+		var sum := 0
+		for x: Array in to:
+			sum += int(x[1])
+		for x: Array in to:
+			if _move(acc, b, x[0], int(float(extra) * int(x[1]) / maxi(sum, 1)), rep):
+				total += int(float(extra) * int(x[1]) / maxi(sum, 1))
 	return total
 
 

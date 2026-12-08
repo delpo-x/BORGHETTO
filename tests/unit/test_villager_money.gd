@@ -67,7 +67,7 @@ func test_wages_and_payers() -> void:
 	assert_eq(v.payer_of("bld_scuola"), "comune")
 	assert_eq(v.payer_of(""), "fuori")
 	assert_eq(v.payer_of("bld_bar_campanile"), "bld_bar_campanile")
-	assert_eq(v.wage({"id": "doctor", "physical_class": "office"}), 85000)
+	assert_eq(v.wage({"id": "doctor", "physical_class": "office"}), 100000)
 	assert_eq(v.wage({"id": "clerk", "physical_class": "office"}), 38000)
 
 
@@ -82,3 +82,19 @@ func test_the_dead_earn_nothing() -> void:
 	var alone: Dictionary = v.week(st, [p], pop["households"], gen.jobs_cat, 2, 200)
 	assert_eq(int(alone["report"]["wages"]), 0)
 	assert_true(VillagerMoney.describe(st, p).begins_with("Soldi della famiglia"))
+
+
+## D-161
+func test_vat_is_inside_the_price() -> void:
+	assert_eq(v.vat("cantina", 12200), 2200)
+	assert_eq(v.vat("bld_alimentari", 11000, true), 1000)
+	assert_eq(v.vat("bld_palazzo_uffici", 12200), 0, "chi vende servizi non la versa")
+	assert_eq(v.vat("hh_001", 12200), 0)
+
+
+func test_longer_studies_pay_more() -> void:
+	var study: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/economy/study.json"))
+	for j: String in study["years"]:
+		assert_true(v.data["wage_by_job"].has(j), j)
+	for j: String in ["doctor", "dentist", "optician", "notary", "game_developer"]:
+		assert_true(int(v.data["wage_by_job"][j]) > 1.5 * int(v.data["wage_by_class"]["office"]), j)

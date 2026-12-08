@@ -6,6 +6,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- La paga di un lavoro si scopre solo facendolo (D-163).
+- Asilo, elementari, medie e superiori in paese; università telematica dal telefono (D-162).
+- IVA al Comune, parrocchia che vive di offerte, notaio sugli affitti, utili divisi, paghe legate agli studi, università (D-161).
 - Carico di lavoro vero per ogni mestiere: code, supplenti da fuori, prezzi delle riparazioni secondo le ore (D-159).
 - Motore dei piani liberi, tappe A e B: provato su un paese finto, non ancora collegato al gioco (D-160).
 - Medico a pagamento, con prestito automatico della banca (D-155); pignoramento e rivendita dei beni (D-156).

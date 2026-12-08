@@ -77,3 +77,11 @@ func test_card_lists_children_of_a_parent() -> void:
 		assert_true(family.contains(p["first_name"] + " " + p["surname"]))
 		return
 	assert_true(false, "nessun figlio nel mondo di prova")
+
+
+func test_every_school_is_in_town() -> void:
+	var r := preload("res://scripts/npc/routine.gd")
+	for c: Array in [[2, ""], [3, "asilo"], [5, "asilo"], [6, "elementari"], [11, "medie"], [14, "superiori"], [18, "superiori"], [19, ""]]:
+		assert_eq(r.grade(c[0]), c[1])
+		var p := {"home": "casa", "age": c[0], "job": "", "status": "child" if int(c[0]) < 6 else "student"}
+		assert_eq(r.where(p, 600, {}), "casa" if c[1] == "" else r.SCHOOL)
