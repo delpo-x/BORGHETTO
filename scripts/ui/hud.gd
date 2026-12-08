@@ -8,6 +8,7 @@ signal attack_pressed
 signal map_pressed
 signal settings_pressed
 signal pocket_pressed
+signal moves_pressed
 signal phone_pressed
 signal diary_pressed
 signal message_shown(title: String, text: String)
@@ -179,6 +180,15 @@ func _ready() -> void:
 	pocket_button.pressed.connect(func() -> void: pocket_pressed.emit())
 	MapPanelScript.press_feedback(pocket_button)
 	corner.add_child(pocket_button)
+
+	var moves_button := Button.new()
+	moves_button.text = "Movimenti"
+	moves_button.custom_minimum_size = Vector2(156, 60)
+	moves_button.focus_mode = Control.FOCUS_NONE
+	A11y.style_button(moves_button, 24)
+	moves_button.pressed.connect(func() -> void: moves_pressed.emit())
+	MapPanelScript.press_feedback(moves_button)
+	corner.add_child(moves_button)
 
 	var phone_button := Button.new()
 	phone_button.text = "Telefono"

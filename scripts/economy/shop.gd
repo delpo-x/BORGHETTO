@@ -7,12 +7,17 @@ extends RefCounted
 const Purse := preload("res://scripts/economy/purse.gd")
 const PATH := "res://data/definitions/economy/shop.json"
 const OUTSIDE := "fuori"
+const CATALOGUE := "res://data/definitions/economy/catalogue.json"
+const Market := preload("res://scripts/economy/market.gd")
 
 var errors: PackedStringArray = PackedStringArray()
 var data: Dictionary = {}
+var catalogue: Dictionary = {}  # objects ordered by phone (D-171)
 
 
 func load_default() -> bool:
+	var c: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOGUE))
+	catalogue = c if typeof(c) == TYPE_DICTIONARY else {}
 	return load_text(FileAccess.get_file_as_string(PATH))
 
 
@@ -41,7 +46,19 @@ func item(id: String) -> Dictionary:
 	for s: String in data.get("shops", {}):
 		if data["shops"][s]["items"].has(id):
 			return data["shops"][s]["items"][id]
+	for g: Dictionary in catalogue.get("groups", []):
+		if g["items"].has(id):
+			return g["items"][id]
 	return data.get("homemade", {}).get(id, {})
+
+
+## Price in cents of a catalogue object this week: where demand and a supply
+## that shifts every week cross, 0 for anything else (D-171).
+func order_price(id: String, seed: int, week: int, cpi: float) -> int:
+	var it := item(id)
+	if not it.has("anchor"):
+		return 0
+	return maxi(1, roundi(cpi * Market.equilibrium(float(it["anchor"]), 1.0, 1.0 + Market.shock(seed, id, week, float(catalogue["shock"])), float(catalogue["ed"]), float(catalogue["es"]))))
 
 
 ## Full stock for every shop not yet in `stock`.

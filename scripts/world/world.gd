@@ -66,6 +66,8 @@ const Substances := preload("res://scripts/social/substances.gd")
 const Purse := preload("res://scripts/economy/purse.gd")
 const PlayerWork := preload("res://scripts/economy/player_work.gd")
 const VillagerMoney := preload("res://scripts/economy/villager_money.gd")
+const A11y := preload("res://scripts/ui/a11y.gd")
+const Skills := preload("res://scripts/simulation/skills.gd")
 const WorkTasks := preload("res://scripts/economy/work_tasks.gd")
 const Reputation := preload("res://scripts/social/reputation.gd")
 const GoodDeeds := preload("res://scripts/social/good_deeds.gd")
@@ -154,6 +156,7 @@ var estate: Dictionary = {}
 var _care := preload("res://scripts/economy/care.gd").new()
 var _wear := preload("res://scripts/economy/wear.gd").new()
 var _study := {}  # study.json (D-161)
+var _skills := Skills.new()
 var _workload := preload("res://scripts/economy/workload.gd").new()
 var _school := preload("res://scripts/simulation/school.gd").new()  # D-164
 var lesson_day := -1         # the day of the last speaking lesson
@@ -358,6 +361,7 @@ func _ready() -> void:
 		for e in _subst.errors:
 			Log.error("World", e)
 	_hud.pocket_pressed.connect(open_pocket)
+	_hud.moves_pressed.connect(open_moves)
 	_hud.phone_pressed.connect(open_phone)
 	if not _trade.load_default():
 		for e in _trade.errors:
@@ -421,6 +425,7 @@ func _ready() -> void:
 	_wear.load_default()
 	_workload.load_default()
 	_school.load_default()
+	_skills.load_default()
 	_study = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/economy/study.json"))
 	if not _couples.load_default():
 		for e in _couples.errors:
@@ -781,6 +786,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_diary()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("crouch") and _player.input_enabled:
+		_player.do("" if _player.action == "crouch" else "crouch")
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("attack"):
 		attack()
 		get_viewport().set_input_as_handled()
@@ -864,8 +873,12 @@ func try_interact() -> void:
 		_work_at_home(Business.HOME + PLAYER_ID)
 		interacted.emit(_focus["id"])
 		return
-	if _focus.get("id", "") == "casa_fridge" and not "knife" in fight["owned"]:
-		_ask("kitchen", _focus["title"], str(_focus["text"]) + " Nel cassetto accanto c'è un coltello da cucina.", [{"id": "knife", "label": "Prendi il coltello", "icon": "kitchen_knife"}])
+	if _focus.get("id", "") == "casa_fridge":
+		var knife: bool = not "knife" in fight["owned"]
+		var options: Array = [{"id": "cook", "label": "Cucina qualcosa (1 ora)\n%s di ingredienti" % Purse.money(_dish_cost()), "icon": "frying_pan"}]
+		if knife:
+			options.append({"id": "knife", "label": "Prendi il coltello", "icon": "kitchen_knife"})
+		_ask("kitchen", _focus["title"], str(_focus["text"]) + (" Nel cassetto accanto c'è un coltello da cucina." if knife else ""), options)
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "scuola_cattedra" and not (_estate()["school"] as Dictionary).is_empty():
@@ -1341,6 +1354,10 @@ func _spawn_npcs(zone: ZoneData, walk: bool) -> void:
 		var v: Node2D = _views.get(p["id"])
 		if v != null and is_instance_valid(v):
 			v.drunk = _villager_drunk(p, str(where.get(p["id"], "")), minute)
+			var party: bool = p["id"] in town_event.get("crowd", []) and TownEvents.is_on(town_event, clock.day(), clock.minute_of_day()) and "party" in _town.event(town_event["id"])["actions"]
+			var does: String = ["dance", "dance", "clap", "cheer", "", ""][absi(hash([p["id"], clock.quarter()])) % 6] if party and v.seated < 0 and not v.drunk else ""
+			if v.act != does:
+				v.do(does)
 
 
 func holiday() -> bool:
@@ -1594,7 +1611,9 @@ I tuoi figli:
 		contacts.push_front({"id": "smuggling", "label": "Leggi il messaggio del numero sconosciuto"})
 	if not _blackmail.data.is_empty() and not _counter_demand().is_empty():
 		contacts.push_front({"id": "counter", "label": "Leggi il messaggio di %s" % people_by_id.get(str(_counter_demand()["npc"]), {}).get("first_name", "?"), "icon": "letter"})
+	contacts.append({"id": "orders", "label": "Compra: ordina qualcosa", "icon": "parcel"})  # D-171
 	contacts.append({"id": "study", "label": "Università telematica"})  # D-162
+	contacts.append({"id": "skills", "label": "Competenze: impara qualcosa", "icon": "open_book"})  # D-169
 	_ask("phone", _phone.text("title"), text, contacts)
 
 
@@ -3504,7 +3523,7 @@ func _hiring_week() -> void:
 	if mine.begins_with("vac:"):
 		staff = staff + [{"id": PLAYER_ID, "job": mine.substr(4), "status": "worker", "age": int(player.get("age", 30)), "hired_day": int(work_state.get("since_day", 0))}]
 	var r := _hiring.week(staff, jobs, economy, _vmoney, int(_gen.pop_cat["adult_age"]), int(population.get("seed", 0)), clock.day(),
-		_dreamers("lavoro", int(_goals.data.get("word_score", 0)), true))
+		_dreamers("lavoro", int(_goals.data.get("word_score", 0)), true), func(p: Dictionary, job: String) -> float: return _skills.able(_skilled(p), job))
 	for pair: Array in r["hired"]:
 		var p: Dictionary = people_by_id[pair[0]]
 		p["job"] = pair[1]
@@ -3572,7 +3591,7 @@ func _goods_menu() -> Array:
 	for id: String in ids:
 		var it := _shop.item(id)
 		if not it.is_empty():
-			out.append({"id": "g:" + id, "label": "%s (%d)%s" % [it["label"], int(goods[id]), _shop.text("worn") if id in worn.values() else ""], "icon": id})
+			out.append({"id": "g:" + id, "label": "%s (%d)%s" % [it["label"], int(goods[id]), _shop.text("worn") if id in worn.values() else ""], "icon": it.get("icon", id.trim_prefix("obj_"))})
 	return out
 
 
@@ -3620,6 +3639,52 @@ func _give(id: String) -> void:
 	_remember(npc_id, "gift", 2)
 	_hud.dialogue_panel.add_line("Tu", "(regali: %s)" % _shop.item(id)["label"], true)
 	_hud.dialogue_panel.add_line(title, _shop.text("gift_ok", seed), false)
+
+
+## D-170: what the player can do with their body.
+const MOVES := [["run", "Corri"], ["crouch", "Accucciati\nTi notano meno"], ["crawl", "Striscia\nTi notano meno"], ["climb", "Scavalca l'ostacolo davanti"],
+	["lie", "Sdraiati"], ["sit", "Siediti per terra"], ["jump", "Salta"], ["dance", "Balla"], ["wave", "Saluta con la mano"], ["cheer", "Esulta"], ["clap", "Applaudi"],
+	["surrender", "Mani in alto"], ["kneel", "Inginocchiati"], ["exercise", "Fai ginnastica"]]
+
+
+func open_moves() -> void:
+	if _transitioning or _hud.dialogue_panel.visible or _hud.choice_panel.visible or not _player.input_enabled:
+		return
+	var options: Array = []
+	if _player.action != "":
+		options.append({"id": "stop", "label": "Alzati" if _player.action in ["crouch", "crawl", "lie", "sit", "kneel"] else "Smetti"})
+	for m: Array in MOVES:
+		if m[0] != _player.action:
+			options.append({"id": m[0], "label": "Cammina" if m[0] == "run" and _player.running else m[1]})
+	_ask("moves", "Movimenti", "", options)
+
+
+func _move_choice(id: String) -> void:
+	if id == "run":
+		_player.running = not _player.running
+		_player.do("")
+	elif id == "climb":
+		_climb()
+	else:
+		_player.do("" if id == "stop" else id, 1.0 if id == "jump" else INF)
+
+
+## Over one blocked cell, outdoors, when the next one is free.
+func _climb() -> void:
+	var from := player_cell()
+	var over: Vector2i = from + _player.facing
+	var to: Vector2i = over + _player.facing
+	_message_cell = from
+	if current_zone.kind != "exterior" or current_zone.is_walkable(over) or not current_zone.is_walkable(to) or not current_zone.door_at(over).is_empty() or not current_zone.door_at(to).is_empty():
+		_hud.show_message("Scavalcare", "Qui davanti non c'è niente da scavalcare.")
+		return
+	_player.input_enabled = false
+	_player.do("climb")
+	var t := create_tween()
+	t.tween_property(_player, "position", cell_center(to), 0.1 if A11y.reduce_motion() else 1.2)
+	t.tween_callback(func() -> void:
+		_player.do("")
+		_restore_input())
 
 
 func open_pocket() -> void:
@@ -4403,7 +4468,7 @@ func _fight_tick(delta: float) -> void:
 		if v == null or not is_instance_valid(v):
 			_foes.erase(id)
 			continue
-		if v.position.distance_to(_player.position) > GIVE_UP * _tile_size:
+		if v.position.distance_to(_player.position) > GIVE_UP * (0.5 if _player.is_low() else 1.0) * _tile_size:
 			_foes.erase(id)
 			continue
 		_foes[id] -= delta
@@ -4430,7 +4495,7 @@ func _fight_starts() -> void:
 	var s: Dictionary = _combat.data["starts"]
 	for id: String in _views:
 		var v: Node2D = _views[id]
-		if is_instance_valid(v) and v.visible and v.place_id != Custody.CELLS and v.position.distance_to(_player.position) <= float(s["cells"]) * _tile_size \
+		if is_instance_valid(v) and v.visible and v.place_id != Custody.CELLS and v.position.distance_to(_player.position) <= float(s["cells"]) * (0.3 if _player.is_low() else 1.0) * _tile_size \
 				and _combat.starts(people_by_id[id], int(relations.get(id, {}).get("warmth", 0)), absi(hash([int(population.get("seed", 0)), id, clock.quarter(), "attacca"])) % 100):
 			_attackers[id] = clock.day()
 			_foes[id] = 1.5
@@ -4513,6 +4578,7 @@ func _foe_acts(id: String, v: Node2D) -> bool:
 		return false
 	v.walk([] as Array[Vector2], false)
 	_foes[id] = float(w["seconds"]) + 0.4
+	v.do("hit", 0.35)
 	if w["gun"]:
 		_combat_view.shot(v.position, _player.position)
 	if not _combat.hits(arm, police, randf() * 100.0):
@@ -4543,6 +4609,7 @@ func attack() -> void:
 	var id := _aim
 	var v: Node2D = _views[id]
 	_hud.hide_message()
+	_player.do("hit", 0.3)
 	if w["gun"]:
 		if int(fight["ammo"]) <= 0:
 			_message_cell = player_cell()
@@ -4595,6 +4662,7 @@ func _react(id: String, v: Node2D) -> void:
 		return
 	var out: Variant = _way_in_out(v.place_id)
 	if out != null:
+		v.hurry = true
 		v.walk(_points(_cell_of(v), out), true)
 
 
@@ -4603,7 +4671,11 @@ func _npc_down(id: String) -> void:
 	_npc_hp.erase(id)
 	_aim = ""
 	fight["out"][id] = int(_calendar.next_wake(clock.total_minutes))
-	_views[id].queue_free()
+	var body: Node2D = _views[id]
+	body.do("lie")
+	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+		if is_instance_valid(body):
+			body.queue_free())
 	_views.erase(id)
 	_message_cell = player_cell()
 	_hud.show_message("A terra", "%s perde i sensi. L'ambulanza porta via la persona ferita, al poliambulatorio." % NpcCard.title_of(people_by_id[id], knows(id, "name")))
@@ -5693,6 +5765,12 @@ func _on_choice(id: String) -> void:
 	if mode == "phone" and id == "study":
 		_study_choice(id)
 		return
+	if mode == "phone" and id == "orders" or mode == "orders":
+		_orders_choice(id)
+		return
+	if mode == "phone" and id == "skills" or mode == "skills":
+		_skills_choice(id)
+		return
 	if mode == "phone" and id == "taxi":
 		_taxi_menu()
 		return
@@ -5723,6 +5801,12 @@ func _on_choice(id: String) -> void:
 	if mode == "pocket" and id.begins_with("w:"):
 		_weapon_choice(id.substr(2))
 		return
+	if mode == "moves":
+		_move_choice(id)
+		return
+	if mode == "kitchen" and id == "cook":
+		_cook()
+		return
 	if mode == "kitchen":
 		fight["owned"].append("knife")
 		_weapon_choice("knife")
@@ -5734,6 +5818,9 @@ func _on_choice(id: String) -> void:
 			_dress_player()
 			_hud.show_message(_texts()["pocket_title"], _shop.text("wear" if gid in worn.values() else "unwear").format({"item": _shop.item(gid)["label"]}))
 			save_world()
+			return
+		if _shop.item(gid).has("anchor") and not _shop.item(gid).get("eat", false):
+			_use_object(gid)
 			return
 		goods = Shop.take(goods, gid)
 		_hud.show_message(_texts()["pocket_title"], _shop.text("ate").format({"item": _shop.item(gid).get("label", gid)}))
@@ -5849,7 +5936,7 @@ func _player_deed(kind: String, place: String = "", also: Array = []) -> void:
 	var rec := Reputation.record(kind, place, clock.day(), clock.minute_of_day())
 	var who := {}
 	for id: String in _views:
-		if is_instance_valid(_views[id]) and (current_zone.kind == "interior" or (_cell_of(_views[id]) - player_cell()).length() <= float(_rep.data["sight_cells"])):
+		if is_instance_valid(_views[id]) and (current_zone.kind == "interior" or (_cell_of(_views[id]) - player_cell()).length() <= float(_rep.data["sight_cells"]) * (0.3 if _player.is_low() else 1.0)):
 			who[id] = true
 	for id: String in also:
 		who[id] = true
@@ -6011,10 +6098,14 @@ func _payday(ended_holiday: bool) -> String:
 		return ""
 	var o: Dictionary = _work.offers[work_state["job"]]
 	var praised := int(work_state.get("rating", 0)) >= int(_rep.data.get("praise_rating", 101)) and int(work_state.get("asked", 0)) > 0
+	var craft := _my_trade()
 	var res := _work.settle(work_state, ended_holiday, _tasks.poor_day(work_state) if not _tasks.data.is_empty() else false)
 	work_state = res["state"]
 	res["cents"] = int(round(float(res["cents"]) * _span_passed / 7.0))  # weekly_net per week of town time (D-062)
 	res["cents"] = int(round(float(res["cents"]) * float(_offer_pay(o)) / maxf(float(o["weekly_net"]), 1.0)))  # market wage (D-076)
+	res["cents"] = int(int(res["cents"]) * clampf(_chains().rate(_craft(_me(), craft), float(_me()["fame"])), 0.85, 1.25))  # D-169
+	_skills.work(_me(), craft, _span_passed / 7.0 * float(res["share"]), 0.7 + 0.6 * int(work_state.get("rating", 60)) / 100.0)
+	_me()["fame"] = snappedf(_chains().fame(float(_me()["fame"]), _craft(_me(), craft), 0.7 + 0.3 * float(res["share"]), _span_passed / 7.0), 0.1)
 	if res["fired"]:
 		_player_deed("licenziato", o["workplace"], _staff_of(o["workplace"]))
 	elif praised:
@@ -6156,6 +6247,7 @@ func live_week() -> Dictionary:
 		_parish_week()
 		suits.append_array(_school_week())
 		_study_week()
+		suits.append_array(_skills_week())
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
@@ -6287,6 +6379,12 @@ func open_npc_card(npc_id: String) -> void:
 	sections.insert(at, ["Rapporto con te", bond])
 	if Goals.of(p).get("known", false):
 		sections.insert(at + 1, [_goals.text("title"), "Vorrebbe %s." % _goals.say(p, "label", _foe_name(p))])
+	var good := _good_at(p)
+	if good != "":
+		sections.insert(at + 1, ["Che cosa sa fare", good])
+	var feel := _read_person(p)
+	if feel != "":
+		sections.insert(at + 1, ["Che tipo è, secondo te", feel])
 	sections.insert(at + 1, ["Cosa ricorda di te", "
 ".join(_memory.describe(memories.get(npc_id, {}), _names()))])
 	if Config.get_bool("game.debug_mode", false) and quirk_today(p) != "":
@@ -6314,6 +6412,7 @@ func open_npc_card(npc_id: String) -> void:
 		var cash := (VillagerMoney.describe(economy, p) + " " + _income_text(p)).strip_edges()
 		if cash != "":
 			sections.append(["Soldi (dato interno, debug)", cash])
+		sections.append(["Competenze (dato interno, debug)", "\n".join(_skills.best(_skilled(p), 8).map(func(i: String) -> String: return _skills.describe(p, i)))])
 		sections.append(["Bisogni (dato interno, debug)", _needs.describe(needs.get(npc_id, {}))])
 		sections.append(["Rapporti in paese (dato interno, debug)", _meetings.describe(npc_id, links, _names())])
 	if Config.get_bool("game.debug_mode", false) and relations.has(npc_id):
@@ -7224,6 +7323,7 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 		"seed": int(population.get("seed", 0)), "day": clock.day(), "known": knowledge.get(npc_id, []),
 		"rel": relations.get(npc_id, {}), "tried": _tried.has(key),
 		"caught_before": NpcMemory.has(memories.get(npc_id, {}), "lie_caught"),
+		"skill": int((_skills.level(_me(), "persuasion") - 45.0) / 3.0),
 		"can_pay": economy.is_empty() or Purse.balance(economy, Purse.PLAYER) >= _ops.bribe_cents(),
 		"broke_before": NpcMemory.has(memories.get(npc_id, {}), "promise_broken"),
 		"story": gossip.get(PLAYER_ID, {}).get(story, {}),
@@ -7233,6 +7333,7 @@ func _on_action_requested(op: String, target_id: String, levers: Array) -> void:
 			return "Occupazione: %s. Casa: %s." % [occ.to_lower(), home_title(x)]})
 	if r["valid"]:
 		_tried[key] = true
+		_skills.learn(_me(), "persuasion", "practice", 2.0 * Calendar.weeks(), 1.0 if r["ok"] else 0.6)
 	# D-071: the bribe passes only when taken; a failed payment undoes the deal.
 	if int(r["pay"]) > 0 and not _charge(npc_id, int(r["pay"]), "corruzione"):
 		r["ok"] = false
@@ -7683,7 +7784,7 @@ func _seize_player() -> String:
 	if got < owed and not goods.is_empty():
 		var worth := 0.0
 		for g: String in goods:
-			worth += _market.price(market, g) * int(goods[g]) * float(_wear.data["seizure"]["goods_share"])
+			worth += (_market.price(market, g) + _order_price(g)) * int(goods[g]) * float(_wear.data["seizure"]["goods_share"])
 		goods = {}
 		worn = {}
 		_dress_player()
@@ -7857,6 +7958,7 @@ func _thing_broken(id: String) -> bool:
 		return false
 	var t: Dictionary = _wear.data["things"][thing]
 	var options: Array = [{"id": thing, "label": "Fai riparare: %s\n%s" % [Purse.money(_repair_cost(t)), _job_def(t["job"]).get("name", t["job"])]}]
+	options.append({"id": "self:" + thing, "label": "Riparalo tu (2 ore): %s di pezzi\nRiesce %d volte su 100" % [Purse.money(int(float(t["parts"]) * _cpi())), _self_repair(t)]})
 	if thing == "bed":
 		options.append({"id": "sleep", "label": "Dormi lo stesso"})
 	_ask("repair", t["label"], "Non funziona più: troppo uso.", options)
@@ -8058,6 +8160,15 @@ func _estate_choice(mode: String, id: String) -> void:
 	elif mode == "repair" and id == "sleep":
 		go_to_bed()
 		return
+	elif mode == "repair" and id.begins_with("self:"):
+		var t: Dictionary = _wear.data["things"][id.substr(5)]
+		var chance := _self_repair(t)
+		if _charge(_workload.data["parts_to"], int(float(t["parts"]) * _cpi()), "pezzi di ricambio"):
+			var ok := absi(hash([int(population.get("seed", 0)), id, clock.total_minutes])) % 100 < chance
+			_train("repair", "practice", 2.0, 1.0 if ok else 0.6)
+			if ok:
+				estate["wear"][PLAYER_ID][id.substr(5)] = 0.0
+			_hud.show_message(t["label"], "Ce l'hai fatta: funziona." if ok else "Niente da fare: i pezzi sono sprecati, ma hai imparato qualcosa.")
 	elif mode == "repair":
 		var t: Dictionary = _wear.data["things"][id]
 		var due := _repair_cost(t)
@@ -8307,8 +8418,8 @@ func _worker(job: String) -> Dictionary:
 
 
 func _rate(job: String) -> float:
-	var p := _worker(job)
-	return 1.0 if p.is_empty() else _chains().rate(_chains().skill(p, int(population.get("seed", 0))), float(p.get("fame", 50.0)))
+	var p := _me() if str(work_state.get("job", "")) == "vac:" + job else _worker(job)
+	return 1.0 if p.is_empty() else _chains().rate(_craft(p), float(p.get("fame", 50.0)))
 
 
 func _book(job: String, sales: int, costs: int) -> void:
@@ -8344,13 +8455,18 @@ func _chain_ctx() -> Dictionary:
 		if job == "":
 			continue
 		ctx["held"][job] = true
-		ctx["appeal"][job] = _chains().rate(_chains().skill(p, seed), float(p.get("fame", 50.0)))
+		ctx["appeal"][job] = _chains().rate(_craft(p), float(p.get("fame", 50.0)))
 		ctx["thrift"][job] = _chains().thrift(p)
 		if job in ctx["carrier_jobs"]:
 			ctx["carriers"].append(str(p["household"]))
 	var mine := str(work_state.get("job", "")).trim_prefix("vac:")
 	if str(work_state.get("job", "")).begins_with("vac:"):
 		ctx["held"][mine] = true
+		ctx["appeal"][mine] = _rate(mine)
+		ctx["thrift"][mine] = _chains().thrift(_me())
+	for r: Dictionary in businesses:
+		if r["owner"] == PLAYER_ID:
+			ctx["thrift"][str(r["id"]) + "_staff"] = _chains().thrift(_me())
 	for r: Dictionary in businesses:
 		if r["owner"] == PLAYER_ID and Business.is_home(r["id"]):
 			ctx["held"][r["id"] + "_staff"] = true  # the player is the staff
@@ -8415,7 +8531,7 @@ func _chain_books(rep: Dictionary) -> void:
 		e["income"][p["id"]] = now
 		var c: Dictionary = p.get_or_add("craft", {})
 		c[job] = float(c.get(job, 0.0)) + weeks
-		p["fame"] = snappedf(_chains().fame(float(p.get("fame", 50.0)), _chains().skill(p, seed), float(e["trade"].get(job, {}).get("served", 1.0)), weeks), 0.1)
+		p["fame"] = snappedf(_chains().fame(float(p.get("fame", 50.0)), _craft(p), float(e["trade"].get(job, {}).get("served", 1.0)), weeks), 0.1)
 	_gain = {}
 
 
@@ -8427,7 +8543,7 @@ func _income_text(p: Dictionary) -> String:
 	for k: String in i:
 		if int(i[k]) > 0:
 			parts.append("%s %s" % [k, Purse.money(int(i[k]))])
-	return "A settimana: %s. Sul lavoro: %s, fama %d." % [", ".join(parts), _chains().level(_chains().skill(p, int(population.get("seed", 0)))), int(p.get("fame", 50))]
+	return "A settimana: %s. Sul lavoro: %s, fama %d." % [", ".join(parts), _chains().level(_craft(p)), int(p.get("fame", 50))]
 
 
 ## One job of `parts` [[job, hours, cents]] paid by `who`: craftsmen of the town
@@ -8438,7 +8554,7 @@ func _do_work(who: String, parts: Array, min_skill: float, label: String) -> boo
 	for x: Array in parts:
 		var r := {"job": x[0], "hours": x[1], "parts": x[2]}
 		var p := _worker(x[0])
-		var here: bool = not p.is_empty() and str(p["household"]) != who and _has_hands(x[0], float(x[1])) and _chains().skill(p, int(population.get("seed", 0))) >= min_skill
+		var here: bool = not p.is_empty() and str(p["household"]) != who and _has_hands(x[0], float(x[1])) and _craft(p) >= min_skill
 		var cost := _repair_cost(r) if here else _wear.repair(r, _vmoney.wage(_job_def(x[0])), _cpi(), true)
 		plan.append([r, cost, _repair_account(x[0]) if here else Business.OUTSIDE, here])
 		total += cost
@@ -8763,7 +8879,7 @@ func _school_week() -> PackedStringArray:
 	var mine := _school.level_of(str(work_state.get("job", "")).trim_prefix("vac:"))
 	if mine != "":
 		for d: Dictionary in [staff, here]:
-			(d.get_or_add(mine, []) as Array).append(0.55)
+			(d.get_or_add(mine, []) as Array).append(_craft(_me()))
 	var payroll := 0
 	for p: Dictionary in all:
 		var def := _job_def(str(p.get("job", "")))
@@ -8795,6 +8911,9 @@ func _school_week() -> PackedStringArray:
 		for l: String in count:
 			if _school.is_pupil(p, l):
 				p["marks"] = snappedf(_school.learn(float(p.get("marks", 60.0)), float(bad[l]["quality"]) * ill + float(good[l]["quality"]) * (1.0 - ill), weeks), 0.1)
+				if int(p["age"]) >= 6:
+					_skilled(p)
+					_skills.school(p, weeks, float(good[l]["quality"]))
 	estate["school"] = bad
 	Log.info("World", "scuola: %s, supplenti %s" % [", ".join(count.keys().map(func(l: String) -> String: return "%s %d %s %.2f" % [l, count[l], bad[l]["how"], bad[l]["quality"]])), Purse.money(int(cost))])
 	return news
@@ -8831,6 +8950,266 @@ func _study_week() -> void:
 			Log.info("World", "studi: %s %s" % [p["id"], "laurea per " + str(p["degree"]) if r["ok"] else "lascia, mancano i soldi"])
 
 
+
+# --- skills (D-169) ---------------------------------------------------------------------
+
+func _skilled(p: Dictionary) -> Dictionary:
+	_skills.ensure(p, int(population.get("seed", 0)), people_by_id)
+	return p
+
+
+## The player as a person who learns, by the same rules as the villagers.
+func _me() -> Dictionary:
+	if not _estate().has("me"):
+		var social := {}
+		for ab: Dictionary in _gen.social_cat["abilities"]:
+			social[ab["id"]] = 45 + absi(hash([int(population.get("seed", 0)), PLAYER_ID, ab["id"]])) % 15 - 7
+		estate["me"] = {"id": PLAYER_ID, "age": int(player.get("age", 30)), "social": social, "fame": 50.0}
+	estate["me"]["age"] = int(player.get("age", 30))
+	return _skilled(estate["me"])
+
+
+func _my_trade() -> String:
+	return str(work_state.get("job", "")).trim_prefix("vac:")
+
+
+## How good someone is at their job, or at `job`, 0..1.
+func _craft(p: Dictionary, job: String = "") -> float:
+	var j := str(p.get("job", "")) if job == "" else job
+	if p.get("id", "") == PLAYER_ID and j == "":
+		j = _my_trade()
+	return _skills.able(_skilled(p), j) if _skills.field(j) != "" else float(_chains().data["usual_skill"])
+
+
+## What people learned in the stretch: work, study, daily life, the yearly
+## wish to get better at something. Now and then someone writes a book.
+func _skills_week() -> PackedStringArray:
+	var news := PackedStringArray()
+	var weeks := maxf(_span_passed / 7.0, 0.01)
+	var seed := int(population.get("seed", 0))
+	var homes := {}
+	var b: Dictionary = _skills.data["book"]
+	for p: Dictionary in living():
+		if not p.get("tourist", false):
+			_skilled(p)
+			homes.get_or_add(p["household"], []).append(p)
+	for hh: String in homes:
+		for p: Dictionary in homes[hh]:
+			if str(p.get("job", "")) != "":
+				_skills.work(p, p["job"], weeks * (0.8 if _absent.has(p["id"]) else 1.0))
+			if p.has("study"):
+				_skills.degree(p, p["study"]["job"], weeks)
+			_skills.live(p, weeks)
+			var c := _skills.choice(p, homes[hh], seed, clock.day() / 364)
+			if not c.is_empty():
+				_skills.learn(p, c["id"], c["way"], float(_skills.data["improve"]["hours"]) * weeks, 1.0, float(c["by"]))
+			_skills.sync(p)
+			if int(p["age"]) >= 18 and _skills.writing(p) >= float(b["npc_from"]) and absi(hash([seed, p["id"], clock.day(), "libro"])) % 10000 < int(float(b["npc_pct"]) * 100.0 * weeks / 52.0):
+				var r := _skills.publish(_skills.writing(p), float(absi(hash([seed, p["id"], clock.day(), "copie"])) % 100) / 100.0)
+				economy = _purse.pay(economy, Business.OUTSIDE, hh, int(int(r["cents"]) * _cpi()), "diritti del libro", clock.day(), 0)["state"]
+				news.append("%s %s ha pubblicato un libro: %s, %d copie." % [p["first_name"], p["surname"], r["review"], r["copies"]])
+				Log.info("World", "libro: %s, %d copie" % [p["id"], r["copies"]])
+	var me := _me()
+	_skills.live(me, weeks)
+	_skills.sync(me)
+	return news
+
+
+## One session of the player: it stands for the same time every day of the
+## stretch a played day is worth. The second of the day is worth half.
+func _train(id: String, way: String, hours: float, focus: float = 1.0, by: float = 100.0) -> void:
+	var me := _me()
+	if int(me.get("day", -1)) != clock.day():
+		me["day"] = clock.day()
+		me["sessions"] = 0
+	_skills.learn(me, id, way, hours * 7.0 * Calendar.weeks(), focus * pow(float(_skills.data["player"]["tired"]), int(me["sessions"])), by)
+	_skills.sync(me)
+	me["sessions"] = int(me["sessions"]) + 1
+	fast_forward(clock.total_minutes + hours * 60.0)
+	_message_cell = player_cell()
+
+
+## The best teacher of `id` among the people who like the player, {} if none.
+func _mentor(id: String) -> Dictionary:
+	var best := {}
+	var top := maxf(float(_skills.data["player"]["teacher"]), _skills.level(_me(), id) + 5.0)
+	for p: Dictionary in living():
+		if int(p["age"]) >= 18 and not p.get("tourist", false) and int(relations.get(p["id"], {}).get("warmth", 0)) >= int(_skills.data["player"]["friend"]) and _skills.level(_skilled(p), id) >= top:
+			top = _skills.level(p, id)
+			best = p
+	return best
+
+
+## Fields of the professions that ask for a degree: outside university only
+## books are open to the player.
+func _closed_field(id: String) -> bool:
+	var jobs: Array = (_skills.data["jobs"] as Dictionary).keys().filter(func(j: String) -> bool: return _skills.field(j) == id)
+	return jobs.all(func(j: String) -> bool: return _study["years"].has(j) and not j in _estate()["study"].get("done", []))
+
+
+func _skills_choice(id: String) -> void:
+	var me := _me()
+	var c: Dictionary = _skills.data["player"]
+	var hours := float(c["hours"])
+	var options: Array = []
+	if id in ["skills", "fields"]:
+		var ids: Array = (_skills.data["skills" if id == "skills" else "fields"] as Dictionary).keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return _skills.level(me, a) > _skills.level(me, b))
+		if id == "skills":
+			options = [{"id": "fields", "label": "Mestieri e specializzazioni"}, {"id": "write", "label": "Scrivi un libro\n%d%%" % int(100.0 * float(me.get("draft", 0.0)) / float(_skills.data["book"]["weeks"]))}]
+		for i: String in ids:
+			options.append({"id": "s:" + i, "label": "%s: %d" % [_skills.def(i)["name"], roundi(_skills.level(me, i))]})
+		_ask("skills", "Competenze", "Si impara leggendo, facendo, lavorando e da chi è più bravo. Ogni seduta dura %d ore; la seconda del giorno rende la metà." % int(hours), options)
+		return
+	_message_cell = player_cell()
+	if id == "write":
+		var b: Dictionary = _skills.data["book"]
+		if int(me.get("wrote", -1)) == clock.day():
+			_hud.show_message("Il tuo libro", "Per oggi hai scritto abbastanza.")
+			return
+		me["wrote"] = clock.day()
+		me["draft"] = float(me.get("draft", 0.0)) + Calendar.weeks()
+		_train("literature", "practice", hours)
+		_skills.learn(me, "creativity", "practice", hours * 3.0 * Calendar.weeks())
+		if float(me["draft"]) < float(b["weeks"]):
+			_hud.show_message("Il tuo libro", "Hai scritto per %d ore. Il libro è al %d%%." % [int(hours), int(100.0 * float(me["draft"]) / float(b["weeks"]))])
+		else:
+			me["draft"] = 0.0
+			var r := _skills.publish(_skills.writing(me), float(absi(hash([int(population.get("seed", 0)), clock.day(), "mio libro"])) % 100) / 100.0)
+			var cents := int(int(r["cents"]) * _cpi())
+			if cents > 0 and not economy.is_empty():
+				economy = _purse.pay(economy, Business.OUTSIDE, Purse.PLAYER, cents, "diritti del libro", clock.day(), clock.minute_of_day())["state"]
+			_hud.show_message("Il tuo libro è uscito", "La critica: %s. Copie vendute: %d. Incassi %s." % [r["review"], r["copies"], Purse.money(cents)])
+		save_world()
+		return
+	var skill := id.get_slice(":", 1)
+	var closed: bool = _skills.data["fields"].has(skill) and _closed_field(skill)
+	var mentor := _mentor(skill) if not closed else {}
+	var price := {"read": int(c["book"]), "practice": int(c["practice"]), "course": int(c["course"]), "mentor": int(c["lesson"])}
+	for w: String in price:
+		price[w] = int(int(price[w]) * _cpi() * Calendar.weeks())
+	if id.begins_with("s:"):
+		for w: String in price:
+			if closed and w != "read" or w == "mentor" and mentor.is_empty():
+				continue
+			options.append({"id": "w:%s:%s" % [skill, w], "label": "%s%s\n%s" % [_skills.data["sources"][w]["label"], " da " + str(mentor["first_name"]) if w == "mentor" else "", Purse.money(price[w])]})
+		options.append({"id": "skills", "label": "Indietro"})
+		_ask("skills", _skills.def(skill)["name"], _skills.describe(me, skill) + "." + (" Senza la laurea puoi solo leggere." if closed else ""), options)
+		return
+	var way := id.get_slice(":", 2)
+	var to := str(mentor.get("household", Business.OUTSIDE)) if way == "mentor" else Business.OUTSIDE
+	if not price.has(way) or not _charge(to, price[way], "imparare"):
+		return
+	if way == "mentor":
+		_earn(to, price[way], "")
+	var before := _skills.level(me, skill)
+	_train(skill, way, hours, 1.0 if way != "mentor" else 0.7 + _skills.level(mentor, "teaching") / 150.0, _skills.level(mentor, skill) if way == "mentor" else 100.0)
+	_hud.show_message(_skills.def(skill)["name"], "%s: da %.1f a %.1f." % ["Lezione finita" if way in ["mentor", "course"] else "Fatto", before, _skills.level(me, skill)]
+		+ (" Da solo, così, non vai più avanti: cambia metodo." if _skills.level(me, skill) - before < 0.05 else ""))
+	save_world()
+
+
+func _order_price(id: String) -> int:
+	return _shop.order_price(id, int(population.get("seed", 0)), clock.day() / 7, _cpi())
+
+
+## Objects ordered by phone (D-171): a shop of the town sells them, or outside.
+func _orders_choice(id: String) -> void:
+	var groups: Array = _shop.catalogue.get("groups", [])
+	var options: Array = []
+	if id == "orders":
+		for i in groups.size():
+			options.append({"id": "c:%d" % i, "label": groups[i]["label"], "icon": str((groups[i]["items"] as Dictionary).keys()[0]).trim_prefix("obj_")})
+		_ask("orders", "Compra", "Cosa ti serve?", options)
+		return
+	if id.begins_with("c:"):
+		var g: Dictionary = groups[int(id.substr(2))]
+		for o: String in g["items"]:
+			if int(player.get("age", 18)) >= 18 or not g["items"][o].get("adults_only", false):
+				options.append({"id": o, "label": "%s\n%s" % [g["items"][o]["label"], Purse.money(_order_price(o))], "icon": o.trim_prefix("obj_")})
+		options.append({"id": "orders", "label": "Indietro"})
+		_ask("orders", g["label"], "", options)
+		return
+	_message_cell = player_cell()
+	var cents := _order_price(id)
+	if cents <= 0:
+		return
+	if not economy.is_empty():
+		if Purse.balance(economy, Purse.PLAYER) < cents:
+			_charge(Business.OUTSIDE, cents, "")  # says how much is missing
+			return
+		var job := ""
+		for g: Dictionary in groups:
+			if g["items"].has(id):
+				job = g["job"]
+		if job == "":
+			_charge(Business.OUTSIDE, cents, "ordine")
+		else:
+			_order(Purse.PLAYER, job, cents, "ordine")
+	goods = Shop.add(goods, id, 1)
+	Log.info("World", "ordine: %s" % id)
+	_hud.show_message("Consegnato", "%s, %s. È in tasca: puoi usarlo o regalarlo." % [_shop.item(id)["label"], Purse.money(cents)])
+	save_world()
+
+
+## Using an object: free practice of its skill, if it has one.
+func _use_object(id: String) -> void:
+	var it := _shop.item(id)
+	_message_cell = player_cell()
+	if not it.has("skill"):
+		_hud.show_message(it["label"], "È tuo. Puoi tenerlo o regalarlo.")
+		return
+	var s: String = it["skill"]
+	var before := _skills.level(_me(), s)
+	_train(s, "practice", float(_skills.data["player"]["hours"]))
+	_hud.show_message(it["label"], "%s: da %.1f a %.1f." % [_skills.def(s)["name"], before, _skills.level(_me(), s)])
+	save_world()
+
+
+func _dish_cost() -> int:
+	return int(500.0 * _cpi() * (1.3 - 0.6 * _skills.level(_me(), "cooking") / 100.0))
+
+
+## A dish cooked at home: better cooks waste less and burn less.
+func _cook() -> void:
+	if not _charge("bld_alimentari", _dish_cost(), "ingredienti"):
+		return
+	var q := _skills.level(_me(), "cooking") + absi(hash([int(population.get("seed", 0)), clock.total_minutes, "piatto"])) % 31 - 15
+	_train("cooking", "practice", 1.0, 1.0 if q >= 12.0 else 0.7)
+	var dish := "dish_chef" if q >= 70.0 else "dish_good" if q >= 42.0 else "dish_plain"
+	if q >= 12.0:
+		goods = Shop.add(goods, dish, 1)
+	_hud.show_message("Cucina", "Si è bruciato tutto. La prossima andrà meglio." if q < 12.0 else "%s. È in tasca: puoi mangiarlo o regalarlo." % _shop.item(dish)["label"])
+	save_world()
+
+
+func _self_repair(t: Dictionary) -> int:
+	return clampi(roundi(10.0 + 0.7 * _skills.level(_me(), "repair") + 0.3 * _skills.level(_me(), _skills.field(t["job"]))), 5, 98)
+
+
+## What a villager is good at, for who knows them a little.
+func _good_at(p: Dictionary) -> String:
+	if int(relations.get(p["id"], {}).get("familiarity", 0)) < 20:
+		return ""
+	var out := PackedStringArray()
+	for i: String in _skills.best(_skilled(p)):
+		if _skills.level(p, i) >= 50.0:
+			out.append("%s (%s)" % [_skills.def(i)["name"], _chains().level(_skills.level(p, i) / 100.0)])
+	return ", ".join(out)
+
+
+## Empathy: what the player senses of someone's character.
+func _read_person(p: Dictionary) -> String:
+	if _skills.level(_me(), "empathy") + int(relations.get(p["id"], {}).get("familiarity", 0)) < 80.0:
+		return ""
+	var t: Array = (_gen.traits_cat["traits"] as Array).duplicate()
+	t.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absi(int(p["traits"][a["id"]]) - 50) > absi(int(p["traits"][b["id"]]) - 50))
+	var out := PackedStringArray()
+	for x: Dictionary in t.slice(0, 2):
+		out.append("%s %s" % [str(x["name"]), "alta" if int(p["traits"][x["id"]]) > 50 else "bassa"])
+	return ", ".join(out) + "."
+
+
 func _study_choice(id: String) -> void:
 	var s: Dictionary = _estate()["study"]
 	var fee := int(float(_study["tuition"]) * _cpi() * Calendar.weeks())
@@ -8848,6 +9227,7 @@ func _study_choice(id: String) -> void:
 				return
 			s["day"] = clock.day()
 			s["weeks"] = float(s.get("weeks", 0.0)) + Calendar.weeks()
+			_skills.degree(_me(), s["job"], Calendar.weeks())
 			clock.total_minutes += int(_study["hours"]) * 60
 			var need := int(_study["years"][s["job"]]) * 52.0
 			var name := str(_job_def(s["job"]).get("name", s["job"]))

@@ -50,10 +50,9 @@
 	"freight": 0.02,
 	"carrier_wage": 0.4,
 	"luxury_power": 0.5,
-	"skill": {"base": 0.2, "talent": 0.35, "experience": 0.4, "from_age": 20, "full_years": 20},
 	"levels": [[0.8, "esperto"], [0.65, "specializzato"], [0.45, "qualificato"], [0.0, "apprendista"]],
-	"usual_skill": 0.58,
-	"usual_fame": 55,
+	"usual_skill": 0.69,
+	"usual_fame": 60,
 	"fame_weeks": 26,
 	"works_pct": 1.5,
 	"works": [

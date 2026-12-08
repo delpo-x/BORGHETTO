@@ -38,7 +38,7 @@ static func holders(people: Array) -> Dictionary:
 
 
 ## vm: VillagerMoney (payer_of, wage, data.wage_by_job); jobs: {id: job}.
-func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, adult: int, seed: int, day: int, favour: Dictionary = {}) -> Dictionary:
+func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, adult: int, seed: int, day: int, favour: Dictionary = {}, able := Callable()) -> Dictionary:
 	var res := {"hired": [], "let_go": [], "vacant": {}}
 	var held := holders(people)
 	var payroll := {}
@@ -94,6 +94,8 @@ func week(people: Array, jobs: Dictionary, economy: Dictionary, vm: RefCounted, 
 				if job.has("gender") and p.get("gender", "") != job["gender"]:
 					continue
 				var s := -float(age) * 0.5 + float(absi(hash([seed, p["id"], day, "assunzione"])) % 100) * 0.3 + float(favour.get(p["id"], 0))  # D-121: a good word
+				if able.is_valid():
+					s += 60.0 * float(able.call(p, j))  # D-169: who knows the job
 				if s > best_score:
 					best_score = s
 					best = p

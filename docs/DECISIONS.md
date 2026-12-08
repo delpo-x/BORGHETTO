@@ -1690,3 +1690,26 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Chi:** idraulico, elettricista, muratore, falegname, fabbro, tassista, camionista, corriere. La loro famiglia parte senza auto propria; se ne ha una, quando si rompe la vende.
 - **Chi paga:** la bottega; un'azienda di fuori per tassista, camionista e corriere; per idraulico, elettricista e muratore la loro ditta, che mette da parte fino al 15% dei compensi finché ha due riparazioni in cassa.
 - **Giocatore:** può essere assunto come idraulico, elettricista o muratore quando il posto è libero, con sede in officina. La ditta incassa i lavori, paga lo stipendio e gli gira quello che supera la riserva. Il furgone si usa dal telefono.
+
+## D-169 — Competenze, apprendimento ed esperienza
+
+- **Richiesta del committente:** stesse regole per abitanti e giocatore, nessun bonus nascosto; modello misto: le competenze generali sono aperte a tutti, le professioni regolate chiedono gli studi.
+- **Scelta:** 20 competenze generali e 36 specializzazioni. Ognuna ha conoscenza, pratica ed esperienza da 0 a 100, più una predisposizione personale. Ogni mestiere lascia la sua impronta.
+- **Come si impara:** lettura, esercizio, lezione da un amico più bravo, corso, scuola, lavoro, vita di tutti i giorni. Ogni via ha un limite: i libri non danno la mano, l'esercizio non dà la teoria. Più si sa, più è lento. Si dimenticano piano solo le abilità pratiche non usate.
+- **Effetti:** clienti, tariffe e fama dei mestieri, assunzioni, paga del giocatore (0,85-1,25), piatti cucinati in casa, riparazioni fai da te, persuasione, qualità dell'insegnamento, libri scritti e venduti, carattere degli altri intuito con l'empatia.
+- **Non fatto:** competenze nel motore dei piani liberi, sconti per il giocatore che sa trattare.
+- **Prova:** quattro paesi per due anni, 151-154 abitanti nei paesi letti, Comune tra 79.000 e 81.000 €. La prova è di prima che l'apprendimento del giocatore fosse reso più veloce.
+
+## D-170 — Movimenti
+
+- **Richiesta del committente:** tutte le animazioni che una persona può fare.
+- **Scelta:** nuove pose per i 26 corpi, ricavate dal foglio che c'era già. Correre, accucciarsi, strisciare, scavalcare, sdraiarsi, sedersi per terra, saltare, ballare, salutare, esultare, applaudire, mani in alto, inginocchiarsi, ginnastica. Maiusc corre, C accuccia, pulsante «Movimenti» per tutto il resto.
+- **Effetti:** da accucciati o a terra si è notati a 0,3 volte la distanza e chi insegue rinuncia a metà distanza. Gli abitanti ballano e applaudono alle feste, colpiscono nelle risse, scappano correndo, cadono a terra.
+
+## D-171 — Oggetti della vita di tutti i giorni
+
+- **Richiesta del committente:** un set completo degli oggetti che si trovano nelle vite delle persone, pronto per desideri e azioni.
+- **Scelta:** dal telefono, «Compra: ordina qualcosa». Vende il negozio del paese di quel ramo, o un venditore di fuori se non c'è. Consegna immediata.
+- **Prezzi:** nessun prezzo fisso: domanda e offerta, con l'offerta che cambia ogni settimana, per l'indice dei prezzi.
+- **Uso:** il cibo si mangia; molti oggetti servono a esercitarsi gratis in una competenza (padella, chitarra, microscopio); tutto si può regalare. Gli altri per ora si possiedono soltanto.
+- **Dati:** `data/definitions/economy/catalogue.json`.

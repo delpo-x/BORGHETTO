@@ -19,6 +19,9 @@ var facing := Vector2i.DOWN
 var sway := 0.0
 var slow := 1.0
 var _t := 0.0
+var action := ""             # crouch, crawl, lie, dance... (D-170), VillagerSprite.ANIMS
+var running := false         # on until pressed again; Shift runs while held
+var _act_until := INF
 var _moving := false
 var _body := 0               # row of the body sheet (D-065)
 var _hairstyle := ""         # hair layer over the body (D-068)
@@ -55,11 +58,14 @@ func _physics_process(_delta: float) -> void:
 	if sway > 0.0 and v.length() > 0.1:
 		# Weaving walk: the heading swings slowly, more the drunker.
 		v = v.rotated(sin(_t * 2.3) * 0.7 * sway + sin(_t * 5.1) * 0.25 * sway)
-	velocity = v * SPEED * slow * (1.0 - 0.35 * sway)
+	if _t > _act_until or action != "" and v.length() > 0.1 and not action in ["crouch", "crawl"]:
+		do("")
+	_fast = (running or Input.is_action_pressed("run")) and action == "" and sway <= 0.0
+	velocity = v * SPEED * slow * (1.0 - 0.35 * sway) * (1.6 if _fast else 0.45 if action == "crouch" else 0.25 if action == "crawl" else 1.0)
 	move_and_slide()
 	var was := _moving
 	_moving = velocity.length() > 1.0
-	if _moving or was:
+	if _moving or was or action != "":
 		queue_redraw()
 	if v.length() > 0.2:
 		var new_facing := Vector2i(signi(roundi(v.x)), 0) if absf(v.x) > absf(v.y) else Vector2i(0, signi(roundi(v.y)))
@@ -68,7 +74,27 @@ func _physics_process(_delta: float) -> void:
 			queue_redraw()
 
 
+var _fast := false
+
+
+## Starts an action, for `seconds` if given; "" stops.
+func do(what: String, seconds: float = INF) -> void:
+	action = what
+	_act_until = _t + seconds
+	queue_redraw()
+
+
+## Low and slow: harder to notice (D-170).
+func is_low() -> bool:
+	return action in ["crouch", "crawl", "lie"]
+
+
 func _draw() -> void:
+	var view := VillagerSprite.view_for(Vector2(facing), 0)
+	if action != "" or _fast and _moving:
+		var name := "run" if action == "" else "sneak" if action == "crouch" and _moving else action
+		VillagerSprite.draw_act(self, name, _t, view, Vector2.ZERO, 1.0, _body, _hairstyle, A11y.reduce_motion() or action == "crawl" and not _moving)
+		return
 	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_t, _moving)
 	var pose := VillagerSprite.Pose.STAND if A11y.reduce_motion() else VillagerSprite.step_pose(_t, _moving)
 	VillagerSprite.draw(self, VillagerSprite.view_for(Vector2(facing), 0), Vector2.ZERO, 1.0, m.x, m.y, _body, _hairstyle, pose)

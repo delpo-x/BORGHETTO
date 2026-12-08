@@ -243,3 +243,17 @@ Fatti l'8 dicembre 2026 insieme al terzo elenco, otto pezzi per immagine (`arred
 - [x] Mezzi di lato, verso sinistra: `bicycle_side` (40 px), `scooter_side` (36 px).
 - [ ] Vestiti indossati: queste sono icone. Per vederli addosso servono strati per i 26 corpi, nelle viste e nelle pose del foglio.
 - Difetti noti: il cestino della bicicletta è vuoto e quasi solo contorno; la pulsantiera dei campanelli ha un piedistallo; il festone ha i pali, quindi non si affianca; auto, furgone e scooter somigliano a modelli veri; i fiori e il giornalaio hanno poco dettaglio a questa misura.
+
+## 11. Oggetti della vita di tutti i giorni (D-171)
+
+Fogli originali in `art_ref/arredi/oggetti/`, venti icone per foglio, ritagliate a 32 px con `tools/sprites/sheet_to_native.py --rows 4 --icon 32 --holes`. Ogni icona è `assets/sprites/furniture/item_<nome>.png`; quelle che si possono comprare sono in `data/definitions/economy/catalogue.json`.
+
+- [x] Icone: kitchen, fruit, pantry, home, bath, tech, school, health, camp, toys, build, value, sport, misc.
+- [x] Mobili (`f_home`): armchair, coffee_table, floor_lamp, bunk_bed, desk, nightstand, bathtub, shower, washing_machine, dishwasher, stove, microwave. Vista di tre quarti, diversa da quella frontale degli arredi già in gioco.
+- [x] Mezzi di lato, verso sinistra (`f_cars`): motorcycle, kick_scooter, van, bus, fire_truck, camper, tractor, excavator, tutti `_side`.
+- [x] Mobili (`f_home2`): fireplace, piano, grandfather_clock, chest_of_drawers, shoe_rack, coat_stand, ironing_board, high_chair, stroller, dog_house, aquarium, radiator.
+- [x] Parco e cortile (`f_park`): swing, slide, seesaw, sandbox, picnic_table, trash_bin, dumpster, mailbox, barbecue, beehive, well, clothesline.
+- [x] Locali (`f_shop`): treadmill, weight_bench, pool_table, table_football, arcade, slot_machine, hospital_bed, dentist_chair, cash_register, vending_machine, cash_machine, shopping_trolley.
+- [x] Campagna e strada (`f_farm`): fence, gate, tall_ladder, scarecrow, greenhouse, hay_bale, traffic_cone, road_barrier, rowing_boat, lion_statue, flag_pole, wood_stack.
+- [x] Natura (`f_nature`): bush, pine, dead_tree, tree_stump, rock, pond, wild_flowers, cypress, olive_tree, fallen_log, red_mushrooms, berry_bush.
+- [ ] Mobili e mezzi nuovi non sono ancora piazzati nelle mappe.

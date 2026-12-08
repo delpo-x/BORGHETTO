@@ -195,20 +195,144 @@ def seat_of(f, n):
 	return out
 
 
+# D-170: run, crouch, climb, arms up, hit, carry. Arms are cut from the front view.
+ARM = 7
+
+
+def shoulder_of(f):
+	return int(np.where((f[..., 4] == 40).sum(axis=1) >= 6)[0][0]) + 3
+
+
+def arm_of(f, sh, hand, right):
+	"""The hanging arm of a front or back frame as a straight strip, shoulder first."""
+	rows = []
+	for y in range(sh, hand):
+		xs = np.where(f[y, :, 3] > 0)[0]
+		a = xs.max() - ARM + 1 if right else xs.min()
+		rows.append(f[y, a:a + ARM])
+	return np.array(rows)
+
+
+def no_arm(f, sh, hand, right):
+	"""The same frame without that arm: the side of the body gets an outline."""
+	out = f.copy()
+	for y in range(sh + 3, hand):
+		xs = np.where(f[y, :, 3] > 0)[0]
+		a, b = (xs.max() - ARM + 2, xs.max() + 1) if right else (xs.min(), xs.min() + ARM - 1)
+		out[y, a:b] = 0
+		edge = a - 1 if right else b
+		if y < hand - 2 and out[y, edge, 3] > 0:
+			out[y, edge] = (20, 18, 22, 255, 200, 20, 0, 255)
+	return out
+
+
+def paste(out, strip, y, x):
+	h, w = strip.shape[:2]
+	y0, x0 = max(0, -y), max(0, -x)
+	part = strip[y0:min(h, FH - y), x0:min(w, FW - x)]
+	dst = out[y + y0:y + y0 + part.shape[0], x + x0:x + x0 + part.shape[1]]
+	sel = part[..., 3] > 0
+	dst[sel] = part[sel]
+
+
+def raised(f, sh, hand, right):
+	xs = np.where(f[sh + 2, :, 3] > 0)[0]
+	x = xs.max() - ARM + 2 if right else xs.min() - 1
+	strip = arm_of(f, sh, hand, right)
+	out = no_arm(f, sh, hand, right)
+	for i, r in enumerate(strip):
+		paste(out, r[None], sh + 4 - i, x + int(round(i * 0.45)) * (1 if right else -1))
+	return out
+
+
+def forward(f, front, sh, hand, left, up=0):
+	"""A side view with the arm stretched out in front of it."""
+	out = f.copy()
+	for y, x in zip(*np.where(f[..., 4] == 120)):   # the hanging hand disappears
+		if y > sh + 8:
+			near = [c for d in range(1, 8) for c in (x - d, x + d) if 0 <= c < FW and f[y, c, 3] > 0 and f[y, c, 4] in (40, 160)]
+			out[y, x] = f[y, near[0]] if near else f[y, x]
+	strip = arm_of(front, sh, hand, False).transpose(1, 0, 2)   # shoulder left, hand right
+	mid = int(np.mean(np.where(f[sh + 4, :, 3] > 0)[0]))
+	paste(out, strip[:, ::-1] if left else strip, sh + 3 - up, mid - strip.shape[1] + 2 if left else mid - 2)
+	return out
+
+
+def held(f, sh, hand, arms):
+	"""Front view, hands in front of the chest."""
+	out = f
+	for right in arms:
+		strip = arm_of(f, sh, hand, right)
+		mid = int(np.mean(np.where(f[sh + 4, :, 3] > 0)[0]))
+		out = no_arm(out, sh + 8, hand, right)
+		paste(out, strip[-9:], sh + 5, mid + (1 if right else -ARM))
+	return out
+
+
+def run_of(f, top, spread, lift, leg_up):
+	"""A long step: the legs open more and more towards the feet."""
+	out = f.copy()
+	out[top:] = 0
+	ys, xs = np.where(f[top:, :, 3] > 0)
+	mid = int(np.mean(xs))
+	depth = ys.max() + 1
+	for leg in (1 - leg_up, leg_up):
+		sel = (xs >= mid) == bool(leg)
+		y, x = ys[sel], xs[sel]
+		move = np.round(spread * y / depth).astype(int)
+		out[y + top - np.round((lift if leg == leg_up else 0) * y / depth).astype(int), np.clip(x + (move if leg else -move), 0, FW - 1)] = f[y + top, x]
+	return out
+
+
+def more_poses(view, f, front, top, n):
+	"""RUN_A, RUN_B, CROUCH, UP_A, UP_B, ARMS, HIT, CARRY for a view."""
+	sh = shoulder_of(front)
+	hand = max([y for y in range(sh + 8, top + 8) if (front[y, np.where(front[y, :, 3] > 0)[0].min():][:8, 4] == 120).sum() >= 2] or [top - 2]) + 2
+	runs = [run_of(f, top, 2 if view < 2 else 6, 6 if view < 2 else 4, k) for k in (0, 1)]
+	crouch = seat_of(f, n)
+	if view < 2:
+		up = [run_of(raised(f, sh, hand, bool(k)), top, 1, 6, 1 - k) for k in (0, 1)]
+		arms = raised(f, sh, hand, False)
+		right = raised(f, sh, hand, True)
+		half = int(np.mean(np.where(f[sh + 4, :, 3] > 0)[0]))
+		arms[:, half:] = right[:, half:]
+		hit = held(f, sh, hand, [True]) if view == 0 else no_arm(f, sh + 8, hand, True)
+		carry = held(f, sh, hand, [False, True]) if view == 0 else no_arm(no_arm(f, sh + 8, hand, True), sh + 8, hand, False)
+	else:
+		left = view == 3
+		a = forward(f, front, sh, hand, left, 10)
+		b = forward(f, front, sh, hand, left, 4)
+		up = [run_of(a, top, 2, 6, 0), run_of(b, top, 2, 6, 1)]
+		arms = a
+		hit = forward(f, front, sh, hand, left)
+		carry = forward(f, front, sh, hand, left, -5)
+	return runs + [crouch] + up + [arms, hit, carry]
+
+
+CROUCH = []
 # poses: the same moves on picture and mask, stacked in 8 channels
 both = np.dstack([np.asarray(sheet), mask])
-wide = np.zeros((both.shape[0], FW * 16, 8), np.uint8)
+wide = np.zeros((both.shape[0], FW * 48, 8), np.uint8)
 wide[:, :both.shape[1]] = both
 for row in range(len(BODIES)):
 	ys = slice(row * FH, row * FH + FH)
 	top = crotch_of(both[ys, :FW])
+	CROUCH.append(int((FH - FEET_GAP - 4 - top) * 0.75) + 4)
 	for col in range(4):
 		f = both[ys, col * FW:(col + 1) * FW]
 		for pose in (0, 1):
 			x = (4 + pose * 4 + col) * FW
 			wide[ys, x:x + FW] = step_of(f, top, 1 if col < 2 else 2, 2 if col < 2 else 1, pose)
 		wide[ys, (12 + col) * FW:(13 + col) * FW] = seat_of(f, SIT[row])
+		for i, g in enumerate(more_poses(col, f, both[ys, :FW], top, CROUCH[-1])):
+			x = (16 + i * 4 + col) * FW
+			wide[ys, x:x + FW] = g
 wide[..., 7] = 255
+with open('assets/sprites/villager/hair.json') as f:
+	hair = json.load(f)
+hair['crouch'] = CROUCH   # rows the head goes down when crouching (D-170)
+with open('assets/sprites/villager/hair.json', 'w') as f:
+	json.dump(hair, f, indent=1)
 Image.fromarray(wide[..., :4].copy(), 'RGBA').save('assets/sprites/villager/villager_sheet.png')
 Image.fromarray(wide[..., 4:].copy(), 'RGBA').save('assets/sprites/villager/villager_mask.png')
 

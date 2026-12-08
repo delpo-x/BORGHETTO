@@ -1,6 +1,6 @@
 extends RefCounted
 ## Social operations v1, composed from the menu (GDD §18.4, §18.5; D-023
-## in §3.6). The player has no social abilities: they pick levers, and the
+## in §3.6). The player picks levers, their persuasion counts too (D-169), and the
 ## game keeps only the levers that are true (the player really knows that
 ## fact about the villager). Strength = base + per_lever x levers. A lie is
 ## a false lever: the villager's social insight may catch it.
@@ -118,6 +118,7 @@ func resolve(op: String, npc: Dictionary, target: Dictionary, levers: Array, ctx
 			true_levers += 1
 	var s: Dictionary = data["strength"]
 	var strength := mini(int(s["max"]), int(s["base"]) + int(s["per_lever"]) * true_levers)
+	strength = maxi(0, strength + int(ctx.get("skill", 0)))  # D-169: how persuasive the player is
 	var insight := int(npc.get("social", {}).get("social_insight", 50))
 	if data["lie"]["id"] in levers:
 		# Caught once, the villager is on guard against the player's lies.

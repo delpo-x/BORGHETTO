@@ -42,6 +42,9 @@ var drunk := false
 var _wobble_t := 0.0
 var _view := 0
 var _step_t := 0.0
+var act := ""                # what they are doing while still (D-170), VillagerSprite.ANIMS
+var _act_t := 0.0
+var hurry := false           # running away
 var seated := -1             # view when sitting down at the end of the path, -1 = stands (D-123)
 
 
@@ -89,7 +92,7 @@ func step(delta: float) -> void:
 	_shift(delta)
 	if waiting:
 		return
-	var budget := SPEED * delta
+	var budget := SPEED * delta * (2.0 if hurry else 1.0)
 	while budget > 0.0 and not _path.is_empty():
 		var to := _path[0]
 		var d := position.distance_to(to)
@@ -113,6 +116,9 @@ func _shift(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if (act != "" or hurry) and not A11y.reduce_motion():
+		_act_t += delta
+		queue_redraw()
 	if drunk and not A11y.reduce_motion():
 		_wobble_t += delta
 		queue_redraw()
@@ -191,6 +197,17 @@ func hide_bubble() -> void:
 		_bubble = null
 
 
+## Does something for `seconds` (0 = until told otherwise).
+func do(what: String, seconds: float = 0.0) -> void:
+	act = what
+	queue_redraw()
+	if seconds > 0.0:
+		get_tree().create_timer(seconds).timeout.connect(func() -> void:
+			if is_instance_valid(self) and act == what:
+				act = ""
+				queue_redraw())
+
+
 func _vanish() -> void:
 	_vanish_at_end = false
 	vanished.emit(npc_id)
@@ -201,6 +218,9 @@ func _draw() -> void:
 	var k := 0.7 if _small else 1.0
 	var at := _side + (Vector2(sin(_wobble_t * 2.0) * 1.5, 0.0) if drunk else Vector2.ZERO)
 	var m := Vector2.ZERO if A11y.reduce_motion() else VillagerSprite.step_motion(_step_t, is_walking() and not waiting)
+	if act != "" and not is_walking() or hurry and is_walking():
+		VillagerSprite.draw_act(self, "run" if is_walking() else act, _act_t, _view, at, k, _body, _hairstyle, A11y.reduce_motion())
+		return
 	if seated >= 0 and not is_walking():
 		# On a bench seen from behind the head must show over its back.
 		VillagerSprite.draw(self, seated, at - Vector2(0.0, 9.0 if seated == VillagerSprite.View.BACK else 3.0), k, 0.0, 0.0, _body, _hairstyle, VillagerSprite.Pose.SIT)

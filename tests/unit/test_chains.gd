@@ -43,8 +43,8 @@ func test_a_rival_takes_customers() -> void:
 
 
 func test_skill_and_name_change_the_rate() -> void:
-	assert_true(c.rate(0.3, 35.0) < 0.85 and c.rate(0.9, 75.0) > 1.2)
-	assert_near(c.rate(0.58, 55.0), 1.0, 0.001)
+	assert_true(c.rate(0.3, 35.0) < 0.85 and c.rate(0.9, 75.0) > 1.1)
+	assert_near(c.rate(0.69, 60.0), 1.0, 0.001)
 	assert_true(c.fame(60.0, 0.6, 0.5, 10.0) < 60.0, "il lavoro in ritardo rovina il nome")
 
 

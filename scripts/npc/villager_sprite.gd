@@ -27,7 +27,54 @@ const PANTS := [Color("#2c3731"), Color("#2b2f3a"), Color("#3d3228"), Color("#3a
 
 enum View { FRONT, BACK, RIGHT, LEFT }
 ## Column groups of the sheet: 4 views each.
-enum Pose { STAND, STEP_A, STEP_B, SIT }
+enum Pose { STAND, STEP_A, STEP_B, SIT, RUN_A, RUN_B, CROUCH, UP_A, UP_B, ARMS, HIT, CARRY }
+## Things a body can do (D-170): poses in turn, `hz` of them a second; turn =
+## radians, lying on one side; lift px; hop px, sway radians. side: seen from
+## the side only, when lying.
+const ANIMS := {
+	"run": {"poses": [Pose.RUN_A, Pose.STAND, Pose.RUN_B, Pose.STAND], "hz": 9.0, "hop": 1.6},
+	"crouch": {"poses": [Pose.CROUCH]},
+	"sneak": {"poses": [Pose.CROUCH], "hz": 3.0, "sway": 0.06},
+	"crawl": {"poses": [Pose.UP_A, Pose.UP_B], "hz": 3.0, "turn": 1.45, "side": true},
+	"lie": {"poses": [Pose.STAND], "turn": 1.57},
+	"sleep": {"poses": [Pose.STAND], "turn": 1.57},
+	"swim": {"poses": [Pose.UP_A, Pose.ARMS, Pose.UP_B, Pose.ARMS], "hz": 4.0, "turn": 1.3, "side": true},
+	"sit": {"poses": [Pose.SIT]},
+	"climb": {"poses": [Pose.UP_A, Pose.UP_B], "hz": 5.0},
+	"jump": {"poses": [Pose.ARMS], "hz": 4.0, "hop": 9.0},
+	"cheer": {"poses": [Pose.ARMS, Pose.STAND], "hz": 4.0, "hop": 2.0},
+	"surrender": {"poses": [Pose.ARMS]},
+	"wave": {"poses": [Pose.UP_A, Pose.STAND], "hz": 3.0},
+	"dance": {"poses": [Pose.UP_A, Pose.STEP_B, Pose.UP_B, Pose.STEP_A], "hz": 4.0, "hop": 1.5, "sway": 0.12},
+	"hit": {"poses": [Pose.HIT]},
+	"clap": {"poses": [Pose.CARRY, Pose.HIT], "hz": 6.0},
+	"work": {"poses": [Pose.HIT, Pose.UP_A], "hz": 2.5},
+	"carry": {"poses": [Pose.CARRY]},
+	"kneel": {"poses": [Pose.CROUCH]},
+	"exercise": {"poses": [Pose.CROUCH, Pose.ARMS], "hz": 2.0},
+	"shiver": {"poses": [Pose.CARRY], "hz": 12.0, "sway": 0.05},
+}
+
+
+## {pose, bob, tilt, view} of an action at time `t`.
+static func act(name: String, t: float, view: int, still: bool) -> Dictionary:
+	var a: Dictionary = ANIMS[name]
+	var hz := 0.0 if still else float(a.get("hz", 0.0))
+	var list: Array = a["poses"]
+	var beat := t * hz
+	var turn := float(a.get("turn", 0.0))
+	if a.get("side", false) and view < View.RIGHT:
+		view = View.RIGHT
+	return {"pose": list[int(beat) % list.size()], "view": view, "bob": absf(sin(beat * PI)) * float(a.get("hop", 0.0)) if hz > 0.0 else 0.0,
+		"tilt": (-turn if view == View.LEFT else turn) + sin(beat * PI) * float(a.get("sway", 0.0))}
+
+
+## Draws a body doing something. Who lies down is centred on the spot.
+static func draw_act(item: CanvasItem, name: String, t: float, view: int, offset: Vector2, k: float, body: int, hair: String, still: bool) -> void:
+	var a := act(name, t, view, still)
+	if absf(float(a["tilt"])) > 1.0:
+		offset += Vector2(-signf(a["tilt"]) * WORLD_HEIGHT * k / 2.0, -2.0)
+	draw(item, a["view"], offset, k, a["bob"], a["tilt"], body, hair, a["pose"])
 
 
 static func material(clothes: Color, hair: Color, skin: Color, pants: Color, beard: bool) -> ShaderMaterial:
@@ -88,7 +135,7 @@ static func draw(item: CanvasItem, view: int, offset: Vector2, k: float = 1.0, b
 	var row := hair_row(hair, body)
 	if row >= 0:
 		var shift: Array = hair_data()["heads"][body][view]
-		var down := float(hair_data()["sit"][body]) if pose == Pose.SIT else 0.0
+		var down := float(hair_data()["sit" if pose == Pose.SIT else "crouch"][body]) if pose in [Pose.SIT, Pose.CROUCH] else 0.0
 		item.draw_texture_rect_region(SHEET, Rect2(-FRAME_W / 2.0 + float(shift[0]), -FEET_ROW + float(shift[1]) + down, FRAME_W, FRAME_H),
 			Rect2(view * FRAME_W, row * FRAME_H, FRAME_W, FRAME_H))
 	item.draw_set_transform(Vector2.ZERO)

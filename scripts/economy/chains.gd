@@ -55,14 +55,7 @@ func pull(job: String, at: String, hh: String, ctx: Dictionary) -> float:
 	return float(ctx.get("appeal", {}).get(job, 1.0)) * float(ctx.get("near", {}).get(hh, {}).get(at, 1.0))
 
 
-## Level of skill 0..1: talent, then years at work.
-func skill(p: Dictionary, seed: int) -> float:
-	var s: Dictionary = data["skill"]
-	var years := maxf(0.0, (int(p.get("age", 30)) - int(s["from_age"])) * 0.5) + float(p.get("craft", {}).get(str(p.get("job", "")), 0.0)) / 52.0
-	return clampf(float(s["base"]) + float(s["talent"]) * float(absi(hash([seed, p["id"], "talento"])) % 100) / 100.0
-		+ float(s["experience"]) * minf(years / float(s["full_years"]), 1.0), 0.0, 1.0)
-
-
+## The name of a skill level 0..1 (skills.gd, able()).
 func level(sk: float) -> String:
 	for l: Array in data["levels"]:
 		if sk >= float(l[0]):
@@ -85,7 +78,8 @@ func fame(now: float, sk: float, served: float, weeks: float) -> float:
 ## How well someone runs a shop: what its goods cost against the usual.
 static func thrift(p: Dictionary) -> float:
 	var t: Dictionary = p.get("traits", {})
-	return 1.1 - 0.2 * (int(t.get("prudence", 50)) + int(p.get("social", {}).get("negotiation", 50))) / 200.0
+	var m: Array = p.get("skills", {}).get("management", [50.0, 50.0, 50.0])
+	return 1.1 - 0.2 * (int(t.get("prudence", 50)) + int(p.get("social", {}).get("negotiation", 50)) / 2.0 + float(m[1]) / 2.0) / 200.0
 
 
 ## Share of `job`'s sales spent at other trades of the town.

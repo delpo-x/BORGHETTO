@@ -10,6 +10,8 @@ const BINDINGS := {
 	"interact": [KEY_E, KEY_SPACE, KEY_ENTER],
 	"attack": [KEY_F],
 	"map": [KEY_M],
+	"run": [KEY_SHIFT],
+	"crouch": [KEY_C],
 	"diary": [KEY_J],
 }
 

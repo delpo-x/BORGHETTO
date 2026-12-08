@@ -6,6 +6,9 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Catalogo di oggetti da ordinare al telefono, usare e regalare (D-171).
+- Movimenti: correre, accucciarsi, strisciare, scavalcare, sdraiarsi, ballare e altri (D-170).
+- Competenze uguali per abitanti e giocatore: si impara leggendo, facendo, lavorando; si cucina, si ripara, si scrivono libri (D-169).
 - Furgone della ditta per artigiani e trasportatori; il giocatore può fare l'idraulico, l'elettricista o il muratore (D-168).
 - I lavori fisici fanno ammalare più spesso (D-167).
 - Sagra a spese del giocatore, matrimoni, visitatori delle feste nei negozi vicini (D-166).

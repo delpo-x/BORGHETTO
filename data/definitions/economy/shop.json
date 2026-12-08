@@ -1,7 +1,7 @@
 {
 	"schema_version": 1,
 	"_doc": "Shops and the player's goods, v1 (D-074, Phase 4). Each shop has a shelf of `stock` units per item; prices come from the market (D-075); selling needs someone of `clerk` job at the counter, stock and the player's money; the money goes to the shop's account, the item to the player's goods. Never negative stock, never items from nothing. Once a game week, at waking, each shop restocks up to `stock`, paying `fuori` the market's wholesale price per unit from its own account; what it cannot pay stays empty. Goods: eaten from the pocket, or given to a villager in the dialogue (gift_warmth, once per villager and day; a 'likes' trait over likes_from doubles it). Villagers buy from the shelf too (D-085): right after the delivery, each item loses town_per_100 units per 100 living people (times 1 +/- town_shock, fixed per world, item and week), never more than is there; what they could not find counts as unmet demand for the market. They pay with the weekly food and shopping money of their households (villager_money), so no money moves here: the shelf the player finds is what the town left, and its price rises as it empties.",
-	"homemade": {"sweets": {"label": "Dolci fatti in casa", "gift_warmth": 8, "likes": "extraversion"}},
+	"homemade": {"dish_plain": {"label": "Piatto semplice fatto da te", "gift_warmth": 4, "icon": "sandwich"}, "dish_good": {"label": "Bel piatto fatto da te", "gift_warmth": 8, "icon": "pasta"}, "dish_chef": {"label": "Piatto da ristorante fatto da te", "gift_warmth": 13, "icon": "birthday_cake"}, "sweets": {"label": "Dolci fatti in casa", "gift_warmth": 8, "likes": "extraversion"}},
 	"likes_from": 65,
 	"shops": {
 		"bld_alimentari": {
