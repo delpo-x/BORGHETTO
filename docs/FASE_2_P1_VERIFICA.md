@@ -79,3 +79,32 @@ La loro regola di chiusura non è cambiata.
 1. Il produttore tipico perde ancora qualche decina di euro, e il lavoro dei titolari è ripagato per intero solo da poche imprese.
 2. La perdita maggiore è la merce invenduta smaltita alla chiusura. Il prototipo di un mobile costa e poi si butta. Se in P2 o P3 nascerà un mercato dell'usato o la vendita a fine attività, questa perdita si ridurrà da sola.
 3. Le vendite si concentrano su sedie e cibo. È la domanda reale del paese di prova; nei paesi veri va ricontrollata con la stessa misura.
+
+## Verifica aggiuntiva: distribuzione delle vendite nei paesi reali
+
+Anche questa verifica è solo osservativa. Usa i salvataggi dei quattro paesi veri dopo due anni con D-181a, la stessa prova che aveva dato zero problemi tra salvataggio e caricamento, e la classificazione per categoria usata per i tre semi.
+
+| Paese | Prodotti nati | Pezzi venduti | Incasso | Vendite per categoria | Venditori | Quota del primo |
+|---|---|---|---|---|---|---|
+| 1 | 6 | 87 | 1.555 € | giochi 83%, cibo 17% | 5 | 27% |
+| 2 | 13 | 150 | 5.055 € | sedie 54%, giochi 39%, cibo 7% | 10 | 54% |
+| 3 | 8 | 31 | 812 € | giochi 100% | 4 | 46% |
+| 4 | 5 | 47 | 1.179 € | giochi 100% | 4 | 36% |
+| **Totale** | 32 | 315 | 8.601 € | giochi 61%, sedie 32%, cibo 7% | | |
+
+**Confronto con i semi.** Nel paese di prova i prodotti nati sono stati 51-88 per seme, con 13-17 venditori. Le vendite si dividevano tra sedie (35-47%), cibo (26-39%), giochi (11-23%) e decorazioni (2-16%), e il primo venditore prendeva il 20-33%. Nei paesi veri i prodotti sono meno, le categorie due o tre e i venditori da quattro a dieci.
+
+**Causa.** Un prodotto nasce dalle abilità di chi lo fa. Nei paesi veri i residenti che aprono un'attività di produzione sanno soprattutto fare giochi:
+- nei paesi 3 e 4 tutti i prodotti nati sono giochi;
+- c'è un falegname solo nel paese 2, e solo lì si vendono sedie;
+- nessuno ha fatto decorazioni, tavoli o armadi.
+
+Il limite sta nell'offerta, non nella domanda. I motivi di mancato acquisto più frequenti restano «sotto la riserva», «troppo caro» e «niente che gli interessi».
+
+**Concentrazione.** Nel paese 2 il primo venditore prende il 54% dell'incasso. Con pochi produttori è un risultato atteso, ma quattro paesi e due anni non bastano per escludere un problema strutturale. Resta un dato da seguire.
+
+**Limiti della prova.** La prova dura due anni, non cinque, e i paesi sono quattro. In questi salvataggi sono state misurate solo le vendite, non utili e capitale per impresa.
+
+**Riserva per P2.** Bisogna verificare se l'evoluzione autonoma dei mestieri può ampliare da sola la varietà di ciò che si produce: abitanti che imparano un mestiere nuovo, apprendisti, figli che non fanno il lavoro dei genitori. La varietà non va ottenuta allargando il catalogo o forzando la distribuzione delle vendite.
+
+Con questa verifica P1 è chiusa con riserve.
