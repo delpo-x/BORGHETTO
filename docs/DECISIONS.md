@@ -1785,3 +1785,23 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Difetti corretti:** un'impresa appena aperta può assumere con il capitale iniziale; il titolare non viene licenziato dalla propria impresa; un locale occupato non si può riprendere; i posti vacanti restano dopo il caricamento; chi lavora per un'attività che chiude viene avvisato.
 - **Professioni:** archivio in `tools/professioni`, non collegato al gioco: 813 unità ISTAT e 115 mestieri storici. Le 199 voci contemporanee del committente sono tutte collegate. Schede complete dopo la fase 2.
 - **Prova:** risultati nel piano, paragrafo 10.
+
+## D-180 — Imprese a ordini, fase 2: officine, idee degli abitanti, cambio di lavoro motivato
+
+- **Richiesta del committente:** fase 2 del [piano](FASE_2_SERVIZI.md), approvata con le condizioni scritte nel paragrafo 12. Separata da D-179 e spenta nella versione stabile: si accende con `enterprise.services` in `config.json`. D-178 resta fuori.
+- **Mansioni:** un servizio è una lista di passi presi da dodici capacità (`data/definitions/enterprise/capabilities.json`). Il controllo (`compiler.gd`) dice sempre perché un servizio non va: capacità che il motore non ha, passi incoerenti, abilità sconosciuta, mezzi che mancano o effetto inutile per il cliente.
+- **Ordini veri:** il cliente sceglie tra le imprese e gli artigiani del paese per prezzo, attesa, bravura e fama. L'impresa accetta o rifiuta con una causa, compra materiali e attrezzi, assegna le ore, consegna e incassa una volta sola. L'oggetto del cliente resta suo anche quando è in bottega.
+- **Persone a ore:** titolari, soci, aiutanti e apprendisti entro 48 ore a settimana in tutto. Chi ha troppo lavoro cerca aiuto, chi resta senza clienti per otto settimane chiude.
+- **Idee degli abitanti:** `founder.gd` trasforma le abilità di una persona in servizi, guardando cosa il paese chiede e quante imprese lo offrono già. Nessun elenco di mestieri.
+- **Restare o aprire:** `career.gd` confronta reddito attuale e atteso, incertezza, bravura, costi, stabilità del posto, desiderio e prudenza. Le scelte possibili sono restare, provare nel tempo libero o lasciare il lavoro. Nessun divieto; il motivo resta salvato.
+- **Salvataggi:** registro alla versione 2 solo dove l'interruttore è acceso, con una copia `world.json.pre-servizi-<seme>` prima del primo salvataggio.
+- **Prova:** risultati in [FASE_2_RAPPORTO.md](FASE_2_RAPPORTO.md).
+
+## D-181 — Fase 2, P1: prodotti inventati e domanda propositiva
+
+- **Richiesta del committente:** P1 del rapporto di fase 2. La specifica, con le cinque integrazioni chieste all'approvazione, è congelata in [FASE_2_P1_PRODOTTI.md](FASE_2_P1_PRODOTTI.md). P2, P3 e P4 non sono iniziati.
+- **Prodotti:** non esiste un elenco. `products.json` contiene solo le dimensioni (funzione, materiale, stile, misura, deperibilità). `products.gd` inventa un prodotto dalle abilità di chi lo fa e lo salva con un identificativo e la sua storia. Il prezzo di partenza copre materiali e ore di lavoro, più un margine.
+- **Domanda:** prima l'interesse (cosa di casa consumata, gusto, figli, soldi oltre la riserva), poi la scoperta (in casa di amici o in vetrina; la curiosità aiuta a scoprire, non a comprare), poi il prezzo massimo della persona, poi l'acquisto. Quando un acquisto non avviene, il motivo resta registrato.
+- **Bilancio:** si spende al massimo il 30% della spesa libera della settimana e il 10% l'anno del denaro sopra la riserva. Quello che si spende così si toglie dalla spesa nei negozi della stessa settimana (`villager_money.gd`, chiave `already`).
+- **Impresa:** produce su prenotazione e per il magazzino, con un tetto di spazio. Il prezzo si muove al massimo del 10% a settimana; il passo si dimezza quando la direzione si inverte, e il prezzo non scende sotto il costo dei materiali più il 5%. Un prodotto fermo per otto settimane è ritirato; le scorte passano per la liquidazione e lo smaltimento, ognuno con una riga di perdita.
+- **Interruttori:** con `enterprise.services` spento non cambia niente. `enterprise.products` (acceso) vale solo quando i servizi sono accesi. Il registro passa alla versione 3, con la copia `world.json.pre-prodotti-<seme>`.

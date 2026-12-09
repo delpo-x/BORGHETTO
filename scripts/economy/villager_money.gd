@@ -209,6 +209,8 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			var extra := int(acc[hh]) - spend - int(float(data["savings"].get(kinds.get(hh, ""), 500000)) * cpi)
 			if extra > 0:
 				spend += int(float(extra) * float(data["wealth"]["wealth_share"]) * minf(k, 1.0))
+		if ctx.has("already"):  # P1: what was bought from firms of phase 2 is not spent twice
+			spend = maxi(0, spend - int(ctx["already"].get(hh, 0)))
 		var heads := (by_hh[hh] as Array).size()
 		rep["heads"] += heads
 		rep["free"] += int(spend / maxf(k, 0.01))

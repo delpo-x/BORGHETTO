@@ -202,6 +202,11 @@ static func from_saved(d: Dictionary) -> Dictionary:
 	for k: String in out:
 		if k != "firms" and typeof(t.get(k)) == typeof(out[k]):
 			out[k] = t[k]
+	for k: String in ["work", "moves"]:  # phase 2, only where it was switched on
+		if t.has(k):
+			out[k] = t[k]
+	if t.has("work"):
+		out["v"] = maxi(2, int(t.get("v", 2)))
 	for f: Variant in t.get("firms", []):
 		if _sound(f, out):
 			out["firms"].append(f)
@@ -246,3 +251,41 @@ static func revive(st: Dictionary, type_of: Callable, day: int) -> void:
 			f["roles"][0]["slots"] = int(def["slots"])
 			f["state"] = "open"
 			f.erase("old")
+
+
+# --- service firms (phase 2) ---
+
+## A firm that works by orders (FASE_2_SERVIZI.md): its services are lists of
+## steps, its profession the group of those steps, named after them.
+## where "" = no premises, no rent.
+static func open_service(st: Dictionary, services: Array, name: String, where: String, in_building: String, owner: String, day: int, owners: Array = [], origin: String = "villager") -> Dictionary:
+	if services.is_empty() or (where != "" and not at(st, where).is_empty()):
+		return {}
+	var who: Array = owners if not owners.is_empty() else [{"who": owner, "share": WHOLE}]
+	if not fair(who) or not who.any(func(o: Dictionary) -> bool: return o["who"] == owner):
+		return {}
+	var ids: Array = []
+	var tasks: Array = []
+	for def: Dictionary in services:
+		var body: Dictionary = tidy(def.duplicate(true))
+		ids.append(_define(st, "services", "srv", body, origin, day))
+		for s: Dictionary in body["steps"]:
+			if not s["do"] in tasks:
+				tasks.append(s["do"])
+	var id := _id(st, "ent")
+	var f := {"id": id, "account": id, "state": "open", "type": "orders", "mode": "orders", "opened": day, "days": 0, "missed": 0,
+		"owner": owner, "owners": who.duplicate(true), "sites": [], "services": ids,
+		"roles": [{"prof": _define(st, "professions", "prof", {"name": name, "class": "orders", "tasks": tasks}, origin, day), "job": "", "slots": 0}],
+		"hours": {}, "log": [{"day": day, "what": "founded"}]}
+	if where != "":
+		f["sites"].append({"id": _id(st, "site"), "place": where, "building": in_building})
+	st["firms"].append(f)
+	return f
+
+
+static func services_of(st: Dictionary, f: Dictionary) -> Array:
+	return f["services"].map(func(id: String) -> Dictionary: return st["services"][id]["def"])
+
+
+static func by_orders(f: Dictionary) -> bool:
+	return f.get("mode", "") == "orders"

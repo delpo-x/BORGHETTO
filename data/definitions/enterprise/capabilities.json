@@ -1,0 +1,216 @@
+{
+	"schema_version": 1,
+	"_doc": "Phase 2 of the free enterprises (FASE_2_SERVIZI.md): what the world can do, not which firms exist. A service is a list of steps, each a capability with its parameters. `capabilities`: params (name: allowed values; 'skill' = any skill or field of skills.json; 'thing' = any thing of wear.json), hours (base hours; repair, restore and make scale with the thing's repair hours), tool ('van_if_bulky' = the van only for bulky things), material ('thing' = the materials of the thing). `needs`: what a client may ask for and the effect they must have at the end. `materials`: cents a unit before cpi, sold by the hardware shop. `tools`: price, `space` true if it needs a room (a home is enough), wear a week of use. `min_level`: skill level needed to do a step alone; an apprentice works next to someone above it at `apprentice_rate`. `hours_cap`: hours a week a person may work in all. `queue_weeks`: work a firm keeps waiting before it refuses. `hire_after`: weeks of backlog above capacity before looking for help. `close_after`: weeks without orders and without money for a week of costs. `margin`: share over hours and materials. `outside_factor`: the price out of town, times the town price of a repair; no client pays more. `choice`: weights of the client's choice. `scrap`: a household with more than `rich` times the price of a new thing replaces a broken one `pct` times in 100; one without money for the repair sells it when a used one costs under `poor_share` of new. `used`: price of a restored thing as a share of new, from worst to best quality.",
+	"capabilities": {
+		"travel": {
+			"label": "uscite",
+			"params": {
+				"to": [
+					"client",
+					"base"
+				]
+			},
+			"hours": 0.5
+		},
+		"collect": {
+			"label": "ritiro",
+			"params": {
+				"on": [
+					"piece"
+				]
+			},
+			"hours": 0.3,
+			"tool": "van_if_bulky"
+		},
+		"acquire": {
+			"label": "recupero",
+			"params": {
+				"on": [
+					"piece"
+				]
+			},
+			"hours": 0.3,
+			"tool": "van_if_bulky"
+		},
+		"inspect": {
+			"label": "perizia",
+			"params": {
+				"on": [
+					"piece"
+				],
+				"skill": "skill"
+			},
+			"hours": 0.3
+		},
+		"clean": {
+			"label": "pulizia",
+			"params": {
+				"on": [
+					"piece"
+				]
+			},
+			"hours": 0.5,
+			"material": "detergent"
+		},
+		"repair": {
+			"label": "riparazione",
+			"params": {
+				"on": [
+					"piece"
+				],
+				"skill": "skill"
+			},
+			"hours": 1,
+			"tool": "kit",
+			"material": "thing"
+		},
+		"restore": {
+			"label": "restauro",
+			"params": {
+				"on": [
+					"piece"
+				],
+				"skill": "skill"
+			},
+			"hours": 0.5,
+			"tool": "bench",
+			"material": "finish"
+		},
+		"make": {
+			"label": "costruzione",
+			"params": {
+				"skill": "skill",
+				"thing": "thing"
+			},
+			"hours": 1.5,
+			"tool": "bench",
+			"material": "thing"
+		},
+		"teach": {
+			"label": "lezioni",
+			"params": {
+				"skill": "skill"
+			},
+			"hours": 2
+		},
+		"entertain": {
+			"label": "spettacolo",
+			"params": {
+				"skill": "skill"
+			},
+			"hours": 2
+		},
+		"deliver": {
+			"label": "consegna",
+			"params": {
+				"on": [
+					"piece"
+				],
+				"to": [
+					"client"
+				]
+			},
+			"hours": 0.3,
+			"tool": "van_if_bulky"
+		},
+		"sell": {
+			"label": "vendita",
+			"params": {
+				"on": [
+					"piece"
+				]
+			},
+			"hours": 0.2
+		}
+	},
+	"needs": {
+		"broken_thing": {
+			"effect": "fixed",
+			"piece": "client"
+		},
+		"worn_thing": {
+			"effect": "better",
+			"piece": "client"
+		},
+		"want_thing": {
+			"effect": "received",
+			"piece": "firm"
+		},
+		"learn": {
+			"effect": "learned",
+			"piece": "none"
+		},
+		"leisure": {
+			"effect": "amused",
+			"piece": "none"
+		}
+	},
+	"materials": {
+		"wood": 1200,
+		"metal": 1500,
+		"textile": 800,
+		"electric": 2200,
+		"plumbing": 2500,
+		"finish": 600,
+		"detergent": 200,
+		"flour": 250
+	},
+	"tools": {
+		"kit": {
+			"price": 15000,
+			"space": false,
+			"wear": 0.01
+		},
+		"bench": {
+			"price": 40000,
+			"space": true,
+			"wear": 0.005
+		},
+		"van": {
+			"price": 300000,
+			"space": false,
+			"wear": 0.004
+		}
+	},
+	"min_level": 20,
+	"apprentice_rate": 0.5,
+	"hours_cap": 48,
+	"queue_weeks": 4,
+	"hire_after": 2,
+	"close_after": 8,
+	"margin": 0.15,
+	"outside_factor": 1.5,
+	"lesson_gain": 3,
+	"choice": {
+		"price": 1,
+		"wait_day": 0.03,
+		"skill": 0.6,
+		"fame": 0.3
+	},
+	"scrap": {
+		"rich": 50,
+		"pct": 30,
+		"poor_share": 0.6
+	},
+	"used": [
+		0.35,
+		0.65
+	],
+	"founding": {
+		"_doc": "How a villager turns what they can do into services (founder.gd). entertain: skills people pay to watch or join. A person thinks about it with chance pct_week per thousand each week; spare and full are the hours they then give.",
+		"entertain": [
+			"creativity",
+			"sport",
+			"culture",
+			"literature",
+			"stage",
+			"communication",
+			"music"
+		],
+		"teach_min": 55,
+		"pct_week": 8,
+		"spare": 12,
+		"full": 40,
+		"look_weeks": 8
+	}
+}

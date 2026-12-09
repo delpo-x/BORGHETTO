@@ -10,9 +10,18 @@ const PlayerWork := preload("res://scripts/economy/player_work.gd")
 const Purse := preload("res://scripts/economy/purse.gd")
 const Routine := preload("res://scripts/npc/routine.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
+const Services := preload("res://scripts/enterprise/services.gd")
+const Stock := preload("res://scripts/enterprise/stock.gd")
+const Manager := preload("res://scripts/enterprise/manager.gd")
+const Caps := preload("res://scripts/enterprise/capabilities.gd")
+const Career := preload("res://scripts/enterprise/career.gd")
+const Founder := preload("res://scripts/enterprise/founder.gd")
+const ServicesPort := preload("res://scripts/world/services_port.gd")
 const PLAYER := "player"
 
 var w: Node
+var caps: RefCounted  # phase 2, loaded when switched on
+var spent := {}  # microseconds spent by phase 2 this wake, for the measurements
 
 
 func _init(world: Node) -> void:
@@ -27,6 +36,8 @@ func loaded(saved: Dictionary) -> void:
 	else:
 		w.enterprise = Registry.migrate(saved.get("businesses", []), w._biz.type_of)
 		Log.info("World", "imprese: convertite %d attività" % w.businesses.size())
+	if services_on():
+		Log.info("World", "imprese: servizi a ordini attivi")
 	if not (w.enterprise["lost"] as Array).is_empty():
 		Log.warn("World", "imprese: %d voci illeggibili, conservate" % w.enterprise["lost"].size())
 
@@ -217,6 +228,9 @@ func found_in_unit() -> void:
 		var p: Dictionary = w._biz.pick_founder(w.living(), _savings, w._opening_cost(w._biz.type_of(type_id)), int(w.population.get("seed", 0)) + k, w.clock.day(), w.businesses, _dreamers())
 		if p.is_empty():
 			return
+		var choice := career(p, type_id, w._opening_cost(w._biz.type_of(type_id)))
+		if not choice.is_empty() and choice["go"] != "leave":
+			return
 		var where: String = free[absi(hash([p["id"], w.clock.day()])) % free.size()]["id"]
 		var f := start(type_id, where, str(p["household"]), p["id"])
 		if f.is_empty():
@@ -401,3 +415,128 @@ func player_posts() -> void:
 				w.work_state["next"] = ""
 			else:
 				begin_next()
+
+
+# --- phase 2: firms that work by orders (FASE_2_SERVIZI.md), switched off by default ---
+
+func services_on() -> bool:
+	if not Config.get_bool("enterprise.services", false):
+		return false
+	if caps == null:
+		caps = Caps.new()
+		caps.load_default()
+		if Config.get_bool("enterprise.products", true):  # P1, docs/FASE_2_P1_PRODOTTI.md
+			var pr: RefCounted = preload("res://scripts/enterprise/products.gd").new()
+			if pr.load_default():
+				pr.bind(caps)
+	if not w.enterprise.has("work"):  # a new town, or a save from before: once, with the copy kept by world.gd
+		w.enterprise["work"] = Stock.empty()
+		w.enterprise["moves"] = []
+		w.enterprise["v"] = 2
+	if caps.products != null and int(w.enterprise.get("v", 1)) < 3:  # P1: products kept in the same register
+		w.enterprise["v"] = 3
+	return true
+
+
+func _work() -> Dictionary:
+	return w.enterprise["work"] if w.enterprise.has("work") else {}
+
+
+## A household thing broke: a firm may take it. True if the old repair by the
+## town's craftsman must not run.
+func services_broken(owner: String, kind: String, now: float) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var out := _services_broken(owner, kind, now)
+	spent["broken"] = int(spent.get("broken", 0)) + (Time.get_ticks_usec() - t0)
+	return out
+
+
+func _services_broken(owner: String, kind: String, now: float) -> bool:
+	if not services_on() or _work().is_empty() or w.economy.is_empty():
+		return false
+	var port := ServicesPort.new(w)
+	port.set_wear(owner, kind, now)
+	var r := Services.broken(w.enterprise, _work(), caps, port, owner, "", kind)
+	var seen: Dictionary = _work().get_or_add("seen", {})
+	seen[r["by"]] = int(seen.get(r["by"], 0)) + 1
+	var craft_p := 0
+	for o: Dictionary in r.get("offers", []):
+		if o["by"] == "craft":
+			craft_p = int(o["price"])
+	for o: Dictionary in r.get("offers", []):
+		if o["by"] != "craft" and not o.has("cause") and r["by"] == "craft":
+			seen["lost:" + ("dearer" if int(o["price"]) > craft_p else "slower_or_less_known")] = int(seen.get("lost:" + ("dearer" if int(o["price"]) > craft_p else "slower_or_less_known"), 0)) + 1
+			seen["price_firm"] = int(seen.get("price_firm", 0)) + int(o["price"])
+			seen["price_craft"] = int(seen.get("price_craft", 0)) + craft_p
+		if o.has("cause"):
+			seen["no:" + str(o["cause"])] = int(seen.get("no:" + str(o["cause"]), 0)) + 1
+	return r["by"] in ["firm", "used", "replaced", "busy"]
+
+
+## P1: what households paid for products this week, by household.
+var bought := {}
+
+
+func services_week() -> void:
+	var t0 := Time.get_ticks_usec()
+	_services_week()
+	spent["week"] = int(spent.get("week", 0)) + (Time.get_ticks_usec() - t0)
+
+
+func _services_week() -> void:
+	if not services_on() or _work().is_empty() or w.economy.is_empty():
+		return
+	var port := ServicesPort.new(w)
+	var r := Services.week(w.enterprise, _work(), caps, port)
+	bought = r.get("bought", {})  # taken out of this week's free spending
+	for f: Dictionary in Founder.week(w.enterprise, _work(), caps, port, port.adults()):
+		Log.info("World", "%s apre %s: %s" % [f["owner"], f["id"], ", ".join(Registry.services_of(w.enterprise, f).map(func(d: Dictionary) -> String: return d["title"]))])
+	w.enterprise["work"] = Registry.tidy(_work())  # the same numbers a save gives back
+	for c: Array in r["closed"]:
+		Registry.close(w.enterprise, c[0], w.clock.day())
+		Log.info("World", "impresa a ordini chiusa: %s (%s)" % [c[0], c[1]])
+
+
+## A firm by orders proposed by a villager or the player: services are lists of
+## steps. hours: {who: hours a week each owner gives}.
+func open_service(services: Array, name: String, owners: Array, hours: Dictionary, capital: int, from_acc: String, where: String = "") -> Dictionary:
+	if not services_on() or _work().is_empty():
+		return {}
+	var f := Registry.open_service(w.enterprise, services, name, where, "", owners[0]["who"], w.clock.day(), owners)
+	if f.is_empty():
+		return {}
+	Manager.found(_work(), f, ServicesPort.new(w), hours)
+	pay(from_acc, f["account"], capital, "capitale")
+	return f
+
+
+## Stay or open, with the reason kept (§2.2). {} when the switch is off.
+func career(p: Dictionary, type_id: String, cost: int) -> Dictionary:
+	if not services_on() or str(p.get("job", "")) == "":
+		return {}
+	var inc: Dictionary = w._estate()["income"].get(p["id"], {})
+	var now := int(inc.get("paga", 0)) + int(inc.get("compensi", 0)) + int(inc.get("utili", 0))
+	var same: Array = []
+	for f: Dictionary in w.businesses:
+		if f["type"] == type_id:
+			same.append(int(w._estate()["income"].get(f["owner"], {}).get("utili", 0)) + int(w._estate()["income"].get(f["owner"], {}).get("paga", 0)))
+	var owners: Array = []
+	for f: Dictionary in w.businesses:
+		var i: Dictionary = w._estate()["income"].get(f["owner"], {})
+		owners.append(int(i.get("utili", 0)) + int(i.get("paga", 0)))
+	owners.sort()
+	var expected: int = (same.reduce(func(a: int, b: int) -> int: return a + b, 0) / same.size()) if not same.is_empty() else (int(owners[owners.size() / 2]) if not owners.is_empty() else now)
+	var t: Dictionary = p.get("traits", {})
+	var job_def: Dictionary = w._job_def(str(p["job"]))
+	var payer: String = w._vmoney.payer_for(job_def) if not job_def.is_empty() else ""
+	var weeks := float(Purse.balance(w.economy, payer)) / maxf(float(inc.get("paga", 1)) * 4.0, 1.0) if payer != "" else 26.0
+	var dream := 1.0 if w._dreamers("attivita", 1).has(p["id"]) else 0.0
+	var f := {"now": now, "expected": expected, "doubt": 0.3 if not same.is_empty() else 0.6, "fit": w._skills.able(p, type_id) if w._skills.data["jobs"].has(type_id) else 0.5,
+		"costs": cost + now * 2, "stability": clampf(weeks / 52.0, 0.0, 1.0), "wish": clampf(0.5 * dream + float(t.get("ambition", 50)) / 200.0 + float(t.get("curiosity", 50)) / 400.0, 0.0, 1.0),
+		"prudence": float(t.get("prudence", 50)) / 100.0, "savings": Purse.balance(w.economy, str(p["household"])), "need": int(30000.0 * w._cpi())}
+	var r := Career.decide(f)
+	w.enterprise["moves"].append({"day": w.clock.day(), "who": p["id"], "from": p["job"], "to": type_id, "go": r["go"], "why": r["why"]})
+	if w.enterprise["moves"].size() > 200:
+		w.enterprise["moves"].pop_front()
+	Log.info("World", "%s: %s (%s)" % [p["id"], {"stay": "resta", "spare": "prova nel tempo libero", "leave": "lascia il lavoro"}[r["go"]], Career.text(r["why"])])
+	return r

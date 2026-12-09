@@ -7,7 +7,7 @@ extends RefCounted
 ## crash while saving never leaves half a file.
 
 const SCHEMA_VERSION := 1
-const ENTERPRISE_VERSION := 1  # newest register of enterprises this game reads (D-179)
+const ENTERPRISE_VERSION := 3  # newest register of enterprises this game reads (D-179; 2 with the services of phase 2, 3 with its products)
 const DEFAULT_PATH := "user://saves/world.json"
 
 var errors: PackedStringArray = PackedStringArray()

@@ -22,6 +22,10 @@
 		"rng_seed": 20261202,
 		"npc_count": 5
 	},
+	"enterprise": {
+		"services": false,
+		"products": true
+	},
 	"save": {
 		"path": "user://saves/world.json"
 	},

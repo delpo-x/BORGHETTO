@@ -6,6 +6,8 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Prodotti inventati dalle imprese di fase 2: gli abitanti li scoprono, li comprano solo se valgono per loro più del prezzo e con una parte della spesa libera. Le imprese producono per il magazzino, cambiano i prezzi per gradi e ritirano quello che non vende, registrando le perdite (D-181).
+- Imprese a ordini, spente di default: servizi fatti di mansioni, ordini con preventivo e consegna, abitanti che aprono attività dalle proprie abilità e scelgono con un motivo se restare, provare nel tempo libero o lasciare il lavoro (D-180).
 - Registro delle imprese con soci e quote, attività nel tempo libero, preavviso prima di lasciare un lavoro, conversione sicura dei vecchi salvataggi (D-179).
 - Risse con una causa riconoscibile: confronto, possibilità di andarsene, conseguenze sui rapporti e pace (D-177).
 - Abitanti artisti con le regole del giocatore: imparano, comprano strumenti, suonano in piazza e al bar, dipingono, vendono, fanno mostre. Suono originale per ogni strumento (D-176).

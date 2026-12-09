@@ -1,0 +1,37 @@
+{
+	"_doc": "Proof B of FASE_2_SERVIZI.md: ten activities nobody wrote code for, made only of the capabilities in capabilities.json. Written after the code was frozen (hash in the report). Each is founded by the villagers best at its skills and left alone for 26 weeks.",
+	"activities": [
+		{"name": "Riparatore che insegna", "services": [
+			{"title": "Riparazione elettrica a domicilio", "need": "broken_thing", "steps": [{"do": "travel", "to": "client"}, {"do": "inspect", "on": "piece", "skill": "diagnosis"}, {"do": "repair", "on": "piece", "skill": "electrics"}]},
+			{"title": "Lezioni di elettricità di casa", "need": "learn", "steps": [{"do": "teach", "skill": "electrics"}]}]},
+		{"name": "Sgombero e mercatino", "services": [
+			{"title": "Mobili dal mercatino", "need": "want_thing", "steps": [{"do": "acquire", "on": "piece"}, {"do": "travel", "to": "base"}, {"do": "clean", "on": "piece"}, {"do": "sell", "on": "piece"}, {"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]}]},
+		{"name": "Cantastorie di bottega", "services": [
+			{"title": "Racconti in casa", "need": "leisure", "steps": [{"do": "travel", "to": "client"}, {"do": "entertain", "skill": "literature"}]}]},
+		{"name": "Lucidatura a domicilio", "services": [
+			{"title": "Pulizia e cura dei mobili", "need": "worn_thing", "steps": [{"do": "travel", "to": "client"}, {"do": "inspect", "on": "piece", "skill": "observation"}, {"do": "clean", "on": "piece"}]}]},
+		{"name": "Scuola-bottega del legno", "services": [
+			{"title": "Corso di falegnameria", "need": "learn", "steps": [{"do": "teach", "skill": "wood"}]},
+			{"title": "Sedie fatte dal corso", "need": "want_thing", "steps": [{"do": "make", "skill": "wood", "thing": "chair"}, {"do": "sell", "on": "piece"}, {"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]}]},
+		{"name": "Frigoriferi rimessi a nuovo", "services": [
+			{"title": "Frigoriferi revisionati", "need": "want_thing", "steps": [{"do": "acquire", "on": "piece"}, {"do": "travel", "to": "base"}, {"do": "inspect", "on": "piece", "skill": "diagnosis"}, {"do": "repair", "on": "piece", "skill": "electrics"}, {"do": "sell", "on": "piece"}, {"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]}]},
+		{"name": "Tappezziere ambulante", "services": [
+			{"title": "Letti rifatti", "need": "worn_thing", "steps": [{"do": "travel", "to": "client"}, {"do": "collect", "on": "piece"}, {"do": "travel", "to": "base"}, {"do": "restore", "on": "piece", "skill": "textiles"}, {"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]}]},
+		{"name": "Guida del paese", "services": [
+			{"title": "Passeggiate raccontate", "need": "leisure", "steps": [{"do": "entertain", "skill": "culture"}]},
+			{"title": "Lezioni di storia locale", "need": "learn", "steps": [{"do": "teach", "skill": "culture"}]}]},
+		{"name": "Idraulico e allenatore", "services": [
+			{"title": "Rubinetti aggiustati", "need": "broken_thing", "steps": [{"do": "travel", "to": "client"}, {"do": "repair", "on": "piece", "skill": "plumbing"}]},
+			{"title": "Allenamento in cortile", "need": "leisure", "steps": [{"do": "travel", "to": "client"}, {"do": "entertain", "skill": "sport"}]}]},
+		{"name": "Tavoli su misura", "services": [
+			{"title": "Tavoli fatti a mano", "need": "want_thing", "steps": [{"do": "make", "skill": "wood", "thing": "table"}, {"do": "sell", "on": "piece"}, {"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]},
+			{"title": "Tavoli restaurati", "need": "worn_thing", "steps": [{"do": "travel", "to": "client"}, {"do": "collect", "on": "piece"}, {"do": "travel", "to": "base"}, {"do": "restore", "on": "piece", "skill": "creativity"}, {"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]}]}
+	],
+	"impossible": [
+		{"title": "Noleggio attrezzi", "need": "want_thing", "steps": [{"do": "rent", "on": "piece"}]},
+		{"title": "Consegna senza oggetto", "need": "want_thing", "steps": [{"do": "travel", "to": "client"}, {"do": "deliver", "on": "piece", "to": "client"}]},
+		{"title": "Riparo da lontano", "need": "broken_thing", "steps": [{"do": "repair", "on": "piece", "skill": "electrics"}, {"do": "restore", "on": "piece", "skill": "creativity"}]},
+		{"title": "Lezioni di volo", "need": "learn", "steps": [{"do": "teach", "skill": "flying"}]},
+		{"title": "Un posto per stare", "need": "leisure", "steps": [{"do": "travel", "to": "client"}]}
+	]
+}

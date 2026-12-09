@@ -252,3 +252,22 @@ Poche chiusure non sono un obiettivo. Si misurano durata, utili e cause: il calo
 3. Gli anticipi dalle fasi 3 e 5 descritti al §6.
 4. La prova cieca del §7.
 5. Le tappe e le soglie dei §9 e §10.
+
+### Approvazione (9 dicembre 2026)
+
+Il piano è approvato, con queste condizioni:
+
+- Il lavoro resta separato da D-179 già pubblicata. Nella versione stabile non si attiva da solo: l'interruttore `enterprise.services` in `config.json` è spento.
+- Le prove A, B e C sono obbligatorie.
+- Il motore non dipende dai cataloghi di mestieri o di imprese, e un test lo controlla sempre.
+- Nessuna eccezione nel codice scritta per far funzionare le dieci attività della prova B.
+- Ogni rifiuto ha una causa precisa e controllabile: mancano attrezzi, capacità, materiali o domanda, oppure l'effetto non si può simulare.
+- Serve una verifica economica e una simulazione di cinque anni che osservi imprese aperte e chiuse, durata media, utili e cassa, insolvenze e debiti, sopravvivenza degli artigiani, concorrenza, distribuzione dei clienti, mestieri lasciati e nuovi.
+- Non c'è un numero di fallimenti da raggiungere.
+- Il rapporto finale riporta risultati, problemi aperti e confronto con D-179.
+- Niente si pubblica senza approvazione.
+- Android si prova a parte e non blocca la fase. D-178 resta fuori.
+- Le officine lavorano su ordini veri: ricevono richieste, accettano o rifiutano, comprano materiali, fanno le mansioni, consegnano, incassano e si fanno concorrenza.
+- Cambiare lavoro è una scelta motivata su sei fattori (reddito atteso, reddito attuale, competenze, costi di formazione e passaggio, stabilità, aspirazioni). Non ci sono divieti e il motivo resta salvato in forma leggibile.
+- Le attività ibride non ricevono aiuti artificiali.
+- Lo scopo è un'economia che produce attività che nessuno ha previsto, non soltanto un modo migliore di aprire negozi.

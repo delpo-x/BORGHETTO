@@ -199,9 +199,9 @@ var bad_credit: Dictionary = {}  # households the bank no longer lends to
 var owned_units: Dictionary = {}  # "home#unit" the player owns (D-084)
 const BANK := "banca"  # the bank's account (D-084)
 var enterprise: Dictionary = Registry.empty()  # firms, services, professions (D-179)
-var businesses: Array:  # the firms opened in the game (D-078)
+var businesses: Array:  # the firms opened in the game (D-078); those working by orders apart (phase 2)
 	get:
-		return enterprise["firms"]
+		return enterprise["firms"] if not enterprise.has("work") else enterprise["firms"].filter(func(f: Dictionary) -> bool: return not Registry.by_orders(f))
 var _firms := EnterpriseDesk.new(self)
 var _biz_type := ""
 var _biz_sel := ""
@@ -1110,6 +1110,10 @@ func _generate_population() -> void:
 			saved = saver.load_for(file, seed, PopulationGenerator.VERSION)
 			if not saved.is_empty() and not saved.has("enterprise") and not WorldSave.keep_copy(file, "%s.pre-imprese-%d" % [_save_path(), seed]):
 				Log.warn("World", "copia del salvataggio precedente non riuscita")
+			if not saved.is_empty() and _firms.services_on() and not saved.get("enterprise", {}).has("work") and not WorldSave.keep_copy(file, "%s.pre-servizi-%d" % [_save_path(), seed]):
+				Log.warn("World", "copia prima dei servizi non riuscita")
+			if not saved.is_empty() and _firms.services_on() and _firms.caps.products != null and saved.get("enterprise", {}).has("work") and int(saved["enterprise"].get("v", 1)) < 3 and not WorldSave.keep_copy(file, "%s.pre-prodotti-%d" % [_save_path(), seed]):
+				Log.warn("World", "copia prima dei prodotti non riuscita")
 		if saved.is_empty():
 			# A save this version cannot read is put aside, never overwritten.
 			for e in saver.errors:
@@ -6107,6 +6111,7 @@ func live_week() -> Dictionary:
 		economy = _vmoney.setup(economy, population["households"], _gen.jobs_cat, clock.day())
 		_labour_week()
 		_firms.notice_week(_span_passed)
+		_firms.services_week()
 		_firms.found_in_unit()
 		_firms.found_at_home()
 		_hiring_week()
@@ -6116,6 +6121,7 @@ func live_week() -> Dictionary:
 			_market.index_of(market, "energy") if not _market.data.is_empty() else 1.0,
 			_market.cpi(market) if not _market.data.is_empty() else 1.0, _shop_need(), _estate()["earned"], _chain_ctx())
 		estate["earned"] = {}
+		_firms.bought = {}
 		economy = m["state"]
 		_chain_books(m["report"])
 		_trade_week()
@@ -8165,7 +8171,9 @@ func _wear_week() -> PackedStringArray:
 			var free := _has_hands(str(t["job"]), float(t["hours"]))
 			var cost := here if free else far_cost
 			var to := shop if free else Business.OUTSIDE
-			if now >= 1.0 and Purse.balance(economy, from) >= cost * 3 and _pay_repair(from, t, cost, to, "riparazione: " + str(t["label"]).to_lower()):
+			if now >= 1.0 and home and _firms.services_broken(owner, thing, now):
+				now = float(w.get(thing, now))  # a firm took it, or it was replaced
+			elif now >= 1.0 and Purse.balance(economy, from) >= cost * 3 and _pay_repair(from, t, cost, to, "riparazione: " + str(t["label"]).to_lower()):
 				now = 0.0
 				_use_hands(str(t["job"]), float(t["hours"]), free)
 				fixed += 1
@@ -8589,6 +8597,8 @@ func _chain_ctx() -> Dictionary:
 	var seed := int(population.get("seed", 0))
 	var e := _estate()
 	var ctx := {"held": {}, "appeal": {}, "thrift": {}, "near": {}, "taste": {}, "ref": e["ref"], "boost": {}, "supply": {}, "carriers": [], "carrier_jobs": _trade.data.get("carriers", []), "margin": {}}
+	if not _firms.bought.is_empty():  # P1: bought from firms of phase 2, out of the same spending
+		ctx["already"] = _firms.bought
 	var wish := {}
 	for p: Dictionary in living():
 		if p.get("tourist", false):

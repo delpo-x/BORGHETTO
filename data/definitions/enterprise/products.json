@@ -1,0 +1,129 @@
+{
+	"_doc": "Phase 2, P1 (docs/FASE_2_P1_PRODOTTI.md). Not a list of products: the dimensions a maker combines. functions: what a product is for. replace takes its value, hours, materials and skill from the movable things of wear.json. makers: which skill works which material. Values are in cents at cpi 1, a reference of what people think a thing is worth, not a price. Weekly figures are per town week.",
+	"functions": {
+		"replace": {
+			"label": "per la casa",
+			"for": "any"
+		},
+		"eat": {
+			"label": "Cibo fatto a mano",
+			"value": 700,
+			"hours": 0.4,
+			"units": 1,
+			"perish_weeks": 1,
+			"for": "any"
+		},
+		"decorate": {
+			"label": "Oggetto decorativo",
+			"value": 6000,
+			"hours": 3,
+			"units": 1,
+			"for": "adult"
+		},
+		"play": {
+			"label": "Gioco",
+			"value": 3500,
+			"hours": 2,
+			"units": 1,
+			"for": "kids"
+		}
+	},
+	"makers": {
+		"wood": "wood",
+		"textiles": "textile",
+		"metals": "metal",
+		"baking": "flour",
+		"pastry": "flour",
+		"pro_kitchen": "flour",
+		"creativity": "finish"
+	},
+	"material_of_food": [
+		"flour"
+	],
+	"materials": {
+		"flour": 250
+	},
+	"styles": {
+		"rustico": {
+			"old": 1
+		},
+		"classico": {
+			"old": 2
+		},
+		"sobrio": {
+			"old": 1
+		},
+		"moderno": {
+			"old": -2
+		},
+		"colorato": {
+			"old": -1
+		},
+		"fantasioso": {
+			"old": -1
+		}
+	},
+	"sizes": {
+		"piccolo": {
+			"value": 0.8,
+			"hours": 0.7,
+			"units": 1
+		},
+		"medio": {
+			"value": 1,
+			"hours": 1,
+			"units": 1
+		},
+		"grande": {
+			"value": 1.3,
+			"hours": 1.4,
+			"units": 2
+		}
+	},
+	"margin": 0.2,
+	"margin_min": 0.05,
+	"price_step_max": 0.1,
+	"withdraw_weeks": 8,
+	"liquidate_weeks": 6,
+	"liquidate_step": 0.1,
+	"max_lines": 3,
+	"space": {
+		"home": 6,
+		"site": 20
+	},
+	"stock_weeks": 2,
+	"max_share": 0.3,
+	"year_share": 0.1,
+	"interest": {
+		"worn": 0.7,
+		"fade": 0.2,
+		"drop": 0.1,
+		"eat_pct": 25,
+		"decorate_pct": 6,
+		"play_pct": 15,
+		"rich_reserves": 2
+	},
+	"discover": {
+		"base": 0.08,
+		"curiosity": 0.25,
+		"search": 0.5,
+		"window_fame": 0.5
+	},
+	"value": {
+		"taste": 0.5,
+		"quality_power": 0.8,
+		"no_interest": 0.25,
+		"owned_cut": 1
+	},
+	"_doc_interest": "worn: wear from which a household thing makes its people want a new one. Percent chances are per person and week, from their own hash: some people love food, some like to decorate. rich_reserves: decorating is for households with this many reserves of money.",
+	"labels": {
+		"wood": "legno",
+		"textile": "stoffa",
+		"metal": "metallo",
+		"electric": "componenti",
+		"flour": "farina",
+		"finish": "colori",
+		"plumbing": "raccordi",
+		"detergent": "sapone"
+	}
+}
