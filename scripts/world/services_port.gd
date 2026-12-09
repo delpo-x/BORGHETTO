@@ -7,6 +7,7 @@ const Business := preload("res://scripts/economy/business.gd")
 const Purse := preload("res://scripts/economy/purse.gd")
 const Registry := preload("res://scripts/enterprise/registry.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
+const Routine := preload("res://scripts/npc/routine.gd")
 
 var w: Node
 var _hour := 0  # cents an hour of an ordinary worker this week
@@ -105,15 +106,16 @@ func learn(who: String, id: String, hours: float, by: float, source: String = "w
 
 ## At home, by the routine, for the whole stretch. The player is never free
 ## for the town: their time is theirs to play.
-func free_for(who: String, day: int, from: int, to: int) -> bool:
+func free_for(who: String, date: int, from: int, to: int) -> bool:
 	if who == w.PLAYER_ID or to <= from:
 		return false
 	var p: Dictionary = w.people_by_id.get(who, {})
 	if p.is_empty():
 		return false
+	var hj: Array = w._calendar.data.get("holiday_jobs", [])
 	var m := from
 	while true:
-		if w.routine_where(p, mini(m, to - 1), day) != str(p["home"]):
+		if Routine.where(p, mini(m, to - 1), w._workplaces, posmod(date, 7) == 6, hj) != str(p["home"]):
 			return false
 		if m >= to:
 			return true
@@ -128,6 +130,22 @@ func liking(who: String, other: String) -> int:
 	if other == w.PLAYER_ID:
 		return int(w.relations.get(who, {}).get("warmth", 0))
 	return int((w.links.get(w.NpcInteractions.key(who, other), {}).get("warmth", {}) as Dictionary).get(who, 0))
+
+
+func date() -> int:
+	return Calendar.date_of(w.clock.day())
+
+
+func p1_hours(who: String) -> float:
+	var h := 0.0
+	for f: Dictionary in w.businesses:
+		h += float(f["hours"].get(who, 0))
+	return h
+
+
+func art_hours(who: String) -> float:
+	var p := _p(who)
+	return w._artists.hours(p) if p.has("art") else 0.0
 
 
 ## Their job, their spare-time firm and school take hours of the week.

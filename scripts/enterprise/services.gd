@@ -9,6 +9,7 @@ const Orders := preload("res://scripts/enterprise/orders.gd")
 const Manager := preload("res://scripts/enterprise/manager.gd")
 const Crew := preload("res://scripts/enterprise/crew.gd")
 const Registry := preload("res://scripts/enterprise/registry.gd")
+const Hours := preload("res://scripts/enterprise/hours.gd")
 
 
 ## The open firms that work by orders, as the client sees them.
@@ -73,6 +74,10 @@ static func want(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 
 ## The week of every firm by orders. Returns {closed: [[fid, why]], lines}.
 static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted) -> Dictionary:
+	if not Hours.off:  # P2 step 2: a save of version 2 gets an empty register
+		if int(s.get("v", 2)) < 3:
+			s["v"] = 3
+		Hours.advance(s, port)
 	var closed: Array = []
 	var lines := {}
 	var bought := {}

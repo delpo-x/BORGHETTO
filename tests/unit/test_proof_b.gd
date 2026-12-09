@@ -7,9 +7,13 @@ const Caps := preload("res://scripts/enterprise/capabilities.gd")
 const Compiler := preload("res://scripts/enterprise/compiler.gd")
 const FakeTown := preload("res://tests/support/fake_town.gd")
 const Drive := preload("res://tests/support/services_drive.gd")
+const Hours := preload("res://scripts/enterprise/hours.gd")
+const Crew := preload("res://scripts/enterprise/crew.gd")
 
 var caps: RefCounted
 var data: Dictionary
+var trace: Array = []  # the state of the firms after each week (P2 step 2)
+var checked := 0
 
 
 func before_each() -> void:
@@ -24,6 +28,27 @@ func test_proof_b_ten_activities() -> void:
 
 func test_proof_c_without_catalogues() -> void:
 	_run(true)
+
+
+## P2 step 2 (R6): the register of hours changes nothing in D-180. The same
+## proof with and without it: every firm and member has the same hours left
+## before every week, and after every week the firms are the same, hirings,
+## orders taken or refused, hours used and outcomes included.
+func test_hours_register_leaves_d180_as_it_was() -> void:
+	for empty: bool in [false, true]:
+		Hours.off = true
+		trace = []
+		_run(empty)
+		var before := trace.duplicate()
+		Hours.off = false
+		trace = []
+		checked = 0
+		_run(empty)
+		assert_eq(trace.size(), before.size(), "26 settimane in tutti e due i casi")
+		for i in trace.size():
+			assert_true(trace[i] == before[i], "settimana %d uguale con e senza registro (%s)" % [i + 1, "C" if empty else "B"])
+		assert_true(checked > 0, "ore confrontate membro per membro")
+		print("    registro ore: 26 settimane identiche, %d confronti di ore per membro" % checked)
 
 
 func test_impossible_ones_say_why() -> void:
@@ -66,7 +91,9 @@ func _run(empty: bool) -> void:
 		assert_false(f.is_empty(), a["name"])
 		firms[f["id"]] = a["name"]
 	for i in 26:
+		_same_hours(d, town)
 		d.week()
+		trace.append(_state(d))
 	assert_eq(town.total(), start, "nessun soldo creato o perso")
 	assert_eq(d.faults.size(), 0, ", ".join(d.faults))
 	var lines: Array = []
@@ -89,3 +116,26 @@ func _run(empty: bool) -> void:
 	for c: Array in d.closed:
 		assert_true(str(c[1]) in ["no_clients", "no_money", "owner_gone"], str(c))
 	assert_true(working >= 1, "almeno un'attività lavora")
+
+
+## Before a week: for every firm and member, the hours left from the register
+## and from the old reckoning are the same number.
+func _same_hours(d: RefCounted, town: RefCounted) -> void:
+	if not Hours.on(d.s):
+		return
+	var cap := float(caps.data["hours_cap"])
+	for fid: String in d.s["firms"]:
+		var with_reg := Crew.hours_left(d.s, fid, town, cap)
+		Hours.off = true
+		var old := Crew.hours_left(d.s, fid, town, cap)
+		Hours.off = false
+		assert_eq(with_reg, old, "ore rimaste di %s uguali con il registro" % fid)
+		checked += with_reg.size()
+
+
+## The firms' state with the register's own part left out.
+func _state(d: RefCounted) -> String:
+	var s: Dictionary = d.s.duplicate(true)
+	s.erase("hours")
+	s.erase("v")
+	return JSON.stringify([s, d.reg, d.seen, d.closed, d.town.paid], "", true)

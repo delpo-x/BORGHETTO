@@ -122,11 +122,15 @@ func busy(who: String) -> float:
 	return float(people.get(who, {}).get("busy", 0.0))
 
 
-## A plain week: who works 38 hours or more is out 8-13 and 15-19 on
+## A plain week (the "out" of a person, set by a test, comes first): who works
+## 38 hours or more is out 8-13 and 15-19 on
 ## weekdays, who works 20 is out 8-13 on weekdays; nights 23-7 nobody is free.
 func free_for(who: String, day: int, from: int, to: int) -> bool:
 	if not people.has(who) or to <= from or from < 7 * 60 or to > 23 * 60:
 		return false
+	for b: Array in people[who].get("out", []):  # a test may set [date or -1, from, to]
+		if (int(b[0]) < 0 or int(b[0]) == day) and from < int(b[2]) and to > int(b[1]):
+			return false
 	var h := float(people[who].get("busy", 0.0))
 	if posmod(day, 7) >= 5 or h <= 0.0:
 		return true
@@ -137,6 +141,19 @@ func free_for(who: String, day: int, from: int, to: int) -> bool:
 		if from < int(b[1]) and to > int(b[0]):
 			return false
 	return true
+
+
+func date() -> int:
+	return now
+
+
+## Hours in spare-time firms (part of busy) and in art, if a test sets them.
+func p1_hours(who: String) -> float:
+	return float(people.get(who, {}).get("p1", 0.0))
+
+
+func art_hours(who: String) -> float:
+	return float(people.get(who, {}).get("art", 0.0))
 
 
 ## Fixed by the seed, -100..100; the same both ways.

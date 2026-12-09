@@ -5,6 +5,8 @@ extends RefCounted
 ## Nobody works more than hours_cap a week in all, their other job counted.
 ## Skills come from the steps done, not from a job's name. Pure.
 
+const Hours := preload("res://scripts/enterprise/hours.gd")
+
 
 static func members(s: Dictionary, fid: String) -> Array:
 	return s["firms"][fid]["crew"]
@@ -25,9 +27,18 @@ static func hours_left(s: Dictionary, fid: String, port: RefCounted, cap: float)
 	for c: Dictionary in members(s, fid):
 		if port.person(c["who"]).is_empty():
 			continue
-		var room := maxf(cap - port.busy(c["who"]) - float(_elsewhere(s, fid, c["who"])), 0.0)
+		var room := maxf(_room(s, fid, c["who"], port, cap), 0.0)
 		out[c["who"]] = maxf(minf(float(c["hours"]), room) * float(port.weeks()) - float(used.get(c["who"], 0.0)), 0.0)
 	return out
+
+
+## Hours a week left of the cap for this firm: from the register of hours
+## when there is one (P2 step 2), else as before. The two give the same
+## number: the register reads the same busy and the same crews.
+static func _room(s: Dictionary, fid: String, who: String, port: RefCounted, cap: float) -> float:
+	if Hours.on(s):
+		return Hours.firm_room(s, who, fid, cap, port)
+	return cap - port.busy(who) - _elsewhere(s, fid, who)
 
 
 ## Hours the person gives to other service firms.
@@ -80,7 +91,7 @@ static func hire(s: Dictionary, fid: String, port: RefCounted, skill: String, ne
 	for who: String in port.candidates(skill):
 		if has(s, fid, who) or port.person(who).is_empty() or int(port.person(who).get("age", 0)) < 18:
 			continue
-		var room: float = cap - port.busy(who) - _elsewhere(s, fid, who)
+		var room: float = _room(s, fid, who, port, cap)
 		if room < 4.0:
 			continue
 		var lv: float = port.skill(who, skill)

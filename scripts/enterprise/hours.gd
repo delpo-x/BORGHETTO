@@ -1,0 +1,233 @@
+extends RefCounted
+## P2, step 2: the register of people's hours, week by week of the calendar
+## (FASE_2_P2_PROPOSTA.md, «Precisazioni tecniche» and the step 2 plan).
+## It keeps two things apart:
+##   load  - hours of the week, by item: "busy" (job, school and phase 1 together,
+##           as port.busy gives them), "p1" (the phase 1 part of busy), "art",
+##           "firm:<id>" (hours given to a firm of D-180), "lessons";
+##   slots - where in the week a timed booking sits: day of the week and slot.
+## Three different readings, never mixed:
+##   firm_room  - the capacity of D-180, the formula it always had;
+##   total_room - everything counted, art and lessons too;
+##   can        - free by the routine and no booking in that slot.
+## D-180 has no hours of the clock: its firms are in the load only, so the
+## register cannot show that a lesson never falls in an hour of firm work.
+## Pure: what it needs of the world comes from the port.
+
+const SLOTS := [[480, 780], [780, 900], [900, 1140], [1140, 1380]]  # 8-13, 13-15, 15-19, 19-23
+const STEP := 30
+const EVENING := 3
+const FIXED_MAX := 240  # minutes a fixed booking takes in one evening
+
+## Tests only: the register switched off, D-180 back on its own numbers.
+static var off := false
+
+
+static func on(s: Dictionary) -> bool:
+	return not off and s.has("hours") and not (s["hours"]["weeks"] as Dictionary).is_empty()
+
+
+static func ensure(s: Dictionary) -> Dictionary:
+	return s.get_or_add("hours", {"next": 1, "upto": -1, "weeks": {}})
+
+
+## Opens each calendar week of this stretch once, in order, and drops the
+## weeks that are over. A week is 7 dates from the first date of the stretch.
+static func advance(s: Dictionary, port: RefCounted) -> void:
+	if off:
+		return
+	var h := ensure(s)
+	var start: int = port.date()
+	for k: String in (h["weeks"] as Dictionary).keys():
+		if int(h["weeks"][k]["start"]) + 7 <= start:
+			h["weeks"].erase(k)
+	for i in maxi(1, roundi(float(port.weeks()))):
+		var ws := start + 7 * i
+		if ws > int(h["upto"]):
+			h["weeks"][str(ws)] = {"start": ws, "load": {}, "slots": {}, "books": {}, "unplaced": {}}
+			h["upto"] = ws
+
+
+## The open week holding `date`, else the first open one; {} if none.
+static func week_of(s: Dictionary, date: int) -> Dictionary:
+	var first := {}
+	for k: String in s.get("hours", {}).get("weeks", {}):
+		var w: Dictionary = s["hours"]["weeks"][k]
+		if date >= int(w["start"]) and date < int(w["start"]) + 7:
+			return w
+		if first.is_empty() or int(w["start"]) < int(first["start"]):
+			first = w
+	return first
+
+
+static func weeks(s: Dictionary) -> Array:
+	var out: Array = s.get("hours", {}).get("weeks", {}).values()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["start"]) < int(b["start"]))
+	return out
+
+
+## A person's load in a week; made the first time, with the fixed bookings of
+## phase 1 and art placed in their evenings.
+static func person(s: Dictionary, wk: Dictionary, who: String, port: RefCounted) -> Dictionary:
+	if wk["load"].has(who):
+		return wk["load"][who]
+	var busy: float = port.busy(who)
+	var l := {"busy": busy, "p1": float(port.p1_hours(who)), "art": float(port.art_hours(who)), "lessons": 0.0}
+	wk["load"][who] = l
+	_place_fixed(s, wk, who, "fixed_p1", float(l["p1"]), port)
+	_place_fixed(s, wk, who, "fixed_art", float(l["art"]), port)
+	return l
+
+
+## The capacity of D-180 for `who` in firm `fid`: hours_cap less job, school,
+## phase 1 and the other firms, as it always was. Art and lessons do not
+## count. The load is written from the same numbers D-180 reads, then read.
+static func firm_room(s: Dictionary, who: String, fid: String, cap: float, port: RefCounted) -> float:
+	var wk := week_of(s, port.date())
+	var l := person(s, wk, who, port)
+	l["busy"] = float(port.busy(who))
+	l["p1"] = float(port.p1_hours(who))
+	_sync_firms(s, l, who)
+	var others := 0.0
+	for f: String in s["firms"]:
+		if f != fid and l.has("firm:" + f):
+			others += float(l["firm:" + f])
+	return cap - float(l["busy"]) - others
+
+
+static func _sync_firms(s: Dictionary, l: Dictionary, who: String) -> void:
+	for k: String in l.keys():
+		if k.begins_with("firm:"):
+			l.erase(k)
+	for f: String in s["firms"]:
+		for c: Dictionary in s["firms"][f]["crew"]:
+			if c["who"] == who:
+				l["firm:" + f] = float(l.get("firm:" + f, 0.0)) + float(c["hours"])
+
+
+## Everything counted: what is left of `cap` this week.
+static func total_room(s: Dictionary, wk: Dictionary, who: String, cap: float, port: RefCounted) -> float:
+	var l := person(s, wk, who, port)
+	_sync_firms(s, l, who)
+	var h := float(l["busy"]) + float(l["art"]) + float(l["lessons"])
+	for k: String in l:
+		if k.begins_with("firm:"):
+			h += float(l[k])
+	return cap - h
+
+
+static func slot_of(from: int) -> int:
+	for i in SLOTS.size():
+		if from >= int(SLOTS[i][0]) and from < int(SLOTS[i][1]):
+			return i
+	return -1
+
+
+## Free by the routine for the whole stretch, inside one slot, and nothing
+## else of theirs in that slot. `day` 0..6 of the week.
+static func can(wk: Dictionary, who: String, day: int, from: int, to: int, port: RefCounted) -> bool:
+	var i := slot_of(from)
+	if i < 0 or to <= from or to > int(SLOTS[i][1]):
+		return false
+	if wk["slots"].get(who, {}).has("%d:%d" % [day, i]):
+		return false
+	return port.free_for(who, int(wk["start"]) + day, from, to)
+
+
+## The first stretch of `minutes` in which all of `people` are free, day by
+## day, slot by slot, from the start of the slot in steps of half an hour.
+## {day, slot, from, to}; {} if none.
+static func find(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted) -> Dictionary:
+	for who: String in people:
+		if total_room(s, wk, who, cap, port) < float(hours.get(who, 0.0)):
+			return {}
+	for day in 7:
+		for i in SLOTS.size():
+			var from := int(SLOTS[i][0])
+			while from + minutes <= int(SLOTS[i][1]):
+				if people.all(func(who: String) -> bool: return can(wk, who, day, from, from + minutes, port)):
+					return {"day": day, "slot": i, "from": from, "to": from + minutes}
+				from += STEP
+	return {}
+
+
+## All or nothing: every person is checked, then everything is written.
+## `b`: {what, of, day, from, to, hours {who: hours}}; the people are the keys
+## of hours, so a teacher of a group is there once. Returns the id, "" if
+## anyone cannot.
+static func book(s: Dictionary, wk: Dictionary, b: Dictionary, cap: float, port: RefCounted) -> String:
+	var people: Array = (b["hours"] as Dictionary).keys()
+	if people.is_empty():
+		return ""
+	for who: String in people:
+		if not can(wk, who, int(b["day"]), int(b["from"]), int(b["to"]), port):
+			return ""
+		if total_room(s, wk, who, cap, port) < float(b["hours"][who]):
+			return ""
+	return _write(s, wk, b, "lessons")
+
+
+static func _write(s: Dictionary, wk: Dictionary, b: Dictionary, item: String) -> String:
+	var h := ensure(s)
+	var id := "b%d" % int(h["next"])
+	h["next"] = int(h["next"]) + 1
+	var key := "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))]
+	for who: String in b["hours"]:
+		(wk["slots"].get_or_add(who, {}) as Dictionary)[key] = id
+		if item != "":
+			var l: Dictionary = wk["load"][who]
+			l[item] = snappedf(float(l[item]) + float(b["hours"][who]), 0.01)
+	var rec := b.duplicate(true)
+	rec["state"] = "booked"
+	rec["item"] = item
+	wk["books"][id] = rec
+	return id
+
+
+## Frees the slots and the hours: "cancelled" or "missed". "done" keeps the
+## hours as used and frees nothing else.
+static func close(s: Dictionary, id: String, state: String) -> bool:
+	for wk: Dictionary in weeks(s):
+		if not wk["books"].has(id):
+			continue
+		var b: Dictionary = wk["books"][id]
+		if b["state"] != "booked":
+			return false
+		b["state"] = state
+		if state == "done":
+			return true
+		var key := "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))]
+		for who: String in b["hours"]:
+			(wk["slots"].get(who, {}) as Dictionary).erase(key)
+			if str(b["item"]) != "":
+				var l: Dictionary = wk["load"][who]
+				l[b["item"]] = snappedf(float(l[b["item"]]) - float(b["hours"][who]), 0.01)
+		return true
+	return false
+
+
+## Phase 1 first, then art: evenings Monday to Sunday, up to 4 hours an
+## evening from 19:00; then the day slots of Saturday and Sunday; what is
+## left is unplaced, still in the load, never turned into free time.
+## These hours are already in the load, so placing them adds nothing to it.
+static func _place_fixed(s: Dictionary, wk: Dictionary, who: String, what: String, hours: float, port: RefCounted) -> void:
+	var left := roundi(hours * 60.0)
+	if left <= 0:
+		return
+	var tries: Array = []
+	for wd in 7:  # weekday 0 Monday .. 6 Sunday (Calendar: date % 7 == 6 is Sunday)
+		tries.append([posmod(wd - int(wk["start"]), 7), EVENING, FIXED_MAX])
+	for wd in [5, 6]:
+		for i in 3:
+			tries.append([posmod(wd - int(wk["start"]), 7), i, int(SLOTS[i][1]) - int(SLOTS[i][0])])
+	for t: Array in tries:
+		if left <= 0:
+			break
+		var from := int(SLOTS[t[1]][0])
+		var size := mini(left, int(t[2]))
+		if not can(wk, who, int(t[0]), from, from + size, port):
+			continue
+		_write(s, wk, {"what": what, "of": who, "day": t[0], "from": from, "to": from + size, "hours": {who: snappedf(size / 60.0, 0.01)}}, "")
+		left -= size
+	if left > 0:
+		(wk["unplaced"].get_or_add(who, {}) as Dictionary)[what] = snappedf(left / 60.0, 0.01)

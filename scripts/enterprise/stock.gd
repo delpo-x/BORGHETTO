@@ -9,7 +9,7 @@ extends RefCounted
 ## {tool: wear}}. Nothing here makes or destroys money: callers pay through
 ## the port. Pure, apart from the state it is given.
 
-const VERSION := 2
+const VERSION := 3  # 3: the register of hours (P2 step 2), made by Hours.ensure
 const KEEP_DONE := 80
 const SCRAP_WEEKS := 8
 

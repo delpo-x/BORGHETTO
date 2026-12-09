@@ -64,9 +64,26 @@ func learn(_who: String, _id: String, _hours: float, _by: float, _source: String
 
 
 ## Whether the person is free, at home, for the whole of `from`..`to`
-## (minutes of the day) on `day`. Checked every half hour, end included.
-func free_for(_who: String, _day: int, _from: int, _to: int) -> bool:
+## (minutes of the day) on the calendar `date` (see date()). Checked every
+## half hour and on the last minute.
+func free_for(_who: String, _date: int, _from: int, _to: int) -> bool:
 	return false
+
+
+## The calendar date of today: day() counts played days, a played day
+## stands for weeks() weeks. date % 7 == 6 is a Sunday.
+func date() -> int:
+	return 0
+
+
+## Of busy(): the hours a week in spare-time firms of phase 1.
+func p1_hours(_who: String) -> float:
+	return 0.0
+
+
+## Hours a week given to art (D-176); counted nowhere else.
+func art_hours(_who: String) -> float:
+	return 0.0
 
 
 ## How much `who` likes `other`, -100..100; 0 if they do not know each other.
