@@ -22,6 +22,8 @@ Riferimento prima di P2, da confrontare con ogni passo successivo. Codice al com
 
 **Impronte dei salvataggi** (le stampa `soak.gd`). In tutti gli otto casi: 0 problemi, 0 errori, denaro conservato.
 
+L'impronta è quella stampata da `soak.gd`, calcolata sullo stato del gioco. L'hash del file `world.json`, invece, non è stabile: anche ripetendo lo stesso codice cambiano i decimali di `clock_minutes`, perché dipendono dal tempo reale dei fotogrammi che `soak.gd` aspetta dopo l'ultimo risveglio. Per confrontare due file si usa `p2_step1/json_diff.js`: l'unica differenza ammessa è `clock_minutes`, e solo nei decimali. Gli hash `sha256` in `saves_off.json` e `saves_on.json` valgono solo per identificare quei file, non per confrontare due esecuzioni.
+
 | Paese | Servizi spenti | Servizi accesi |
 |---|---|---|
 | 1 | 9a0d8e12c541 | 83b36df400dd |

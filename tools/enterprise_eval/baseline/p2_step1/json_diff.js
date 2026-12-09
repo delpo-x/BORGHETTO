@@ -1,0 +1,2 @@
+const fs=require('fs');const a=JSON.parse(fs.readFileSync(process.argv[2]));const b=JSON.parse(fs.readFileSync(process.argv[3]));
+const d=[];(function w(x,y,p){if(JSON.stringify(x)===JSON.stringify(y))return;if(x&&y&&typeof x=='object'&&typeof y=='object'){for(const k of new Set([...Object.keys(x),...Object.keys(y)]))w(x[k],y[k],p+'.'+k)}else d.push(p+': '+JSON.stringify(x)+' | '+JSON.stringify(y))})(a,b,'');console.log(d.length+' '+d.join('; '))

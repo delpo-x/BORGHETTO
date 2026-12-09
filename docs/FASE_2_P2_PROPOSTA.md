@@ -359,7 +359,7 @@ Ogni passo si chiude con tutti i test che passano e le prove A, B e C confrontat
 | Passo | Cosa | File | Dipende da | Prove di regressione |
 |---|---|---|---|---|
 | 0 | Riferimento: prove A, B e C, impronte dei 4 paesi con i servizi spenti e accesi | — | — | — |
-| 1 | Porta: ore libere, simpatia tra abitanti, fonte in `learn` | `port.gd`, `fake_town.gd`, `services_port.gd` | 0 | Tutti i test; impronta con i servizi spenti invariata |
+| 1 | Porta: ore libere, simpatia tra abitanti, fonte in `learn`; l'ordine `teach` passa `mentor` | `port.gd`, `fake_town.gd`, `services_port.gd`, `orders.gd` (una riga) | 0 | Tutti i test; impronta con i servizi spenti invariata |
 | 2 | Registro delle ore, con prenotazione tutta o niente; `Crew.hours_left` lo legge | `lessons.gd` (nuovo), `crew.gd` | 1 | Test dei servizi D-180 invariati; test nuovi sulle prenotazioni |
 | 3 | Lezioni: strade, fiducia, cicli, sessioni, gruppi, registro della formazione; `teach` segna le ore invece di insegnare | `lessons.gd`, `orders.gd`, `capabilities.json` | 2 | Prove 1-8 della specifica; prova A confrontata voce per voce |
 | 4 | Gioco vero: `_skills_week` con il tetto di 3 ore e una sola chiamata a `Skills.learn`; la lezione in `npc_where` | `world.gd`, `enterprise_desk.gd` | 3 | Impronta con i servizi spenti invariata; due anni con i servizi accesi |
@@ -374,7 +374,7 @@ Un passo è accettato solo se tutti i suoi criteri sono veri. Il confronto si fa
 
 | Passo | Criteri di accettazione | Che cosa può cambiare rispetto alla baseline |
 |---|---|---|
-| 1 | 572 test e più passano; impronte a servizi spenti identiche; `port.learn` con la fonte esplicita | Prova A: solo le voci delle lezioni, perché cambia la fonte (da `work` a `mentor`) |
+| 1 | 572 test e più passano; impronte a servizi spenti identiche; `port.learn` con la fonte esplicita; le lezioni delle imprese registrano la fonte `mentor` nel paese di prova | Cambia la fonte delle lezioni (da `work` a `mentor`), non gli esiti: il paese di prova fa crescere le abilità allo stesso modo con ogni fonte. Le lezioni stanno nella prova B (la A non ha imprese che insegnano). *Criterio corretto il 9 dicembre 2026 con l'autorizzazione del committente.* |
 | 2 | Prove 3, 5 e 17; nessuno ha più ore impegnate di quelle che ha; impronte a servizi spenti identiche | Prove A, B e C: solo le voci `no_hours` e quelle che ne dipendono, spiegate una per una |
 | 3 | Prove 1-8, 13 e 16 (nel paese di prova); il guadagno viene dalle ore fatte | Prove A, B e C: lezioni e voci collegate |
 | 4 | Prova 16 nel gioco vero; a servizi spenti `_skills_week` dà livelli identici alla baseline (`saves_off.json`) | Livelli di abilità solo a servizi accesi |

@@ -1,0 +1,10 @@
+R inizio vivi 150 lavorano 59 disoccupati 7 vacanti 0 famiglie € 504999 attività 
+R g13 vivi 159 lavorano 64 disoccupati 4 vacanti 2 famiglie € 578393 attività home_tailor(a,1,351€), cafe(a,1,982€), home_hair(a,1,341€), cafe(a,2,911€), home_lessons(a,1,336€)
+R g26 vivi 163 lavorano 65 disoccupati 5 vacanti 2 famiglie € 663764 attività home_tailor(a,1,421€), cafe(a,1,1248€), home_hair(a,1,405€), cafe(a,1,1271€), home_lessons(a,1,410€), boutique(a,1,454€)
+R g39 vivi 158 lavorano 65 disoccupati 3 vacanti 2 famiglie € 741510 attività home_tailor(a,1,502€), cafe(a,1,1512€), home_hair(a,1,481€), cafe(a,1,1541€), home_lessons(a,1,488€), boutique(a,1,690€)
+R g52 vivi 156 lavorano 65 disoccupati 3 vacanti 2 famiglie € 751450 attività home_tailor(a,1,602€), cafe(a,1,1770€), home_hair(a,1,573€), cafe(a,1,1806€), home_lessons(a,1,582€), boutique(a,1,870€)
+R g65 vivi 154 lavorano 65 disoccupati 3 vacanti 2 famiglie € 740492 attività home_tailor(a,1,533€), cafe(a,1,1593€), home_hair(a,1,509€), cafe(a,1,1622€), home_lessons(a,1,517€), boutique(a,1,740€), home_sweets(a*,0,329€), home_cards(a*,0,330€), home_tailor(a*,0,324€)
+R g78 vivi 156 lavorano 65 disoccupati 4 vacanti 2 famiglie € 778246 attività home_tailor(a,1,577€), cafe(a,1,1709€), home_hair(a,1,550€), cafe(a,1,1739€), home_lessons(a,1,560€), boutique(a,1,820€), home_sweets(a*,0,339€), home_cards(a*,0,338€), home_tailor(a*,0,338€)
+R g91 vivi 155 lavorano 65 disoccupati 4 vacanti 2 famiglie € 799404 attività home_tailor(a,1,591€), cafe(a,1,1783€), home_hair(a,1,563€), cafe(a,1,1818€), home_lessons(a,1,573€), boutique(a,1,853€), home_sweets(a*,0,336€), home_cards(a*,0,335€), home_tailor(a*,0,335€)
+R g104 vivi 149 lavorano 65 disoccupati 2 vacanti 2 famiglie € 762335 attività home_tailor(a,1,642€), cafe(a,1,1884€), home_hair(a,1,612€), cafe(a,1,1922€), home_lessons(a,1,624€), boutique(a,1,944€), home_sweets(a*,0,354€), home_cards(a*,0,354€), home_tailor(a*,0,353€)
+R fine problemi 0 risveglio peggiore ms 3988 salvataggio KB 1772 impronta 83181ce6a52c

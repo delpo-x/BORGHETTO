@@ -105,9 +105,13 @@ func skill(who: String, id: String) -> float:
 	return float(people.get(who, {}).get("skills", {}).get(id, 0.0))
 
 
-func learn(who: String, id: String, hours: float, by: float) -> void:
+var learned: Array = []  # [who, id, hours, source] of every lesson or work that taught
+
+
+func learn(who: String, id: String, hours: float, by: float, source: String = "work") -> void:
 	if not people.has(who):
 		return
+	learned.append([who, id, hours, source])
 	var s: Dictionary = people[who]["skills"]
 	var v := float(s.get(id, 0.0))
 	if v < by:
@@ -116,6 +120,31 @@ func learn(who: String, id: String, hours: float, by: float) -> void:
 
 func busy(who: String) -> float:
 	return float(people.get(who, {}).get("busy", 0.0))
+
+
+## A plain week: who works 38 hours or more is out 8-13 and 15-19 on
+## weekdays, who works 20 is out 8-13 on weekdays; nights 23-7 nobody is free.
+func free_for(who: String, day: int, from: int, to: int) -> bool:
+	if not people.has(who) or to <= from or from < 7 * 60 or to > 23 * 60:
+		return false
+	var h := float(people[who].get("busy", 0.0))
+	if posmod(day, 7) >= 5 or h <= 0.0:
+		return true
+	var out: Array = [[8 * 60, 13 * 60]]
+	if h >= 38.0:
+		out.append([15 * 60, 19 * 60])
+	for b: Array in out:
+		if from < int(b[1]) and to > int(b[0]):
+			return false
+	return true
+
+
+## Fixed by the seed, -100..100; the same both ways.
+func liking(who: String, other: String) -> int:
+	if who == other or not people.has(who) or not people.has(other):
+		return 0
+	var pair := [who, other] if who < other else [other, who]
+	return absi(hash([town_seed, pair, "simpatia"])) % 201 - 100
 
 
 func hour_value(_skill: String, level: float) -> int:

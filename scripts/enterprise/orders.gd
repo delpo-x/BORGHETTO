@@ -328,7 +328,7 @@ static func _apply(s: Dictionary, o: Dictionary, step: Dictionary, caps: RefCoun
 			o["state"] = "working"
 		"teach":
 			if o["person"] != "":
-				port.learn(o["person"], step["skill"], float(caps.data["lesson_gain"]), lv)
+				port.learn(o["person"], step["skill"], float(caps.data["lesson_gain"]), lv, "mentor")
 			o["taught"] = true
 		"entertain":
 			o["amused"] = true

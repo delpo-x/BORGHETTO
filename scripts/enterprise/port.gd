@@ -58,8 +58,20 @@ func skill(_who: String, _id: String) -> float:
 	return 0.0
 
 
-func learn(_who: String, _id: String, _hours: float, _by: float) -> void:
+## `source` is a source of skills.json: work, mentor, course...
+func learn(_who: String, _id: String, _hours: float, _by: float, _source: String = "work") -> void:
 	pass
+
+
+## Whether the person is free, at home, for the whole of `from`..`to`
+## (minutes of the day) on `day`. Checked every half hour, end included.
+func free_for(_who: String, _day: int, _from: int, _to: int) -> bool:
+	return false
+
+
+## How much `who` likes `other`, -100..100; 0 if they do not know each other.
+func liking(_who: String, _other: String) -> int:
+	return 0
 
 
 ## Hours a week the person already works elsewhere.

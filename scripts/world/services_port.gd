@@ -97,10 +97,37 @@ func skill(who: String, id: String) -> float:
 	return 0.0 if p.is_empty() else w._skills.level(p, id)
 
 
-func learn(who: String, id: String, hours: float, by: float) -> void:
+func learn(who: String, id: String, hours: float, by: float, source: String = "work") -> void:
 	var p := _p(who)
 	if not p.is_empty() and hours > 0.0:
-		w._skills.learn(p, id, "work", hours, 1.0, by)
+		w._skills.learn(p, id, source, hours, 1.0, by)
+
+
+## At home, by the routine, for the whole stretch. The player is never free
+## for the town: their time is theirs to play.
+func free_for(who: String, day: int, from: int, to: int) -> bool:
+	if who == w.PLAYER_ID or to <= from:
+		return false
+	var p: Dictionary = w.people_by_id.get(who, {})
+	if p.is_empty():
+		return false
+	var m := from
+	while true:
+		if w.routine_where(p, mini(m, to - 1), day) != str(p["home"]):
+			return false
+		if m >= to:
+			return true
+		m += 30
+	return false
+
+
+## The warmth of the town's links, as art_desk.warmth reads it.
+func liking(who: String, other: String) -> int:
+	if who == other:
+		return 0
+	if other == w.PLAYER_ID:
+		return int(w.relations.get(who, {}).get("warmth", 0))
+	return int((w.links.get(w.NpcInteractions.key(who, other), {}).get("warmth", {}) as Dictionary).get(who, 0))
 
 
 ## Their job, their spare-time firm and school take hours of the week.
