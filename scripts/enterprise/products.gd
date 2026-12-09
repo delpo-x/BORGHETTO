@@ -68,8 +68,11 @@ func invent(s: Dictionary, fid: String, idea: Dictionary, level: float, port: Re
 		"last_sale": port.day(), "sold": 0, "history": [[port.day(), "nato", 0]], "account": str(idea.get("account", "")), "maker": str(idea.get("maker", ""))})
 	p["name"] = _name(p, port)
 	# materials and the maker's hours at what they are worth, plus a margin
-	var labour := float(p["hours"]) * (1.5 - clampf(level, 0.0, 100.0) / 100.0) * float(port.hour_value(idea["skill"], level))
-	p["price"] = int((float(p["cost"]) * port.cpi() + labour) * (1.0 + float(data["margin"])))
+	# the maker's hours count at what they are worth, owner or not
+	p["labour"] = int(float(p["hours"]) * (1.5 - clampf(level, 0.0, 100.0) / 100.0) * float(port.hour_value(idea["skill"], level)))
+	# first price: never under cost plus margin; up to a share of what buyers see in it
+	var seen: float = float(p["value"]) * port.cpi() * float(data["start_value_share"]) * pow(clampf(level, 1.0, 100.0) / 50.0, float(data["value"]["quality_power"]))
+	p["price"] = maxi(int(unit_cost(p, port) * (1.0 + float(data["margin"]))), int(seen))
 	(s.get_or_add("products", {}) as Dictionary)[id] = p
 	return id
 
@@ -152,8 +155,12 @@ func produce(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCounted
 			continue
 		var want := _reserved(s, pid).size()
 		var have := pieces_of(s, pid).size()
-		var rate := float(p["sold"]) / maxf(float(port.day() - int(p["made"])) / 7.0, 1.0)
-		var target := want + maxi(1 if int(p["sold"]) == 0 and port.day() - int(p["made"]) < 28 else 0, ceili(rate * float(data["stock_weeks"])))
+		# stock follows recent sales; a lasting thing keeps one in the window at the
+		# start, food is made only for what is asked or what surely sells before
+		# it goes off
+		var rate: float = float(recent(p, port)) / float(data["recent_weeks"])
+		var shown := 1 if int(p["perish"]) == 0 and int(p["sold"]) == 0 and port.day() - int(p["made"]) < 28 else 0
+		var target := want + maxi(shown, (floori(rate * minf(float(data["stock_weeks"]), float(p["perish"]))) if int(p["perish"]) > 0 else ceili(rate * float(data["stock_weeks"]))) if rate > 0.0 else 0)
 		while have < target and room > 0:
 			var who := _maker(s, fid, p, port, left)
 			if who == "":
@@ -175,6 +182,15 @@ func produce(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCounted
 			room -= 1
 			_deliver_reserved(s, pid, port)
 	return used
+
+
+## Pieces sold in the last recent_weeks.
+func recent(p: Dictionary, port: RefCounted) -> int:
+	var n := 0
+	for h: Array in p["history"]:
+		if h[1] == "venduto" and port.day() - int(h[0]) < int(data["recent_weeks"]) * 7:
+			n += 1
+	return n
 
 
 func _buy_all(s: Dictionary, fid: String, need: Dictionary, buy: Callable) -> bool:
@@ -256,14 +272,20 @@ func firm_week(s: Dictionary, fid: String, port: RefCounted, caps: RefCounted, l
 	return lost
 
 
+## Materials and the hours of work in one piece, at today's prices.
+func unit_cost(p: Dictionary, port: RefCounted) -> float:
+	return float(p["cost"]) * port.cpi() + float(p.get("labour", 0))
+
+
 ## A gradual move: half way to the target, never more than the step, the
 ## step halved when the direction turns; never under cost and the minimum
 ## margin. A firm may still guess wrong.
+## Food made to order has no window: weeks without orders count as unsold.
 func _price(p: Dictionary, stock: int, port: RefCounted) -> void:
 	var sold_week := int(p.get("week_sold", 0))
 	p["week_sold"] = 0
 	var dir := 0
-	if stock > 0 and sold_week == 0 and port.day() - int(p["made"]) >= 14:
+	if (stock > 0 or int(p["perish"]) > 0) and sold_week == 0 and port.day() - int(p["made"]) >= 14:
 		dir = -1
 	elif stock == 0 and sold_week > 0:
 		dir = 1
@@ -272,7 +294,7 @@ func _price(p: Dictionary, stock: int, port: RefCounted) -> void:
 	if int(p["dir"]) != 0 and dir != int(p["dir"]):
 		p["step"] = float(p["step"]) / 2.0
 	p["dir"] = dir
-	var floor := int(float(p["cost"]) * port.cpi() * (1.0 + float(data["margin_min"])))
+	var floor: int = int(unit_cost(p, port) * (1.0 + float(data["margin_min"])))
 	p["price"] = maxi(floor, int(float(p["price"]) * (1.0 + dir * minf(float(p["step"]), float(data["price_step_max"])))))
 
 
@@ -497,6 +519,9 @@ func _sell(s: Dictionary, pid: String, piece: String, hh: String, who: String, p
 	if not port.pay(hh, _account(p, port), price, "acquisto: " + str(p["name"]).to_lower()):
 		return false
 	_spend(s, hh, price, port)
+	var under: int = int(unit_cost(p, port)) - price
+	if under > 0:  # only in liquidation: the loss is written down
+		_note(p, port, "sotto costo", under)
 	var fd: Dictionary = s["firms"].get(p["firm"], {})
 	fd["sales"] = int(fd.get("sales", 0)) + price
 	fd["sold_n"] = int(fd.get("sold_n", 0)) + 1
@@ -617,3 +642,36 @@ func close_firm(s: Dictionary, fid: String, port: RefCounted) -> void:
 			_note(s["products"][pid], port, "ritirato", 0)
 		for r: Dictionary in _reserved(s, pid):
 			s["reserved"].erase(r)
+
+
+## Whether a firm that makes products closes this week, and why ("" if not).
+## Weeks without sales alone are no reason: it may still sell its stock or
+## sit idle on its own money. It closes when it cannot pay for anything and
+## has nothing to sell, or when over patience_weeks its sales did not even
+## pay its materials. d["status"] says where it stands.
+func closing(s: Dictionary, firm: Dictionary, port: RefCounted, d: Dictionary) -> String:
+	var fid: String = firm["id"]
+	var stock := _stocked(s, fid)
+	var cash: int = port.balance(firm["account"])
+	var batch := 1 << 40
+	var waiting := 0
+	for pid: String in of_firm(s, fid):
+		var p: Dictionary = s["products"][pid]
+		waiting += _reserved(s, pid).size()
+		if p["state"] == "active":
+			batch = mini(batch, int(float(p["cost"]) * port.cpi()))
+	var sold := int(d["idle"]) == 0
+	d["status"] = "vende" if sold else ("magazzino" if stock > 0 else ("fermo" if cash >= batch else "senza cassa"))
+	if cash < batch and stock == 0 and waiting == 0:
+		return "no_money"
+	var book: Array = d["book"]
+	var n := int(data["patience_weeks"])
+	if book.size() >= n:
+		var sales := 0
+		var spent := 0
+		for l: Dictionary in book.slice(book.size() - n):
+			sales += int(l["sales"])
+			spent += int(l["materials"]) + int(l["tools"])
+		if sales < spent:
+			return "not_sustainable"
+	return ""

@@ -6,6 +6,7 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); vers
 
 ### Aggiunto
 
+- Correzione dei prodotti dopo l'analisi economica: prezzi che pagano anche le ore di lavoro, cibo fatto su richiesta, produttori che chiudono quando finiscono i soldi o non si ripagano, non dopo otto settimane senza clienti (D-181a).
 - Prodotti inventati dalle imprese di fase 2: gli abitanti li scoprono, li comprano solo se valgono per loro più del prezzo e con una parte della spesa libera. Le imprese producono per il magazzino, cambiano i prezzi per gradi e ritirano quello che non vende, registrando le perdite (D-181).
 - Imprese a ordini, spente di default: servizi fatti di mansioni, ordini con preventivo e consegna, abitanti che aprono attività dalle proprie abilità e scelgono con un motivo se restare, provare nel tempo libero o lasciare il lavoro (D-180).
 - Registro delle imprese con soci e quote, attività nel tempo libero, preavviso prima di lasciare un lavoro, conversione sicura dei vecchi salvataggi (D-179).

@@ -125,5 +125,9 @@
 		"finish": "colori",
 		"plumbing": "raccordi",
 		"detergent": "sapone"
-	}
+	},
+	"start_value_share": 0.75,
+	"recent_weeks": 4,
+	"patience_weeks": 26,
+	"_doc_fix": "D-181 fix: price floor covers materials and labour (owners too); start price up to start_value_share of what buyers see. Stock follows sales of the last recent_weeks. A producer closes when it has no money to make anything and nothing to sell, or when after patience_weeks its sales do not cover its materials."
 }

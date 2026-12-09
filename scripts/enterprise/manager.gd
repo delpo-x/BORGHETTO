@@ -108,7 +108,9 @@ static func week(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCou
 	if d["book"].size() > BOOK_WEEKS:
 		d["book"].pop_front()
 	var why := ""
-	if int(d["idle"]) >= int(caps.data["close_after"]) and Orders.live(s, fid).is_empty():
+	if caps.products != null and not caps.products.of_firm(s, fid).is_empty() and Orders.live(s, fid).is_empty():
+		why = caps.products.closing(s, firm, port, d)  # P1 fix: makers live by their money and stock
+	elif int(d["idle"]) >= int(caps.data["close_after"]) and Orders.live(s, fid).is_empty():
 		why = "no_clients"
 	elif port.balance(firm["account"]) <= 0 and not Orders.live(s, fid).is_empty() and int(d["idle"]) >= int(caps.data["close_after"]) / 2:
 		why = "no_money"

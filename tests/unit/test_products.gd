@@ -144,6 +144,8 @@ func test_product_without_clients_gets_no_demand() -> void:
 
 func test_perishable_loss_is_booked() -> void:
 	var pid := line("eat")
+	for i in 4:  # one a week lately: one is made
+		s["products"][pid]["history"].append([town.day(), "venduto", 500])
 	pr.produce(s, firm, caps, town, {MAKER: 30.0}, func(m: String, n: int) -> bool: return Manager.buy(s, firm, caps, town, m, n, {}))
 	assert_eq(pr.pieces_of(s, pid).size(), 1)
 	town.now += 7
@@ -214,3 +216,88 @@ func test_engine_names_no_products() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/enterprise/products.gd").to_lower()
 	for word: String in ["sedia", "tavolo", "falegname", "panettiere", "torta", "mobile"]:
 		assert_false(src.contains(word), word)
+
+
+func make(pid: String) -> void:
+	pr.produce(s, firm, caps, town, {MAKER: 30.0}, func(m: String, n: int) -> bool: return Manager.buy(s, firm, caps, town, m, n, {}))
+
+
+# --- the fix after D-181 (FASE_2_P1_ANALISI.md) ---
+
+func test_furniture_never_sold_under_labour() -> void:
+	var pid := line("replace", "wardrobe")
+	var p: Dictionary = s["products"][pid]
+	assert_true(int(p["labour"]) > 0)
+	var floor: float = pr.unit_cost(p, town)
+	assert_true(float(p["price"]) >= floor, "first price covers materials and work")
+	assert_true(float(p["price"]) >= float(p["value"]) * 0.5, "starts near what buyers see in it, not at cost: %d" % p["price"])
+	make(pid)
+	for w in 7:  # weeks on sale, none sold: the price comes down, never under cost
+		town.now += 7
+		p["last_sale"] = town.day()
+		pr.firm_week(s, firm["id"], town, caps, 70.0)
+		assert_true(float(p["price"]) >= floor * 1.04, "%d under %d" % [p["price"], floor])
+
+
+func test_liquidation_loss_is_booked() -> void:
+	var pid := line("replace", "chair")
+	var f := fan(pid, "replace:chair")
+	make(pid)
+	var p: Dictionary = s["products"][pid]
+	p["state"] = "liquidating"
+	p["price"] = 100  # far under cost
+	s["known"] = {f[0]: {pid: 1}}
+	assert_true(pr.households_week(s, {firm["id"]: true}, town, [f[0]]).has(f[0]))
+	var last: Array = p["history"].filter(func(h: Array) -> bool: return h[1] == "sotto costo")
+	assert_eq(last.size(), 1)
+	assert_eq(int(last[0][2]), int(pr.unit_cost(p, town)) - 100)
+
+
+func test_food_without_orders_makes_nothing() -> void:
+	var pid := line("eat")
+	var cash_before: int = town.balance(firm["account"])
+	for w in 6:
+		town.now += 7
+		make(pid)
+		pr.firm_week(s, firm["id"], town, caps, 70.0)
+	assert_eq(pr.pieces_of(s, pid).size(), 0)
+	assert_eq(town.balance(firm["account"]), cash_before, "no flour bought for nobody")
+	# it sold one a week lately: it makes some, then nothing as sales stop
+	for i in 4:
+		s["products"][pid]["history"].append([town.day(), "venduto", 500])
+	make(pid)
+	assert_true(pr.pieces_of(s, pid).size() >= 1)
+	town.now += 5 * 7
+	for id: String in pr.pieces_of(s, pid):
+		s["pieces"].erase(id)
+	make(pid)
+	assert_eq(pr.pieces_of(s, pid).size(), 0, "sales stopped, making stopped")
+
+
+func test_maker_with_cash_and_stock_stays_open() -> void:
+	line("replace", "table")
+	var d: Dictionary = s["firms"][firm["id"]]
+	for w in 12:
+		town.next_week()
+		var r := Manager.week(s, firm, caps, town)
+		assert_false(r["close"], "week %d: %s" % [w, r["why"]])
+	assert_true(int(d["idle"]) >= 8)
+	assert_true(d["status"] in ["magazzino", "fermo"], str(d["status"]))
+
+
+func test_maker_without_money_closes() -> void:
+	var pid := line("replace", "table")
+	town.pay(firm["account"], "fuori", town.balance(firm["account"]), "spese")
+	for id: String in pr.pieces_of(s, pid):
+		s["pieces"].erase(id)
+	var r := Manager.week(s, firm, caps, town)
+	assert_true(r["close"])
+	assert_eq(r["why"], "no_money")
+
+
+func test_maker_that_never_pays_its_materials_closes() -> void:
+	line("replace", "chair")
+	var d: Dictionary = s["firms"][firm["id"]]
+	for w in 26:
+		d["book"].append({"day": w, "sales": 0, "materials": 1000, "tools": 0})
+	assert_eq(pr.closing(s, firm, town, d), "not_sustainable")
