@@ -19,7 +19,7 @@ Alla fine di P2 vogliamo poter seguire un percorso completo: un residente impara
 
 | Aspetto | Regola |
 |---|---|
-| Ore | Ogni lezione e ogni serata occupano ore reali, prese dal tempo libero, sia di chi insegna o si esibisce sia di chi impara o guarda. |
+| Ore | Ogni lezione e ogni serata occupano ore reali nel registro settimanale delle ore, sia di chi insegna o si esibisce sia di chi impara o guarda. Nell'agenda compaiono solo nel giorno giocato. |
 | Scala del tempo | Un giorno giocato vale due settimane di calendario (`Calendar.weeks()`). Ore, lezioni e serate si contano per settimana di calendario e si moltiplicano per questa scala, come nel resto del gioco. |
 | Capacità | Chi insegna non accetta più ore di lezione di quelle che ha libere nella settimana. Una lezione oltre il limite è rifiutata o messa in attesa, mai fatta per finta. |
 | Apprendimento | Si migliora solo con le ore di lezione fatte davvero; l'iscrizione non conta. Il guadagno dipende dalle ore, dal livello di chi insegna e da quello di chi impara, con la formula di `Skills.learn`. |
@@ -98,8 +98,8 @@ Lo svago riusa le serate di D-175 e D-176: non nasce un secondo sistema di spett
    - ha tempo libero a quell'ora;
    - gli interessa, secondo gusti, carattere, età e stanchezza;
    - può pagarla: il biglietto confrontato con la riserva;
-   - il luogo non è troppo lontano.
-4. Chi decide di andare ci va davvero, nell'agenda del giorno, come per le serate di oggi.
+   - si trova a casa a quell'ora, secondo la routine (la distanza non si misura: vedi l'audit).
+4. Chi decide di andare ci va davvero: nel giorno giocato entra nell'agenda (`npc_where`), come per le serate di oggi; nelle settimane simulate in blocco vale la routine.
 5. Biglietto e mance si pagano una volta sola, e solo da chi è presente.
 6. Chi organizza registra incassi, spese e risultato. Per un'impresa di intrattenimento la serata entra nel libro settimanale. Una serata senza pubblico vale come una settimana senza clienti, con le regole di chiusura dei servizi.
 
@@ -144,6 +144,13 @@ Il pubblico non viene mai creato per far guadagnare chi organizza.
 14. Salvataggio e caricamento danno lo stesso stato, registro della formazione compreso.
 15. Quattro paesi veri per due anni: le misure della sezione C, senza errori.
 
+**Aggiunte con l'audit**
+16. In una settimana con 2 ore di lezione, l'abilità cresce come con 2 ore di lezione più 1 ora da soli, mai di più. Una lezione annullata dà la crescita di 3 ore da soli.
+17. Due prenotazioni incompatibili per la stessa persona: la seconda non nasce. In una lezione di gruppo con un allievo senza ore non si prenota niente per nessuno.
+18. Una serata di un'impresa: biglietti, mance e compenso finiscono ciascuno nel conto giusto, e la somma dei saldi non cambia.
+19. Un artista con una serata per un'impresa nello stesso giorno della sua serata personale: ne resta una sola.
+20. Con i servizi spenti, le impronte dei quattro paesi sono identiche a quelle della baseline (`tools/enterprise_eval/baseline/p2_step0`).
+
 ## Decisioni dell'approvazione
 
 | Punto | Decisione |
@@ -156,6 +163,8 @@ Il pubblico non viene mai creato per far guadagnare chi organizza.
 Restano fermi: niente modifiche a D-179 e D-181a; `enterprise.services` spento nella versione stabile; prove A, B e C obbligatorie.
 
 ## Piano tecnico (da confermare con l'audit)
+
+*Superato dall'audit e dal piano d'implementazione definitivo, più sotto. Resta come traccia della prima ipotesi. Dove dice cose diverse dall'audit, vale l'audit: per esempio, `teach` non chiama più `port.learn`.*
 
 Il principio è usare quello che c'è già. Ogni punto qui sotto va verificato nell'audit prima di scrivere codice; dove l'audit trova una struttura esistente, si usa quella.
 
@@ -359,8 +368,96 @@ Ogni passo si chiude con tutti i test che passano e le prove A, B e C confrontat
 | 7 | Salvataggio: registro alla versione 4, caricamento dei vecchi salvataggi | `registry.gd`, `world_save.gd` | 3, 5 | Prova 14; un salvataggio di D-181a si carica |
 | 8 | Misure: quattro paesi per due anni, servizi spenti e accesi; documenti (D-182, CHANGELOG, rapporto) | `tools/`, `docs/` | tutti | Prova 15; impronta con i servizi spenti identica al passo 0 |
 
+### Criteri di accettazione per passo
+
+Un passo è accettato solo se tutti i suoi criteri sono veri. Il confronto si fa sempre con la baseline del passo 0 (commit 06e3c3d).
+
+| Passo | Criteri di accettazione | Che cosa può cambiare rispetto alla baseline |
+|---|---|---|
+| 1 | 572 test e più passano; impronte a servizi spenti identiche; `port.learn` con la fonte esplicita | Prova A: solo le voci delle lezioni, perché cambia la fonte (da `work` a `mentor`) |
+| 2 | Prove 3, 5 e 17; nessuno ha più ore impegnate di quelle che ha; impronte a servizi spenti identiche | Prove A, B e C: solo le voci `no_hours` e quelle che ne dipendono, spiegate una per una |
+| 3 | Prove 1-8, 13 e 16 (nel paese di prova); il guadagno viene dalle ore fatte | Prove A, B e C: lezioni e voci collegate |
+| 4 | Prova 16 nel gioco vero; a servizi spenti `_skills_week` dà livelli identici alla baseline (`saves_off.json`) | Livelli di abilità solo a servizi accesi |
+| 5 | Prove 9-11, 18 e 19; a servizi spenti mance, giri al bar e impronte identici | Incassi delle serate solo a servizi accesi |
+| 6 | Prova 12, cataloghi vuoti compresi: zero lezioni e zero serate senza chi le offre | Esiti `learn` e `leisure` delle prove A, B e C, che ora nascono da regole e non da probabilità |
+| 7 | Prova 14; un salvataggio della baseline (versione 3) si carica e prosegue senza errori; nessuno stato nuovo a servizi spenti | Nessuna |
+| 8 | Prove 15 e 20; denaro conservato in ogni risveglio; tempi confrontati con le due serie rifatte sulla macchina scarica | Misure della sezione C, riportate e non giudicate a priori |
+
 **Regole per tutti i passi:**
 - con i servizi spenti, ogni passo lascia identica l'impronta dei salvataggi;
 - nessuna modifica a D-179 e D-181a;
 - il denaro si conserva in ogni prova;
 - niente merge e niente pubblicazione.
+
+## Precisazioni tecniche prima dell'implementazione (9 dicembre 2026)
+
+Il committente ha letto per intero la versione rivista e ha chiesto otto precisazioni prima del commit. Questa sezione le risolve. Dove contraddice una parte precedente del documento, vale questa sezione.
+
+### 1. Registro delle ore: unica fonte, con le fasce orarie
+
+- **Responsabilità.** Il registro è l'unica fonte delle prenotazioni. Non legge le ore da `Crew`. Sono `Crew` e le imprese di D-180 a prenotare e a consultare il registro. `Crew.hours_left` diventa una lettura del registro (le ore che una persona ha ancora libere e può dare a quell'impresa) e non fa più conti per conto suo. Così la dipendenza circolare non c'è.
+- **Disponibilità di base.** Non viene da `busy()`, ma dalla routine (`Routine.where`), che dipende solo da lavoro, scuola, giorno feriale o festivo e ora. Una persona è disponibile per un intervallo se, secondo la routine, è a casa per tutto l'intervallo, controllato ogni mezz'ora dall'inizio alla fine, e non solo all'inizio. Le attività nel tempo libero di fase 1 (`w.businesses`) e le ore d'arte non sono legate a un orario: entrano nel registro come prenotazioni fisse di inizio settimana, nelle fasce serali, prima di qualunque lezione. `busy()` resta solo per chi lo usa oggi fuori da P2.
+- **Fasce.** Ogni settimana di calendario ha sette giorni e, per ogni giorno, quattro fasce: mattina 8-13, primo pomeriggio 13-15, pomeriggio 15-19, sera 19-23. Una prenotazione dice persona, settimana, giorno, fascia e un intervallo orario preciso dentro la fascia (per esempio 15:00-17:00). Una fascia può avere un solo impegno per persona. Due lezioni da due ore non possono quindi cadere nella stessa fascia, anche se il totale della settimana starebbe nel tetto.
+- **Tutto o niente.** Per prenotare si cerca, fascia per fascia e partendo dall'inizio di ognuna con passi di mezz'ora, il primo intervallo in cui tutte le persone coinvolte sono disponibili per l'intera durata; se non c'è, la prenotazione non nasce. Una lezione di gruppo occupa per tutti la stessa fascia.
+
+### 2. Scala del tempo
+
+- Il registro lavora per **settimana di calendario**. Un avanzamento del gioco copre `Calendar.weeks()` settimane (oggi due). Le settimane si trattano una alla volta, in ordine: prenotazione, verifica delle presenze, ore fatte, pagamento, rilascio delle ore non usate.
+- **Il giorno giocato** è un giorno preciso di una di quelle settimane. Le prenotazioni che cadono in quel giorno e in quella fascia compaiono in `npc_where` e si verificano con la presenza vera, come le serate di oggi. Tutte le altre sessioni delle stesse settimane sono «non viste»: si verificano con la routine e con le prenotazioni, a fine avanzamento.
+- **Esempio.** Un ciclo da 2 ore a settimana, in un avanzamento di due settimane, ha due sessioni. Se una cade nel giorno giocato, si vede e conta solo se tutti e due sono davvero lì. L'altra si chiude in blocco.
+
+### 3. Abilità, strada, ciclo
+
+- **L'abilità** da migliorare resta quella che `Skills.choice` sceglie una volta l'anno. P2 non la cambia.
+- **La strada** (da solo, familiare, insegnante) si sceglie all'inizio di un ciclo. Rinnovare il ciclo non fa scegliere di nuovo l'abilità.
+- **Le lezioni occasionali** rispettano lo stesso tetto di 3 ore a settimana.
+- **Un solo insegnante per abilità e per settimana.** Un ciclo è con un insegnante; una lezione occasionale di quell'abilità si può prendere solo nelle settimane senza un ciclo attivo. Così `Skills.learn` riceve una sola chiamata per fonte e per settimana, con il livello di quell'unico insegnante come tetto (`by`), e non serve combinare i livelli di più insegnanti.
+
+### 4. Pubblico delle serate
+
+Nessun modello nuovo di interesse. La scelta del pubblico resta quella di `drop_in` (fama, simpatia, tiro, esclusione di chi è malato, in lutto o fuori casa secondo la routine), con i due soli filtri approvati:
+- aver saputo della serata;
+- potersi permettere il biglietto, con lo stesso bilancio familiare delle lezioni e di P1 (vedi il punto 7).
+
+Gusti, età e stanchezza non entrano come fattori nuovi. Il punto 3 della sezione B va letto così.
+
+### 5. Versione e salvataggi
+
+- Si versiona solo lo stato delle imprese (`enterprise["work"]` e il registro delle imprese), che passa dalla versione 3 alla 4. Il salvataggio globale non cambia formato.
+- Con i servizi spenti lo stato delle imprese di fase 2 non viene creato e nessun campo nuovo viene scritto: le impronte restano quelle della baseline. Lo stesso vale per `estate["gig"]`: i campi facoltativi (organizzatore, biglietto) si scrivono solo quando c'è un organizzatore di fase 2.
+- La compatibilità si prova a parte, con un salvataggio della baseline a servizi accesi (versione 3): si carica senza cicli né registro delle ore e prosegue.
+
+### 6. Apprendisti e imprese
+
+P2 non introduce meccanismi propri per assumere, finanziare o aprire imprese. Le prove 7 e 8 verificano solo che le decisioni già previste da D-180 si possano raggiungere attraverso il percorso formativo, senza automatismi né incentivi. Nelle simulazioni dei paesi veri non si chiede un numero minimo di apprendisti o di imprese nate.
+
+### 7. Prezzo delle lezioni collettive e bilancio familiare
+
+- **Prezzo.** La lezione individuale costa quanto la quota di `quote` per le ore dell'insegnante. In una lezione collettiva (da due allievi in su) ogni allievo paga una quota fissa di quel prezzo, `group_share` in `data`: 0,5, deciso dal committente. Con due allievi l'insegnante incassa quanto una lezione individuale, con tre 1,5 volte, con quattro il doppio. È un valore iniziale da osservare nelle simulazioni, non un bilanciamento definitivo. In cambio impara con la fonte `course`, che rende meno di `mentor` sulla pratica e sull'esperienza. È una scelta voluta, e il parametro è uno solo.
+- **Conti.** Ogni allievo paga la sua quota all'impresa, con una riga sua nel libro. L'incasso della sessione è la somma delle quote.
+- **Bilancio unico.** Lezioni, biglietti e prodotti di P1 usano lo stesso bilancio della famiglia (`Products.budget` e il suo registro `spent`): stessa riserva, stessa quota settimanale, stesso tetto annuale. Non esiste una seconda quota di spesa.
+
+### 8. Misure a cinque anni
+
+La varietà a cinque anni è una misura facoltativa, presa con gli strumenti che esistono già (`five_years.gd` e `collect.gd`) e solo nel paese di prova. La misura obbligatoria del passo 8 resta quella dei quattro paesi veri dopo due anni. La simulazione completa di cinque anni resta a P4.
+
+### Conseguenze sul piano e sulle prove
+
+- **Passo 2:** registro a fasce come unica fonte; `Crew` prenota e legge dal registro.
+- **Prova 17:** in più, due prenotazioni nella stessa fascia per la stessa persona sono rifiutate anche se il totale della settimana starebbe nel tetto.
+- **Prove nuove:**
+  - **21.** Un avanzamento di due settimane tratta ogni settimana una volta sola: due sessioni, due pagamenti, due chiamate a `Skills.learn`, nessuna in più.
+  - **22.** Una lezione occasionale di un'abilità non si prenota nelle settimane in cui per quell'abilità c'è un ciclo attivo.
+  - **23.** Una lezione collettiva con quattro allievi: ogni allievo paga `group_share` del prezzo individuale, l'insegnante incassa la somma, e il denaro si conserva.
+  - **24.** Una famiglia che ha speso la sua quota in prodotti non può pagare lezioni o biglietti oltre quella quota.
+  - **25.** Un salvataggio della baseline a servizi accesi (versione 3) si carica e prosegue senza errori.
+  - **26.** Un abitante a casa all'inizio di una fascia ma al lavoro prima che finiscano le due ore non riceve una lezione in quell'intervallo.
+- **Criteri di accettazione:** il passo 2 aggiunge le prove 21 e 26 e la 17 estesa; il passo 3 aggiunge le prove 22, 23 e 24; il passo 7 aggiunge la prova 25.
+
+### Decisioni finali e congelamento
+
+- `group_share` = 0,5, valore iniziale da osservare.
+- Un solo insegnante per abilità e settimana, approvato. Vale anche per le lezioni occasionali: con un ciclo attivo non se ne prenotano; senza ciclo sono possibili, sempre dentro il tetto di 3 ore.
+- La disponibilità si controlla per tutto l'intervallo della prenotazione (prova 26).
+
+Con queste decisioni la specifica è congelata. Le modifiche successive passano da una decisione esplicita del committente. L'implementazione procede un passo alla volta: ogni passo si verifica prima che si autorizzi il successivo.
