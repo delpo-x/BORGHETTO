@@ -149,6 +149,13 @@ func date() -> int:
 	return now
 
 
+var me := ""  # the player, if a test names one
+
+
+func player() -> String:
+	return me
+
+
 ## Hours in spare-time firms (part of busy) and in art, if a test sets them.
 func p1_hours(who: String) -> float:
 	return float(people.get(who, {}).get("p1", 0.0))

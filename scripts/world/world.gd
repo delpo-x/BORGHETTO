@@ -9138,6 +9138,8 @@ func _skills_week() -> PackedStringArray:
 	var seed := int(population.get("seed", 0))
 	var homes := {}
 	var b: Dictionary = _skills.data["book"]
+	var live := _firms.services_live()  # P2 step 4: lessons and the weekly cap (FASE_2_P2_PASSO4_PIANO.md)
+	var wants := {}
 	for p: Dictionary in living():
 		if not p.get("tourist", false):
 			_skilled(p)
@@ -9151,13 +9153,21 @@ func _skills_week() -> PackedStringArray:
 			_skills.live(p, weeks)
 			var c := _skills.choice(p, homes[hh], seed, clock.day() / 364)
 			if not c.is_empty():
-				_skills.learn(p, c["id"], c["way"], float(_skills.data["improve"]["hours"]) * weeks, 1.0, float(c["by"]))
+				if live:
+					wants[p["id"]] = c
+				else:
+					_skills.learn(p, c["id"], c["way"], float(_skills.data["improve"]["hours"]) * weeks, 1.0, float(c["by"]))
 			_skills.sync(p)
 			if int(p["age"]) >= 18 and _skills.writing(p) >= float(b["npc_from"]) and absi(hash([seed, p["id"], clock.day(), "libro"])) % 10000 < int(float(b["npc_pct"]) * 100.0 * weeks / 52.0):
 				var r := _skills.publish(_skills.writing(p), float(absi(hash([seed, p["id"], clock.day(), "copie"])) % 100) / 100.0)
 				economy = _purse.pay(economy, Business.OUTSIDE, hh, int(int(r["cents"]) * _cpi()), "diritti del libro", clock.day(), 0)["state"]
 				news.append("%s %s ha pubblicato un libro: %s, %d copie." % [p["first_name"], p["surname"], r["review"], r["copies"]])
 				Log.info("World", "libro: %s, %d copie" % [p["id"], r["copies"]])
+	if live:
+		_firms.skills_week(wants, Calendar.date_of(clock.day()) - _span_passed, _span_passed, clock.day() / 364, float(_skills.data["improve"]["hours"]))
+		for hh: String in homes:
+			for p: Dictionary in homes[hh]:
+				_skills.sync(p)
 	var me := _me()
 	_skills.live(me, weeks)
 	_skills.sync(me)

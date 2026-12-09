@@ -128,11 +128,5 @@ func _tally(r: Dictionary) -> void:
 ## lessons done are learnt, at most 3 a week. The fake town has no study
 ## alone, so nothing else is added.
 func _study() -> void:
-	var taught: Dictionary = s.get("lessons", {}).get("taught", {})
-	var who_all: Array = taught.keys()
-	who_all.sort()
-	for who: String in who_all:
-		var skills: Array = taught[who].keys()
-		skills.sort()
-		for skill: String in skills:
-			Lessons.study(s, town, who, skill, town.weeks(), 3.0, "")
+	if s.has("lessons"):
+		Lessons.close(s, town, town.date() - 7, 7, {}, 3.0)

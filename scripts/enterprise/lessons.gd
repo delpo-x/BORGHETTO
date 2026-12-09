@@ -5,9 +5,15 @@ extends RefCounted
 ## of the week and the record of each person's training. Pure: the town comes
 ## from the port. State in s["lessons"]:
 ##   cycles  {id: {id, who, skill, way, tutor, firm, srv, price, source, by,
-##            weeks_left, from, h_done, spent, state, why, start, weeks}}
-##   taught  {who: {skill: [{source, hours, by, way, tutor, firm, spent}]}}
-##           hours really done, waiting for study() to turn them into skill
+##            weeks_left, from, h_done, spent, state, why, start, weeks,
+##            renew_of?, decided?}}
+##   taught  {who: {skill: [{source, hours, week, by, way, tutor, firm, spent}]}}
+##           hours really done, waiting for close() to turn them into skill
+##           when their calendar week (week: its Monday) is studied
+##   days    {week: days of it the town lived}, the weeks not yet studied
+##   studied_to  the date up to which every week is studied (step 4)
+##   pause   {who: {skill: year}}: no new cycle of it until the year changes
+##   tally   what close() and settle() did, for the reports
 ##   record  {who: [{skill, way, tutor, firm, hours, from, to, spent, start, end?}]}
 ##   trust   {who: {tutor: -100..100}}
 ##   results {tutor: [[student, gained]]}
@@ -151,7 +157,7 @@ static func tutor(s: Dictionary, fid: String, skill: String, caps: RefCounted, p
 	var lv := -1.0
 	for who: String in Crew.ids(s, fid):
 		var p: Dictionary = port.person(who)
-		if p.is_empty() or int(p.get("age", 0)) < int(_d(caps)["adult_age"]):
+		if p.is_empty() or who == port.player() or int(p.get("age", 0)) < int(_d(caps)["adult_age"]):
 			continue
 		var x: float = port.skill(who, skill)
 		if x > lv:
@@ -163,7 +169,7 @@ static func tutor(s: Dictionary, fid: String, skill: String, caps: RefCounted, p
 ## Opens a cycle on a way from ways(). Alone needs no cycle: "".
 ## One tutor per skill and week: no new cycle while one is open.
 static func start(s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, way: Dictionary) -> String:
-	if way.is_empty() or way["way"] == "self" or not active(s, who, skill).is_empty():
+	if way.is_empty() or way["way"] == "self" or not active(s, who, skill).is_empty() or who == port.player() or str(way["tutor"]) == port.player():
 		return ""
 	var st := state(s)
 	st["trust_step"] = float(_d(caps)["trust_step"])
@@ -174,6 +180,48 @@ static func start(s: Dictionary, caps: RefCounted, port: RefCounted, who: String
 		"weeks_left": int(_d(caps)["cycle_weeks"]), "from": port.skill(who, skill), "h_done": 0.0, "spent": 0,
 		"state": "open", "why": "", "start": port.day(), "weeks": {}}
 	return id
+
+
+## P2 step 4 (plan A2): the decision of a person who wants to get better at
+## `skill` this year. A cycle starts only from here, and only with a firm (a
+## relative stays the way of today). A cycle that ended asks once: if it
+## was complete, whether to renew it (a new cycle, `renew_of`); if it was
+## stopped, nothing. Refusing a renewal or being stopped pauses the skill
+## until `year` changes. Returns the id of the new cycle, or "".
+static func decide(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, year: int) -> String:
+	if who == port.player() or port.person(who).is_empty() or not active(s, who, skill).is_empty():
+		return ""
+	if int(s.get("lessons", {}).get("pause", {}).get(who, {}).get(skill, -1)) == year:
+		return ""
+	var last := _last(s, who, skill)
+	var renew := ""
+	if not last.is_empty() and not last.get("decided", false):
+		last["decided"] = true
+		if last["state"] == "stopped":
+			_pause(s, who, skill, year)
+			return ""
+		renew = str(last["id"])
+	var way := choose(reg, s, caps, port, who, skill)
+	if str(way.get("way", "")) != "firm":
+		if renew != "":
+			_pause(s, who, skill, year)
+		return ""
+	var id := start(s, caps, port, who, skill, way)
+	if id != "" and renew != "":
+		state(s)["cycles"][id]["renew_of"] = renew
+	return id
+
+
+static func _last(s: Dictionary, who: String, skill: String) -> Dictionary:
+	var best := {}
+	for c: Dictionary in s.get("lessons", {}).get("cycles", {}).values():
+		if c["who"] == who and c["skill"] == skill and (best.is_empty() or int(str(c["id"]).substr(3)) > int(str(best["id"]).substr(3))):
+			best = c
+	return best
+
+
+static func _pause(s: Dictionary, who: String, skill: String, year: int) -> void:
+	((state(s).get_or_add("pause", {}) as Dictionary).get_or_add(who, {}) as Dictionary)[skill] = year
 
 
 ## The cycle ends: complete, or someone stops. No more sessions are booked;
@@ -350,6 +398,15 @@ static func _settle(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefC
 		return
 	var c0: Dictionary = cycles[0]
 	var hours := float(b["hours"].get(c0["tutor"], 0.0))
+	var week := week_start(int(wk["start"]) + int(b["day"]))
+	if studied(s, week):  # step 4, A3: its week was studied without it (no economy then): no pay, no hours
+		Hours.close(s, b["id"], "cancelled_late")
+		_free_tutor(s, c0, hours)
+		for c: Dictionary in cycles:
+			_mark(c, wk, "cancelled_late")
+		var tl: Dictionary = st.get_or_add("tally", {})
+		tl["late"] = int(tl.get("late", 0)) + 1
+		return
 	if not _here(wk, b, c0["tutor"], port):
 		Hours.close(s, b["id"], "missed")
 		_free_tutor(s, c0, hours)
@@ -387,7 +444,7 @@ static func _settle(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefC
 		c["spent"] = int(c["spent"]) + share
 		c["weeks_left"] = int(c["weeks_left"]) - 1
 		taught(s, c["who"], c["skill"], {"source": "course" if int(w.get("n", 1)) > 1 else c["source"],
-			"hours": hours, "by": float(c["by"]), "way": c["way"], "tutor": c["tutor"], "firm": c["firm"], "spent": share})
+			"hours": hours, "week": week, "by": float(c["by"]), "way": c["way"], "tutor": c["tutor"], "firm": c["firm"], "spent": share})
 		if int(c["weeks_left"]) <= 0:
 			stop(s, c["id"], "complete", port)
 	if not any:
@@ -407,72 +464,171 @@ static func _mark(c: Dictionary, wk: Dictionary, what: String) -> void:
 	w["state"] = what
 
 
-## Hours of lesson really done, waiting to be learnt in study().
+## Hours of lesson really done, waiting to be learnt when their week closes.
 static func taught(s: Dictionary, who: String, skill: String, e: Dictionary) -> void:
 	var t: Dictionary = (state(s)["taught"] as Dictionary).get_or_add(who, {})
 	(t.get_or_add(skill, []) as Array).append(e)
 
 
-## The one place where hours turn into skill, for a stretch of `weeks`: the
-## hours of lessons done, one call to port.learn for each source, then what
-## is left of `improve_h` a week studied alone with `self_source` ("" for
-## none). Never more than improve_h a week in all; lesson hours beyond it
-## are not learnt twice. Returns the calls: [[source, hours, by]]. The
-## record of training is kept here too.
-static func study(s: Dictionary, port: RefCounted, who: String, skill: String, weeks: float, improve_h: float, self_source: String) -> Array:
+## P2 step 4: the calendar week of a town date, by its Monday (date % 7 == 0).
+static func week_start(date: int) -> int:
+	return date - posmod(date, 7)
+
+
+## A week whose study is applied: it is closed for lessons too.
+static func studied(s: Dictionary, week: int) -> bool:
+	var st: Dictionary = s.get("lessons", {})
+	return st.has("studied_to") and week + 7 <= int(st["studied_to"])
+
+
+## The one place where hours turn into skill (FASE_2_P2_PASSO4_PIANO.md, A).
+## The town lived the days [from, from + days): they are counted for their
+## calendar week, and every week now over is studied once, whole, then
+## marked as studied. For each person and skill of a closed week: the hours
+## of lessons done in that week, then the rest of the cap studied alone on
+## the way of `wants` ({who: {id, way, by}}, the yearly choice). Cap of a
+## week: improve_h for a whole week, less only for a week the town did not
+## live whole. One call to port.learn per source a week; two ways with the
+## same source are joined, at the lower level of the two who taught. Returns the calls:
+## [[who, week, skill, source, hours, by]].
+static func close(s: Dictionary, port: RefCounted, from: int, days: int, wants: Dictionary, improve_h: float) -> Array:
 	var st := state(s)
-	var limit := improve_h * weeks
-	var by_source := {}
-	var order: Array = []
-	for e: Dictionary in st["taught"].get(who, {}).get(skill, []):
-		var k := str(e["source"])
-		if not by_source.has(k):
-			by_source[k] = {"hours": 0.0, "by": 0.0, "e": e, "spent": 0}
-			order.append(k)
-		by_source[k]["hours"] = float(by_source[k]["hours"]) + float(e["hours"])
-		by_source[k]["by"] = maxf(float(by_source[k]["by"]), float(e["by"]))
-		by_source[k]["spent"] = int(by_source[k]["spent"]) + int(e.get("spent", 0))
-	if st["taught"].has(who):
-		st["taught"][who].erase(skill)
+	var dd: Dictionary = st.get_or_add("days", {})
+	for d in range(from, from + days):
+		var k := str(week_start(d))
+		dd[k] = int(dd.get(k, 0)) + 1
+	var closed: Array = []
+	for k: String in dd:
+		if int(k) + 7 <= from + days:
+			closed.append(int(k))
+	closed.sort()
+	var t: Dictionary = st.get_or_add("tally", {})
+	_drop_stale(st, port, t)
+	var calls: Array = []
+	for w: int in closed:
+		var cap := improve_h * minf(float(dd[str(w)]), 7.0) / 7.0
+		var who_all: Array = wants.keys()
+		for who: String in st["taught"]:
+			if not who in who_all:
+				who_all.append(who)
+		who_all.sort()
+		for who: String in who_all:
+			var want: Dictionary = wants.get(who, {})
+			var skills: Array = []
+			if not want.is_empty():
+				skills.append(str(want["id"]))
+			var mine: Array = st["taught"].get(who, {}).keys()
+			mine.sort()
+			for k: String in mine:
+				if not k in skills and (st["taught"][who][k] as Array).any(func(e: Dictionary) -> bool: return int(e["week"]) == w):
+					skills.append(k)
+			for k: String in skills:
+				calls.append_array(_study_week(st, port, who, k, w, cap, want if k == str(want.get("id", "")) else {}, t))
+		st["studied_to"] = maxi(int(st.get("studied_to", w + 7)), w + 7)
+		dd.erase(str(w))
+		t["weeks"] = int(t.get("weeks", 0)) + 1
+	return calls
+
+
+## Hours that can never be learnt: of a week already studied, with no week
+## (a save from before step 4), or of someone who is no longer in town.
+static func _drop_stale(st: Dictionary, port: RefCounted, t: Dictionary) -> void:
+	for who: String in st["taught"].keys():
+		var gone: bool = port.person(who).is_empty()
+		for k: String in st["taught"][who].keys():
+			var keep: Array = []
+			for e: Dictionary in st["taught"][who][k]:
+				if not gone and e.has("week") and not (st.has("studied_to") and int(e["week"]) + 7 <= int(st["studied_to"])):
+					keep.append(e)
+				else:
+					t["stale_h"] = snappedf(float(t.get("stale_h", 0.0)) + float(e["hours"]), 0.01)
+					t["stale_n"] = int(t.get("stale_n", 0)) + 1
+			if keep.is_empty():
+				st["taught"][who].erase(k)
+			else:
+				st["taught"][who][k] = keep
 		if (st["taught"][who] as Dictionary).is_empty():
 			st["taught"].erase(who)
-	var calls: Array = []
+
+
+static func _study_week(st: Dictionary, port: RefCounted, who: String, skill: String, w: int, cap: float, want: Dictionary, t: Dictionary) -> Array:
+	var by_source := {}
+	var order: Array = []
+	var keep: Array = []
+	for e: Dictionary in st["taught"].get(who, {}).get(skill, []):
+		if int(e["week"]) != w:
+			keep.append(e)
+			continue
+		var k := str(e["source"])
+		if not by_source.has(k):
+			by_source[k] = {"hours": 0.0, "by": float(e["by"]), "e": e, "spent": 0}
+			order.append(k)
+		by_source[k]["hours"] = float(by_source[k]["hours"]) + float(e["hours"])
+		by_source[k]["by"] = minf(float(by_source[k]["by"]), float(e["by"]))  # never above the one who taught it
+		by_source[k]["spent"] = int(by_source[k]["spent"]) + int(e.get("spent", 0))
+	if st["taught"].has(who):
+		if keep.is_empty():
+			st["taught"][who].erase(skill)
+		else:
+			st["taught"][who][skill] = keep
+		if (st["taught"][who] as Dictionary).is_empty():
+			st["taught"].erase(who)
+	var calls := {}  # source -> [hours, by]
+	var srcs: Array = []
+	var rows: Array = []  # [row, hours, spent]
 	var used := 0.0
 	for k: String in order:
-		var h := minf(float(by_source[k]["hours"]), limit - used)
+		var all := float(by_source[k]["hours"])
+		var h := minf(all, cap - used)
+		if all > h:
+			t["lost_h"] = snappedf(float(t.get("lost_h", 0.0)) + all - maxf(h, 0.0), 0.01)
 		if h <= 0.0:
-			break
+			continue
 		var e: Dictionary = by_source[k]["e"]
-		var row := _row(s, port, who, skill, str(e["way"]), str(e["tutor"]), str(e["firm"]))
-		port.learn(who, skill, h, float(by_source[k]["by"]), k)
-		calls.append([k, h, float(by_source[k]["by"])])
+		calls[k] = [h, float(by_source[k]["by"])]
+		srcs.append(k)
+		rows.append([_row_in(st, port, who, skill, str(e["way"]), str(e["tutor"]), str(e["firm"])), h, int(by_source[k]["spent"])])
 		used += h
-		_wrote(row, port, who, skill, h, int(by_source[k]["spent"]))
-	var rest := limit - used
-	if self_source != "" and rest > 0.0:
-		var row := _row(s, port, who, skill, "self", "", "")
-		port.learn(who, skill, rest, 100.0, self_source)
-		calls.append([self_source, rest, 100.0])
-		_wrote(row, port, who, skill, rest, 0)
-	return calls
+	var lesson_h := used
+	var rest := cap - used
+	if not want.is_empty() and rest > 0.0:
+		var k := str(want["way"])
+		if calls.has(k):  # a relative and a firm, both mentor: one call, the lower level
+			calls[k] = [float(calls[k][0]) + rest, minf(float(calls[k][1]), float(want["by"]))]
+		else:
+			calls[k] = [rest, float(want["by"])]
+			srcs.append(k)
+		rows.append([_row_in(st, port, who, skill, "self", "", ""), rest, 0])
+		used += rest
+	var out: Array = []
+	for k: String in srcs:
+		port.learn(who, skill, float(calls[k][0]), float(calls[k][1]), k)
+		out.append([who, w, skill, k, float(calls[k][0]), float(calls[k][1])])
+	for r: Array in rows:
+		_wrote(r[0], port, who, skill, float(r[1]), int(r[2]))
+	t["lesson_h"] = snappedf(float(t.get("lesson_h", 0.0)) + lesson_h, 0.01)
+	t["self_h"] = snappedf(float(t.get("self_h", 0.0)) + used - lesson_h, 0.01)
+	t["max_h"] = maxf(float(t.get("max_h", 0.0)), snappedf(used, 0.0001))
+	t["calls"] = int(t.get("calls", 0)) + srcs.size()
+	return out
 
 
 ## The open row of training for this way, or a new one; a new way for the
 ## tutor for the skill closes the row of the one before.
-static func _row(s: Dictionary, port: RefCounted, who: String, skill: String, way: String, tutor_id: String, firm: String) -> Dictionary:
-	var rows: Array = (state(s)["record"] as Dictionary).get_or_add(who, [])
+static func _row_in(st: Dictionary, port: RefCounted, who: String, skill: String, way: String, tutor_id: String, firm: String) -> Dictionary:
+	var rows: Array = (st["record"] as Dictionary).get_or_add(who, [])
 	for r: Dictionary in rows:
 		if r["skill"] == skill and not r.has("end") and r["way"] == way and r["tutor"] == tutor_id and r["firm"] == firm:
 			return r
 	for r: Dictionary in rows:  # study alone runs beside a lesson; another tutor closes the old row
 		if r["skill"] == skill and not r.has("end") and way != "self" and r["way"] != "self":
 			r["end"] = port.day()
-	var r := {"skill": skill, "way": way, "tutor": tutor_id, "firm": firm, "hours": 0.0, "from": port.skill(who, skill), "to": port.skill(who, skill), "spent": 0, "start": port.day()}
+	var r := {"skill": skill, "way": way, "tutor": tutor_id, "firm": firm, "hours": 0.0, "from": snappedf(port.skill(who, skill), 0.001), "to": snappedf(port.skill(who, skill), 0.001), "spent": 0, "start": port.day()}
 	rows.append(r)
 	return r
 
 
 static func _wrote(row: Dictionary, port: RefCounted, who: String, skill: String, hours: float, spent: int) -> void:
 	row["hours"] = snappedf(float(row["hours"]) + hours, 0.01)
-	row["to"] = port.skill(who, skill)
+	row["to"] = snappedf(port.skill(who, skill), 0.001)
 	row["spent"] = int(row["spent"]) + spent

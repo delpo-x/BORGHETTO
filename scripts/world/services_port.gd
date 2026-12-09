@@ -98,6 +98,10 @@ func skill(who: String, id: String) -> float:
 	return 0.0 if p.is_empty() else w._skills.level(p, id)
 
 
+func player() -> String:
+	return w.PLAYER_ID
+
+
 func learn(who: String, id: String, hours: float, by: float, source: String = "work") -> void:
 	var p := _p(who)
 	if not p.is_empty() and hours > 0.0:

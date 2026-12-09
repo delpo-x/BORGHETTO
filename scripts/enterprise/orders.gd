@@ -339,7 +339,7 @@ static func _apply(s: Dictionary, o: Dictionary, step: Dictionary, caps: RefCoun
 		"teach":  # P2: the hours are marked, and learnt once a week in Lessons.study
 			if o["person"] != "":
 				var tt: Dictionary = (s.get_or_add("lessons", {"next": 1, "cycles": {}, "taught": {}, "record": {}, "trust": {}, "results": {}})["taught"] as Dictionary).get_or_add(o["person"], {})
-				(tt.get_or_add(step["skill"], []) as Array).append({"source": "mentor", "hours": caps.hours(step, t, lv), "by": lv, "way": "firm", "tutor": "", "firm": o["firm"], "spent": int(o["price"])})
+				(tt.get_or_add(step["skill"], []) as Array).append({"source": "mentor", "hours": caps.hours(step, t, lv), "week": port.date() - posmod(port.date(), 7), "by": lv, "way": "firm", "tutor": "", "firm": o["firm"], "spent": int(o["price"])})
 			o["taught"] = true
 		"entertain":
 			o["amused"] = true

@@ -65,6 +65,18 @@ func _initialize() -> void:
 					fail("dopo il caricamento cambia %s: %s" % [k, differ(a[k], b[k])])
 	if w.enterprise.has("work"):
 		print("R servizi: esiti ", w._firms._work().get("seen", {}), " chiuse ", w._firms._work()["moves"], " scelte ", w.enterprise.get("moves", []).size())
+	if w.enterprise.has("work") and w._firms._work().has("lessons"):  # P2 step 4
+		var ls: Dictionary = w._firms._work()["lessons"]
+		var cyc := {}
+		var ses := {}
+		var renew := 0
+		for c: Dictionary in ls["cycles"].values():
+			var k := str(c["state"]) + ("" if c["state"] == "open" else ":" + str(c["why"]))
+			cyc[k] = int(cyc.get(k, 0)) + 1
+			renew += 1 if c.has("renew_of") else 0
+			for wk: Dictionary in c["weeks"].values():
+				ses[str(wk.get("state", "?"))] = int(ses.get(str(wk.get("state", "?")), 0)) + 1
+		print("R lezioni cicli ", ls["cycles"].size(), " ", cyc, " rinnovi ", renew, " sessioni ", ses, " conti ", ls.get("tally", {}), " pause ", ls.get("pause", {}).size())
 	if w.enterprise.has("work") and w._firms._work().has("products"):  # P1
 		var wk: Dictionary = w._firms._work()
 		var st := {}

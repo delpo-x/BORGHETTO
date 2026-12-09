@@ -9,6 +9,11 @@ func day() -> int:
 	return 0
 
 
+## The id of the player, who never learns or teaches in a cycle (P2 step 4).
+func player() -> String:
+	return ""
+
+
 ## Weeks of town time one call of the week stands for.
 func weeks() -> float:
 	return 1.0

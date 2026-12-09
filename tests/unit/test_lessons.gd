@@ -54,14 +54,10 @@ func _learner(id: String, money: int = 400000, level: float = 20.0, extra: Dicti
 func _week(alone: Array = []) -> void:
 	town.next_week()
 	Services.week(d.reg, d.s, caps, town)
-	var taught: Dictionary = d.s.get("lessons", {}).get("taught", {})
-	var who_all: Array = taught.keys()
-	for a: String in alone:
-		if not a in who_all:
-			who_all.append(a)
-	who_all.sort()
-	for who: String in who_all:
-		Lessons.study(d.s, town, who, SKILL, town.weeks(), 3.0, "practice")
+	var wants := {}
+	for who: String in d.s.get("lessons", {}).get("taught", {}).keys() + alone:
+		wants[who] = {"id": SKILL, "way": "practice", "by": 100.0}
+	Lessons.close(d.s, town, town.date() - 7, 7, wants, 3.0)
 
 
 func _cycle(who: String) -> String:
@@ -163,14 +159,12 @@ func test_no_automatic_jobs_or_firms() -> void:
 ## three alone.
 func test_three_hours_a_week_at_most() -> void:
 	var a := _learner("a")
-	Lessons.taught(d.s, a, SKILL, {"source": "mentor", "hours": 2.0, "by": 80.0, "way": "firm", "tutor": tutor, "firm": "f", "spent": 100})
-	var calls := Lessons.study(d.s, town, a, SKILL, 1.0, 3.0, "practice")
-	assert_eq(calls, [["mentor", 2.0, 80.0], ["practice", 1.0, 100.0]], "2 ore di lezione e 1 da solo")
-	assert_eq(Lessons.study(d.s, town, a, SKILL, 1.0, 3.0, "practice"), [["practice", 3.0, 100.0]], "senza lezione: 3 da solo")
-	Lessons.taught(d.s, a, SKILL, {"source": "mentor", "hours": 5.0, "by": 80.0, "way": "firm", "tutor": tutor, "firm": "f", "spent": 0})
-	assert_eq(Lessons.study(d.s, town, a, SKILL, 1.0, 3.0, "practice"), [["mentor", 3.0, 80.0]], "mai più di 3")
-	Lessons.taught(d.s, a, SKILL, {"source": "mentor", "hours": 4.0, "by": 80.0, "way": "firm", "tutor": tutor, "firm": "f", "spent": 0})
-	assert_eq(Lessons.study(d.s, town, a, SKILL, 2.0, 3.0, "practice"), [["mentor", 4.0, 80.0], ["practice", 2.0, 100.0]], "due settimane: 6 ore")
+	var alone := {a: {"id": SKILL, "way": "practice", "by": 100.0}}
+	Lessons.taught(d.s, a, SKILL, {"source": "mentor", "hours": 2.0, "week": 0, "by": 80.0, "way": "firm", "tutor": tutor, "firm": "f", "spent": 100})
+	assert_eq(Lessons.close(d.s, town, 0, 7, alone, 3.0), [[a, 0, SKILL, "mentor", 2.0, 80.0], [a, 0, SKILL, "practice", 1.0, 100.0]], "2 ore di lezione e 1 da solo")
+	assert_eq(Lessons.close(d.s, town, 7, 7, alone, 3.0), [[a, 7, SKILL, "practice", 3.0, 100.0]], "senza lezione: 3 da solo")
+	Lessons.taught(d.s, a, SKILL, {"source": "mentor", "hours": 5.0, "week": 14, "by": 80.0, "way": "firm", "tutor": tutor, "firm": "f", "spent": 0})
+	assert_eq(Lessons.close(d.s, town, 14, 7, alone, 3.0), [[a, 14, SKILL, "mentor", 3.0, 80.0]], "mai più di 3")
 
 
 ## 22: no occasional lesson of a skill while a cycle of it is open.

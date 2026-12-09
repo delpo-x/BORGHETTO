@@ -17,6 +17,7 @@ const Caps := preload("res://scripts/enterprise/capabilities.gd")
 const Career := preload("res://scripts/enterprise/career.gd")
 const Founder := preload("res://scripts/enterprise/founder.gd")
 const ServicesPort := preload("res://scripts/world/services_port.gd")
+const Lessons := preload("res://scripts/enterprise/lessons.gd")
 const PLAYER := "player"
 
 var w: Node
@@ -418,6 +419,26 @@ func player_posts() -> void:
 
 
 # --- phase 2: firms that work by orders (FASE_2_SERVIZI.md), switched off by default ---
+
+## P2 step 4: whether the services run, without making their state.
+func services_live() -> bool:
+	return Config.get_bool("enterprise.services", false) and w.enterprise.has("work")
+
+
+## P2 step 4: the yearly wishes of the town, `wants` {who: {id, way, by}}:
+## each person may decide on a cycle (only with an economy), then every
+## calendar week now over is studied (Lessons.close).
+func skills_week(wants: Dictionary, from: int, days: int, year: int, improve_h: float) -> void:
+	if not services_on():
+		return
+	var port := ServicesPort.new(w)
+	if not w.economy.is_empty() and not w._vmoney.data.is_empty():
+		var ids: Array = wants.keys()
+		ids.sort()
+		for who: String in ids:
+			Lessons.decide(w.enterprise, _work(), caps, port, who, str(wants[who]["id"]), year)
+	Lessons.close(_work(), port, from, days, wants, improve_h)
+
 
 func services_on() -> bool:
 	if not Config.get_bool("enterprise.services", false):
