@@ -5,6 +5,7 @@ extends RefCounted
 ## telling stories may end up with both. Pure.
 
 const Compiler := preload("res://scripts/enterprise/compiler.gd")
+const Lessons := preload("res://scripts/enterprise/lessons.gd")
 
 
 ## Services a person could offer. skills: {id: level}. Each is a list of steps
@@ -42,9 +43,13 @@ static func ideas(skills: Dictionary, caps: RefCounted, port: RefCounted) -> Arr
 
 ## Of `want` services, those whose need is asked most and served least lately.
 ## demand: {need: asks}, served: {need: firms}. Keeps at most `n`.
-static func pick(ideas_list: Array, demand: Dictionary, served: Dictionary, n: int = 2) -> Array:
+## learn (step 4b): {skill: score} for the lessons ideas, in place of asks.
+static func pick(ideas_list: Array, demand: Dictionary, served: Dictionary, n: int = 2, learn: Variant = null) -> Array:
 	var scored: Array = []
 	for d: Dictionary in ideas_list:
+		if learn != null and d["need"] == "learn":
+			scored.append([float((learn as Dictionary).get(_taught(d), 0.0)), d])
+			continue
 		scored.append([float(demand.get(d["need"], 0)) / (1.0 + float(served.get(d["need"], 0))), d])
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and str(a[1]["title"]) < str(b[1]["title"])))
 	var out: Array = []
@@ -53,6 +58,27 @@ static func pick(ideas_list: Array, demand: Dictionary, served: Dictionary, n: i
 		if out.size() < n and x[0] > 0.0 and not needs.has(x[1]["need"]):
 			out.append(x[1])
 			needs[x[1]["need"]] = true
+	return out
+
+
+static func _taught(d: Dictionary) -> String:
+	for st: Dictionary in d["steps"]:
+		if st["do"] == "teach":
+			return str(st.get("skill", ""))
+	return ""
+
+
+## Step 4b: the score of each lessons idea of `who`, from the people who
+## looked for a tutor of that skill and could be their clients, over the
+## firms that could take them now (a firm born this week among them).
+static func learn_scores(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skills: Dictionary, ideas_list: Array) -> Dictionary:
+	var out := {}
+	for d: Dictionary in ideas_list:
+		if d["need"] != "learn":
+			continue
+		var k := _taught(d)
+		var dm := Lessons.demand_for(s, caps, port, who, k, float(skills.get(k, 0.0)))
+		out[k] = float(dm["clients"]) / (1.0 + float(Lessons.serving(reg, s, caps, port, k)))
 	return out
 
 
@@ -89,6 +115,7 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 		for c: Dictionary in s["firms"][fid]["crew"]:
 			crew_of[c["who"]] = true
 	var made: Array = []
+	var wish_on: bool = s.get("lessons", {}).has("wish")
 	for who: String in adults:
 		if crew_of.has(who) or absi(hash([port.seed(), who, port.day(), "idea"])) % 1000 >= int(fo["pct_week"]):
 			continue
@@ -96,7 +123,9 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 		if p.is_empty() or int(p.get("age", 0)) < 18:
 			continue
 		var skills: Dictionary = port.skills_of(who)
-		var plan := pick(ideas(skills, caps, port), asks, served)
+		var mine := ideas(skills, caps, port)
+		var learn: Variant = learn_scores(reg, s, caps, port, who, skills, mine) if wish_on else null
+		var plan := pick(mine, asks, served, 2, learn)
 		if plan.is_empty():
 			continue
 		var main := ""
@@ -107,6 +136,9 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 		var lv := float(skills.get(main, 50.0))
 		var share := 0.0
 		for d: Dictionary in plan:
+			if learn != null and d["need"] == "learn":
+				share += float((learn as Dictionary).get(_taught(d), 0.0)) / float(fo["look_weeks"])
+				continue
 			share += float(asks.get(d["need"], 0)) / float(fo["look_weeks"]) / (1.0 + float(served.get(d["need"], 0)))
 		var tools := 0
 		for d: Dictionary in plan:

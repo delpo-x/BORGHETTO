@@ -59,7 +59,11 @@ static func _thing(port: RefCounted, def: Dictionary, kind: String) -> Dictionar
 ## {hours, cost} of doing `def` on `kind` with the crew of `fid`.
 static func cost(s: Dictionary, fid: String, caps: RefCounted, port: RefCounted, def: Dictionary, kind: String) -> Dictionary:
 	var t := _thing(port, def, kind)
-	var lv := levels(s, fid, port, def, t)
+	return cost_at(caps, port, def, t, levels(s, fid, port, def, t))
+
+
+## The same at given levels, one a step (P2 step 4b: a would-be firm).
+static func cost_at(caps: RefCounted, port: RefCounted, def: Dictionary, t: Dictionary, lv: Array) -> Dictionary:
 	var h := 0.0
 	var c := 0
 	for i in def["steps"].size():
@@ -85,13 +89,18 @@ static func backlog(s: Dictionary, fid: String) -> float:
 ## (work waiting against hours a week), never above what the client pays
 ## out of town. -1 if it cannot do it.
 static func quote(s: Dictionary, fid: String, caps: RefCounted, port: RefCounted, def: Dictionary, kind: String, week_hours: float) -> Dictionary:
+	return quote_at(caps, port, def, kind, levels(s, fid, port, def, _thing(port, def, kind)), backlog(s, fid), week_hours)
+
+
+## The same price for given levels (one a step) and hours waiting: what a
+## would-be firm would ask (P2 step 4b). Same arithmetic as quote().
+static func quote_at(caps: RefCounted, port: RefCounted, def: Dictionary, kind: String, lv: Array, backlog_h: float, week_hours: float) -> Dictionary:
 	var t := _thing(port, def, kind)
-	var lv := levels(s, fid, port, def, t)
 	for i in def["steps"].size():
 		if def["steps"][i].has("skill") and float(lv[i]) < float(caps.data["min_level"]):
 			return {"price": -1, "cause": "skill:" + str(def["steps"][i]["skill"])}
-	var c := cost(s, fid, caps, port, def, kind)
-	var weeks := (backlog(s, fid) + float(c["hours"])) / maxf(week_hours, 1.0)
+	var c := cost_at(caps, port, def, t, lv)
+	var weeks := (backlog_h + float(c["hours"])) / maxf(week_hours, 1.0)
 	var pressure := clampf(1.0 + 0.15 * (weeks - 1.0), 0.85, 1.4)
 	var price := int(float(c["cost"]) * (1.0 + float(caps.data["margin"])) * pressure)
 	if def["need"] == "want_thing" and not t.is_empty():

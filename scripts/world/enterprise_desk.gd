@@ -437,6 +437,7 @@ func skills_week(wants: Dictionary, from: int, days: int, year: int, improve_h: 
 		ids.sort()
 		for who: String in ids:
 			Lessons.decide(w.enterprise, _work(), caps, port, who, str(wants[who]["id"]), year)
+	Lessons.wish_prune(_work(), port, wants, int(caps.data["founding"]["look_weeks"]) * 7)
 	Lessons.close(_work(), port, from, days, wants, improve_h)
 
 

@@ -311,3 +311,10 @@ func households() -> Array:
 	var out: Array = wear_of.keys()
 	out.sort()
 	return out
+
+
+var cpi_value := 1.0  # prices of the whole town, for a test that needs another
+
+
+func cpi() -> float:
+	return cpi_value

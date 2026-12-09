@@ -1,0 +1,822 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+res://tests/unit/test_accessibility.gd
+  ok   test_button_text_and_boundary
+  ok   test_contrast_maths_matches_wcag_reference
+  ok   test_focus_ring_stands_out
+  ok   test_joystick_visible_on_any_ground
+  ok   test_map_labels_and_markers
+  ok   test_messages_have_no_time_limit
+  ok   test_minimum_font_and_text_scale
+  ok   test_panel_text_is_aa_over_any_ground
+  ok   test_settings_panel_controls_are_keyboard_reachable
+  ok   test_settings_saved_without_losing_other_overrides
+  ok   test_settings_text_scale_steps_stay_in_range
+res://tests/unit/test_ai_interpreter.gd
+  ok   test_catalog_and_fixture_load
+  ok   test_chain_degrades_to_menu
+  ok   test_chain_order_gemini_then_claude
+  ok   test_chain_uses_claude_learns_then_recipes
+  ok   test_claude_output_parsing
+  ok   test_compat_provider_needs_model_and_key
+  ok   test_compat_response_parsing
+  ok   test_gemini_response_parsing
+  ok   test_no_secrets_in_ai_files
+  ok   test_phone_needs_known_number
+  ok   test_pool_order_busy_and_voice
+  ok   test_recipe_dedup_by_signature
+  ok   test_recipe_roundtrip_validates
+  ok   test_refusal_without_operations_only
+  ok   test_required_content_enforced
+  ok   test_scorer_matches_expectations
+  ok   test_unknown_operation_and_entity_rejected
+  ok   test_usage_meter_reserves_quota_and_backs_off
+  ok   test_valid_plan_accepted
+  ok   test_windows_argument_escaping
+res://tests/unit/test_ai_routing.gd
+  ok   test_catalog_marks_sensitive_operations
+  ok   test_keywords_catch_malevolent_text
+  ok   test_keywords_catch_slang_and_indirect_threats
+  ok   test_keywords_leave_normal_text_alone
+  ok   test_keywords_see_through_spelling_tricks
+  ok   test_malevolent_text_falls_back_to_shadow_then_menu
+  ok   test_malevolent_text_never_reaches_remote_services
+  ok   test_no_false_positives_on_harmless_game_text
+  ok   test_normal_text_goes_remote_first
+  ok   test_normal_text_uses_local_when_remote_fails
+  ok   test_shadow_box_uses_only_the_heretic_model
+  ok   test_specialists_build_a_narrow_schema_and_a_valid_plan
+  ok   test_specialists_refuse_a_call_without_the_number
+  ok   test_voice_keeps_malevolent_lines_local
+  ok   test_weak_words_need_company
+res://tests/unit/test_appearance.gd
+  ok   test_attraction_never_involves_minors
+  ok   test_body_sprite_build
+  ok   test_body_sprite_height
+  ok   test_body_sprite_minors_and_missing
+  ok   test_body_sprite_women
+  ok   test_catalog_loads
+  ok   test_colours_are_mostly_inherited
+  ok   test_hair_greys_with_age
+  ok   test_hairstyle
+  ok   test_height_grows_then_shrinks_and_stays_in_range
+  ok   test_liked_traits_raise_attraction
+  ok   test_men_have_no_chest_women_no_beard
+  ok   test_minors_get_colours_only
+  ok   test_orientation_decides_who_can_attract
+  ok   test_population_has_appearance
+  ok   test_same_seed_same_look
+  ok   test_tall_parents_make_taller_children
+res://tests/unit/test_art.gd
+  ok   test_every_painting_is_its_own
+  ok   test_listeners_judge_by_skill_taste_and_moment
+  ok   test_one_instrument_does_not_teach_another
+  ok   test_price_follows_demand
+  ok   test_quality_needs_skill_time_and_materials
+  ok   test_talent_makes_learning_faster_and_old_saves_get_one
+  ok   test_tunes_and_mistakes
+res://tests/unit/test_blackmail.gd
+  ok   test_bold_victims_report_more
+  ok   test_counter_texts_are_filled
+  ok   test_demand_is_bounded
+  ok   test_dishonest_victims_strike_back
+  ok   test_honest_who_refuses_confesses
+  ok   test_timid_and_attached_pay_more_often
+res://tests/unit/test_bonds.gd
+  ok   test_an_idea_spreads_until_it_passes
+  ok   test_pacts_break_without_help
+res://tests/unit/test_brawls.gd
+  ok   test_after_a_brawl_weeks_apart_then_peace
+  ok   test_cause_relation_character_and_place
+  ok   test_hate_alone_is_not_enough
+  ok   test_provocations_add_up_and_today_does_not_count
+  ok   test_who_was_wronged_faces_the_other_once
+res://tests/unit/test_buildings.gd
+  ok   test_bad_hours_rejected
+  ok   test_locked_and_unknown_denied
+  ok   test_opening_hours
+  ok   test_private_building_only_owner
+  ok   test_private_without_owner_denies_empty_actor
+  ok   test_public_building_open_to_anyone
+  ok   test_registry_validation
+  ok   test_town_hours_match_needs
+res://tests/unit/test_business.gd
+  ok   test_costs_follow_the_market
+  ok   test_data_loads
+  ok   test_founders_need_ambition_and_savings
+  ok   test_founders_pick_the_least_served_type
+  ok   test_home_business_pays_no_rent_and_takes_no_unit
+  ok   test_staff_job_is_paid_by_the_business_and_hired
+res://tests/unit/test_calendar.gd
+  ok   test_data_loads
+  ok   test_days_alternate
+  ok   test_holiday_routine_and_shops
+  ok   test_one_day_span_has_sundays
+  ok   test_sixteen_waking_hours_last_32_minutes
+  ok   test_sleep_rules
+  ok   test_span_changes_at_wake_up
+  ok   test_weekly_things_follow_the_span
+  ok   test_weeks_for_birthdays
+res://tests/unit/test_care_wear.gd
+  ok   test_care_index_follows_demand_and_supply
+  ok   test_care_prices_rise_with_the_need
+  ok   test_wear_and_repairs
+res://tests/unit/test_career.gd
+  ok   test_a_badly_paid_agent_opens
+  ok   test_a_well_paid_doctor_stays
+  ok   test_nothing_is_forbidden_a_dream_can_win
+  ok   test_the_family_must_live_on_it
+  ok   test_unsure_and_prudent_starts_in_spare_time
+res://tests/unit/test_chains.gd
+  ok   test_a_feast_can_gain_or_lose
+  ok   test_a_rival_takes_customers
+  ok   test_a_wedding_within_means
+  ok   test_catalog
+  ok   test_food_follows_taste_and_who_is_there
+  ok   test_money_is_not_created_and_the_best_shop_gains
+  ok   test_skill_and_name_change_the_rate
+res://tests/unit/test_combat.gd
+  ok   test_aim
+  ok   test_minors_have_no_guns_and_state_is_saved
+  ok   test_only_hostile_impulsive_adults_start_fights
+  ok   test_police_shoot_better
+res://tests/unit/test_config_store.gd
+  ok   test_cli_both_forms
+  ok   test_cli_malformed_reported
+  ok   test_cli_value_parsing
+  ok   test_defaults_load_and_flatten
+  ok   test_defaults_reject_invalid_json
+  ok   test_defaults_reject_non_object_root
+  ok   test_defaults_reject_wrong_schema
+  ok   test_empty_override_is_noop
+  ok   test_getters_fallback_on_missing_or_wrong_type
+  ok   test_int_and_float_are_same_kind
+  ok   test_keys_sorted
+  ok   test_override_missing_schema_rejected
+  ok   test_override_newer_schema_rejected
+  ok   test_project_defaults_file_is_valid
+  ok   test_type_mismatch_rejected
+  ok   test_unknown_key_rejected_value_untouched
+  ok   test_user_override_applies_and_records_source
+res://tests/unit/test_content_guard.gd
+  ok   test_chain_refuses_text_over_the_limits_before_any_call
+  ok   test_cruelty_is_allowed
+  ok   test_sexual_content_with_minors_is_refused
+  ok   test_sexual_violence_is_refused
+  ok   test_voice_drops_lines_over_the_limits
+res://tests/unit/test_couples.gd
+  ok   test_affairs_need_two_willing_adults_and_a_partner
+  ok   test_break_up_and_move_in
+  ok   test_close_adults_become_a_couple
+  ok   test_move_in_time_varies_a_lot
+  ok   test_never_with_minors_tourists_or_family
+res://tests/unit/test_courtship.gd
+  ok   test_consent_needs_every_threshold
+  ok   test_data_loads
+  ok   test_exceptions_are_rare_and_never_with_minors
+  ok   test_night_needs_dating_and_never_a_minor
+  ok   test_no_courtship_with_minors
+  ok   test_no_spark_outside_orientation
+  ok   test_once_per_day
+  ok   test_partner_makes_it_harder_and_honest_ones_refuse
+  ok   test_player_profile_is_an_adult_with_looks
+  ok   test_same_inputs_same_answer
+  ok   test_saved_spot_restores_only_valid_cells
+  ok   test_steps_follow_the_stages
+  ok   test_town_has_one_or_two_exceptional_villagers
+  ok   test_villager_attraction_to_the_player
+res://tests/unit/test_credit_housing.gd
+  ok   test_bank_cuts_and_saved_fines
+  ok   test_eviction_goes_to_relatives
+  ok   test_house_price_and_return
+  ok   test_instalments_and_rules
+  ok   test_mortgage_is_cheaper_than_a_loan
+  ok   test_mortgage_terms_and_margin
+  ok   test_npc_borrow_by_need_and_wages
+  ok   test_rate_moves_with_lending_and_deposits
+  ok   test_rent_follows_homes_and_households
+  ok   test_tenure_is_fixed_and_shares_hold
+res://tests/unit/test_crimes.gd
+  furti in 30 giorni (tutti a fare la spesa 2 ore al giorno): 10
+  ok   test_crime_is_rare_in_town
+  ok   test_data_loads
+  ok   test_honesty_and_impulse_matter
+  ok   test_never_minors
+  ok   test_police_on_duty_catches_more
+  ok   test_save_roundtrip
+  ok   test_settle_arrests_or_reports
+res://tests/unit/test_crowd.gd
+  ok   test_data_loads
+  ok   test_follower_waits_and_nobody_else_reacts
+  ok   test_oncoming_both_keep_right
+  ok   test_standing_villager_is_walked_around
+  ok   test_view_shifts_but_keeps_its_path
+res://tests/unit/test_custody.gd
+  ok   test_cells_and_max_hours
+  ok   test_data_loads
+  ok   test_never_minors
+  ok   test_save_roundtrip
+  ok   test_station_is_on_the_map
+  ok   test_stay_follows_the_span
+res://tests/unit/test_daily_life.gd
+  ok   test_clock_counts_days_and_hours
+  ok   test_every_workplace_is_on_the_map_or_declared_absent
+  ok   test_morning_village_has_pupils_by_the_school
+  ok   test_routine_timetable
+  ok   test_save_of_other_world_is_ignored
+  ok   test_save_round_trip_keeps_fingerprint
+res://tests/unit/test_day_quirks.gd
+  ok   test_data_loads
+  ok   test_hard_work_makes_ill
+  ok   test_house_calls
+  ok   test_mood_shifts_tone
+  ok   test_most_days_are_ordinary
+  ok   test_no_skip_work_without_a_job
+  ok   test_where_follows_the_quirk
+  ok   test_wildcard_has_more_odd_days
+res://tests/unit/test_dialogue.gd
+  ok   test_card_hides_what_the_player_did_not_learn
+  ok   test_family_text_names_partner
+  ok   test_job_lines_are_grammatical_for_everyone
+  ok   test_lines_load
+  ok   test_parent_knows_child_stranger_does_not
+  ok   test_reply_says_name_and_teaches_it
+  ok   test_same_turn_same_words_and_tone_follows_personality
+  ok   test_topics_from_free_text
+res://tests/unit/test_diary.gd
+  ok   test_keeps_news_not_refusals
+  ok   test_log_groups_and_cap
+  ok   test_old_or_broken_saves
+  ok   test_people
+  ok   test_plan_limits
+  ok   test_round_trip_through_json
+  ok   test_since_last
+res://tests/unit/test_dreams.gd
+  ok   test_data_loads
+  ok   test_last_step_is_the_dream
+  ok   test_progress_counts_steps
+  ok   test_saved_state_is_cleaned
+res://tests/unit/test_feelings.gd
+  ok   test_empathy_softens_quarrels
+  ok   test_enemies_cool_down_until_a_new_reason
+  ok   test_rumours_weigh_less_and_less
+  ok   test_same_dislike_different_people
+  ok   test_trust_grows_slowly_and_breaks_at_once
+  ok   test_who_hates_acts_by_character
+res://tests/unit/test_free_for_routine.gd
+  ok   test_free_for_matches_the_routine_day_by_day
+res://tests/unit/test_funerals.gd
+  ok   test_data_loads
+  ok   test_family_pays_then_children_inherit
+  ok   test_money_stays_with_whoever_is_left_or_goes_to_the_state
+  ok   test_mourners_are_family_and_coworkers
+  ok   test_player_inherits_as_parent_and_spouse
+res://tests/unit/test_goals.gd
+  ok   test_come_true
+  ok   test_data_loads
+  ok   test_draw
+  ok   test_dreams_follow_life
+  ok   test_never_a_minor_or_a_tourist
+res://tests/unit/test_good_deeds.gd
+  ok   test_coffee_only_at_the_bar
+  ok   test_data_loads
+  ok   test_help_only_who_needs_it_once_a_day
+  ok   test_never_with_minors
+res://tests/unit/test_gossip.gd
+  ok   test_any_story_travels_but_only_blame_lowers_opinion
+  ok   test_data_loads
+  ok   test_forget_and_save
+  ok   test_only_who_betrays_is_to_blame
+  ok   test_story_travels_in_friendly_talk_only
+  ok   test_villager_tells_the_news
+  ok   test_witnesses_are_those_present
+res://tests/unit/test_gossip_pass_on.gd
+  ok   test_about_and_pass_on_keep_the_story
+res://tests/unit/test_groups.gd
+  ok   test_clan_wants_dishonest_friends
+  ok   test_invitations
+  ok   test_racket
+  ok   test_racket_follows_the_cash_and_the_deputy_recruits
+  ok   test_saved
+res://tests/unit/test_hearing.gd
+  ok   test_an_overheard_talk_is_remembered
+  ok   test_data_loads_and_rejects_a_whisper_louder_than_the_voice
+  ok   test_voice_reaches_five_metres_whisper_one
+  ok   test_whisper_prefix_is_stripped
+res://tests/unit/test_hiring.gd
+  ok   test_a_poor_employer_does_not_hire_and_lets_go
+  ok   test_a_rich_employer_hires_an_eligible_unemployed
+  ok   test_data_loads
+  ok   test_the_player_holds_a_slot_and_can_be_let_go
+res://tests/unit/test_hours.gd
+  ok   test_cancel_gives_hours_back
+  ok   test_firm_room_as_before
+  ok   test_fixed_hours_take_the_evenings
+  ok   test_free_for_the_whole_stretch
+  ok   test_group_all_or_nothing
+  ok   test_off_without_register
+  ok   test_slot_bounds
+  ok   test_teacher_counts_once
+  ok   test_teacher_never_over_cap
+  ok   test_teacher_without_time
+  ok   test_two_bookings_in_one_slot
+  ok   test_two_weeks_each_once
+  ok   test_unplaced_stays_unplaced
+res://tests/unit/test_indexed_money.gd
+  ok   test_pension_follows_cpi_and_bills_follow_energy
+  ok   test_profit_goes_to_the_manager_household
+  ok   test_rich_households_spend_from_savings
+res://tests/unit/test_labour.gd
+  ok   test_data_loads
+  ok   test_scarce_workers_and_costly_life_raise_wages
+  ok   test_unemployment_lowers_open_wages_not_professions
+  ok   test_wages_stay_in_bounds_and_offers_follow_class
+res://tests/unit/test_legal.gd
+  ok   test_bank_and_office_pay_from_inside_the_town
+  ok   test_cell_lawyer_and_bail
+  ok   test_collect_moves_money_and_skips_who_cannot_pay
+  ok   test_data_loads
+  ok   test_fee_on_a_fine_stops_at_the_money_left
+  ok   test_lawsuits_against_the_comune_are_rare_and_adult
+  ok   test_only_a_living_lawyer_works
+  ok   test_settlement_leaves_the_worker_most_of_it
+res://tests/unit/test_lessons.gd
+  ok   test_booked_is_not_done
+  ok   test_budget_shared_with_products
+  ok   test_busy_tutor_never_over
+  ok   test_group_all_missing_releases_tutor_once
+  ok   test_group_of_four
+  ok   test_group_partly_missing_keeps_tutor_hours
+  ok   test_lessons_teach_faster_than_alone
+  ok   test_no_automatic_jobs_or_firms
+  ok   test_no_occasional_lesson_in_a_cycle
+  ok   test_nothing_from_nothing
+  ok   test_slot_taken_is_missed
+  ok   test_three_hours_a_week_at_most
+  ok   test_tutor_hours_kept_when_done
+  ok   test_tutor_hours_released_when_no_learner_comes
+  ok   test_tutor_hours_released_when_tutor_away
+  ok   test_tutor_without_time
+  ok   test_under_reserve_learns_alone
+  ok   test_unknown_tutor_finds_learners
+res://tests/unit/test_lessons_weeks.gd
+  ok   test_booked_teaches_nothing
+  ok   test_cap_during_recovery
+  ok   test_decide_after_stop_and_player
+  ok   test_decide_start_and_renew
+  ok   test_fourteen_days_not_on_monday
+  ok   test_fourteen_days_uneven
+  ok   test_hours_survive_the_cycle
+  ok   test_mentor_joined
+  ok   test_one_week_three_stretches
+  ok   test_one_week_without_economy
+  ok   test_restart_with_backlog
+  ok   test_save_between_weeks
+  ok   test_settle_twice
+  ok   test_weeks_in_a_row_without_economy
+res://tests/unit/test_lessons_wish.gd
+  ok   test_clients_level_household_and_money
+  ok   test_demand_specific_by_skill
+  ok   test_example_cheaper_candidate
+  ok   test_expired_not_counted_before_prune
+  ok   test_founder_without_wish_uses_asks
+  ok   test_json_round_trip
+  ok   test_long_advance_expires_before_renewal
+  ok   test_no_money_and_no_budget
+  ok   test_no_money_made
+  ok   test_no_offer_is_one_entry_renewed
+  ok   test_offer_there_no_wish
+  ok   test_prune
+  ok   test_quote_at_same_as_frozen
+  ok   test_saturation_halves
+  ok   test_serving_counts_usable_firms_only
+res://tests/unit/test_lifecycle.gd
+  ok   test_a_year_ages_everyone_once
+  ok   test_births_for_couples_living_apart_too
+  ok   test_data_loads
+  ok   test_death_leaves_home_job_partner_and_family_mourns
+  ok   test_mortality_rises_with_age_and_spares_minors
+  ok   test_status_changes
+  nascite in 10 anni (seed 42): 7 su 157
+  ok   test_ten_years_of_town_are_plausible_and_fixed
+  morti in 20 anni (seed 42): 31 su 161
+  ok   test_twenty_years_deaths_are_plausible
+  ok   test_wanted_or_by_chance
+res://tests/unit/test_line_voice.gd
+  ok   test_a_rewrite_must_keep_the_content
+  ok   test_names_and_numbers_are_anchors
+  ok   test_numbers_as_words_and_lowercase_jobs_are_kept
+  ok   test_off_or_unavailable_voice_is_not_ready
+  ok   test_prompt_carries_sheet_and_line
+  ok   test_without_voice_the_template_comes_back
+res://tests/unit/test_market.gd
+  ok   test_buying_and_shortage_raise_the_price
+  ok   test_data_loads
+  ok   test_energy_and_cpi
+  ok   test_equilibrium_follows_demand_and_supply
+  ok   test_fewer_people_lower_the_price_and_bounds_hold
+  ok   test_no_price_is_fixed
+  ok   test_scarcity_on_the_shelf
+  ok   test_spending_moves_demand
+res://tests/unit/test_migration.gd
+  ok   test_arrivals_follow_wage_and_rent
+  ok   test_hard_weeks_and_leaving
+  ok   test_newcomer_is_a_full_villager
+res://tests/unit/test_moves.gd
+  ok   test_every_move_has_an_animation
+res://tests/unit/test_needs.gd
+  giornata seed 42: { "home": 4866, "bar": 131, "piazza": 369, "shopping": 104, "stroll_south": 65, "stroll_north": 73, "shops": 16 }
+  ok   test_a_day_in_town_is_plausible_and_fixed
+  ok   test_choice_follows_the_pressing_need
+  ok   test_closed_places_and_age_limits
+  ok   test_data_loads
+  ok   test_every_place_is_on_the_map
+  ok   test_needs_rise_and_night_rests
+  ok   test_phase
+  ok   test_save_roundtrip
+res://tests/unit/test_npc.gd
+  ok   test_card_hides_internal_values_outside_debug
+  ok   test_card_lists_children_of_a_parent
+  ok   test_every_home_has_a_door_in_the_village
+  ok   test_every_school_is_in_town
+  ok   test_everyone_placed_on_free_walkable_cells
+  ok   test_placement_is_stable
+  ok   test_who_is_indoors
+res://tests/unit/test_npc_interactions.gd
+  ok   test_baselines
+  ok   test_bubble_words_near_sign_far
+  ok   test_data_loads
+  ok   test_half_stored_link_is_completed
+  ok   test_many_quarters_mostly_friendly
+  ok   test_no_flirting_with_minors_or_family
+  ok   test_save_roundtrip
+  ok   test_tick_is_fixed_and_only_at_same_place
+  ok   test_view_bubble_shows_and_expires
+res://tests/unit/test_npc_memory.gd
+  ok   test_data_loads
+  ok   test_important_memories_stay_ordinary_ones_fade
+  ok   test_memories_survive_save_and_load
+  ok   test_recall_prefers_the_lie_then_the_latest
+  ok   test_same_thing_same_day_is_kept_once_and_recent_is_capped
+  ok   test_told_today_and_card
+res://tests/unit/test_phone.gd
+  ok   test_answer_depends_on_hour_place_and_relation
+  ok   test_data_loads
+  ok   test_log_is_capped_and_saved
+  ok   test_number_needs_some_trust
+res://tests/unit/test_physical.gd
+  ok   test_age_curves_match_gdd_examples
+  ok   test_catalog_loads_six_confirmed_abilities
+  ok   test_catalog_rejects_bad_data
+  ok   test_detraining_slides_to_sedentary_only
+  ok   test_fatigue_halves_gains_and_sleep_recovers
+  ok   test_heritability_and_sibling_spread
+  ok   test_injured_ability_does_not_train
+  ok   test_injury_rate_and_effects
+  ok   test_month_of_training_is_noticeable
+  ok   test_old_person_slow_but_skilled
+  ok   test_older_people_gain_less
+  ok   test_paired_abilities_share_two_loci
+  ok   test_player_allocation_limits
+  ok   test_potential_range
+  ok   test_same_seed_same_child
+  ok   test_variety_survives_ten_generations
+res://tests/unit/test_plans.gd
+  ok   test_a_plan_never_runs_forever
+  ok   test_every_action_works
+  ok   test_every_fact_both_ways
+  ok   test_honest_people_never_steal
+  ok   test_poor_person_earns_before_the_party
+  ok   test_rules_name_known_things
+  ok   test_saving_changes_nothing
+res://tests/unit/test_player_relations.gd
+  ok   test_broken_saved_relations_are_dropped
+  ok   test_greeting_counts_once_a_day_and_nonsense_hurts
+  ok   test_knowledge_and_relations_survive_save_and_load
+  ok   test_pestering_cools_and_agreeable_people_warm_faster
+  ok   test_talking_builds_familiarity_with_a_daily_cap
+  ok   test_tone_and_card_follow_warmth
+res://tests/unit/test_player_work.gd
+  ok   test_absences_warn_then_dismiss
+  ok   test_bad_tasks_warn_but_do_not_cut_pay
+  ok   test_data_loads
+  ok   test_employers_exist_and_pay_from_their_account
+  ok   test_hire_and_full_shift_pays_a_week
+  ok   test_holiday_off_is_not_an_absence
+  ok   test_save_roundtrip
+  ok   test_tasks_come_with_time_worked
+  ok   test_tasks_load_for_every_job
+  ok   test_wrong_place_or_closed_hours_do_not_count
+res://tests/unit/test_politics.gd
+  ok   test_a_mayor_from_the_start
+  ok   test_asking_for_votes
+  ok   test_motion_needs_work
+  ok   test_the_liked_one_wins
+res://tests/unit/test_population.gd
+  ok   test_catalogs_load
+  ok   test_different_seeds_differ
+  ok   test_household_fits_one_flat
+  tentativi extra su 200 semi: 3
+  ok   test_invariants_hold_on_200_seeds
+  ok   test_same_seed_same_population
+  ok   test_validate_catches_broken_world
+res://tests/unit/test_port_p2.gd
+  ok   test_empty_port_has_nobody_free
+  ok   test_free_needs_the_whole_stretch
+  ok   test_learn_keeps_the_source
+  ok   test_liking_is_symmetric_and_bounded
+  ok   test_part_time_free_in_the_afternoon
+res://tests/unit/test_products.gd
+  ok   test_below_reserve_no_discretionary
+  ok   test_budget_caps_week_and_year
+  ok   test_engine_names_no_products
+  ok   test_food_without_orders_makes_nothing
+  ok   test_furniture_never_sold_under_labour
+  ok   test_interested_household_can_buy
+  ok   test_liquidation_loss_is_booked
+  ok   test_maker_that_never_pays_its_materials_closes
+  ok   test_maker_with_cash_and_stock_stays_open
+  ok   test_maker_without_money_closes
+  ok   test_not_interested_does_not_buy
+  ok   test_perishable_loss_is_booked
+  ok   test_price_moves_gradually
+  ok   test_price_over_worth_no_buy
+  ok   test_product_without_clients_gets_no_demand
+  ok   test_products_survive_save_and_load
+  ok   test_same_name_different_products
+  ok   test_withdrawn_stock_goes_through_states
+res://tests/unit/test_project_structure.gd
+  ok   test_autoloads_declared_in_order
+  ok   test_debug_scene_loads
+  ok   test_every_script_compiles
+  ok   test_main_scene_is_boot_and_loads
+  ok   test_required_directories_exist
+  ok   test_required_docs_exist
+  ok   test_user_dir_is_not_res
+res://tests/unit/test_projects.gd
+  ok   test_a_wrong_guess_can_be_corrected
+  ok   test_every_project_has_its_event
+  ok   test_helpers_come_first
+  ok   test_organised_project_keeps_all_on_rename_and_warns
+  ok   test_saved_with_the_diary
+  ok   test_strangers_do_not_sign_against_the_mayor
+  ok   test_titles
+  ok   test_who_helps
+res://tests/unit/test_proof_b.gd
+  prova B:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 82, ore 114.56
+  prova B:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 82, ore 114.56
+    registro ore: 26 settimane identiche, 242 confronti di ore per membro
+  prova C:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 82, ore 114.56
+  prova C:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 82, ore 114.56
+    registro ore: 26 settimane identiche, 242 confronti di ore per membro
+  ok   test_hours_register_leaves_d180_as_it_was
+  Noleggio attrezzi: missing_engine capability:rent
+  Consegna senza oggetto: invalid deliver_without_thing
+  Riparo da lontano: invalid repair_without_thing
+  Lezioni di volo: missing_means skill_unknown:flying
+  Un posto per stare: invalid no_effect:amused
+  ok   test_impossible_ones_say_why
+  prova B:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 82, ore 114.56
+  ok   test_proof_b_ten_activities
+  prova C:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 82, ore 114.56
+  ok   test_proof_c_without_catalogues
+res://tests/unit/test_purse.gd
+  ok   test_data_loads
+  ok   test_every_bar_item_has_a_price
+  ok   test_money_text_and_save
+  ok   test_no_overspending_but_fines_can_make_debt
+  ok   test_start_and_pay
+res://tests/unit/test_registry.gd
+  ok   test_bad_firms_are_kept_aside
+  ok   test_ids_places_and_definitions
+  ok   test_notice_is_saved_and_newer_saves_are_refused
+  ok   test_old_saves_keep_tills_and_jobs
+  ok   test_owner_stays_and_young_firms_hire
+  ok   test_shares_always_add_up
+res://tests/unit/test_reputation.gd
+  ok   test_bad_name_closes_doors_and_fades
+  ok   test_data_loads
+  ok   test_seen_weighs_more_than_heard
+  ok   test_stories_travel_through_gossip
+  ok   test_story_text_and_save
+  ok   test_town_needs_enough_people
+res://tests/unit/test_school.gd
+  ok   test_a_missing_teacher_is_covered
+  ok   test_experience_and_raise
+  ok   test_posts_follow_the_pupils
+res://tests/unit/test_services.gd
+  ok   test_a_helper_comes_for_too_much_work
+  ok   test_collected_thing_stays_the_clients
+  ok   test_data_loads
+  ok   test_each_capability_does_what_it_says
+  ok   test_engine_names_no_catalogue_or_trade
+  ok   test_every_refusal_has_its_cause
+  ok   test_means_are_checked_before_every_order
+  ok   test_no_tools_no_work
+  prova A: ordini pagati 119, chiusa [], esiti { "craft": 108, "firm": 122, "learn:none": 111, "leisure:none": 133, "worn:none": 59, "replaced": 14, "worn:craft": 6, "none": 19, "busy": 2 }
+  ok   test_proof_a_mobile_lab_26_weeks
+  ok   test_save_and_load_in_every_state
+  ok   test_the_lab_is_valid
+res://tests/unit/test_shop.gd
+  ok   test_buying_moves_money_stock_and_goods_together
+  ok   test_data_loads
+  ok   test_every_catalogue_object_has_a_picture_and_a_moving_price
+  ok   test_goods_and_gifts
+  ok   test_refusals_change_nothing
+  ok   test_restock_is_paid_and_limited_by_money
+  ok   test_town_buys_from_shelves
+res://tests/unit/test_skills.gd
+  ok   test_a_mentor_cannot_teach_more_than_they_know
+  ok   test_books_alone_do_not_make_a_cook
+  ok   test_books_sell_by_quality
+  ok   test_catalog
+  ok   test_children_take_after_parents
+  ok   test_learning_slows_down_and_does_not_depend_on_the_steps
+  ok   test_work_shapes_and_changing_job_keeps_the_past
+res://tests/unit/test_smuggling.gd
+  ok   test_buyer_waits_two_nights
+  ok   test_minors_never_report_officers_always
+  ok   test_nothing_starts_by_itself
+  ok   test_only_a_specific_proposal_counts
+  ok   test_saved_state_survives
+  ok   test_who_passes_the_word_on
+res://tests/unit/test_social_ops.gd
+  ok   test_a_caught_lie_costs_warmth
+  ok   test_bribe_needs_money_and_pays_only_on_success
+  ok   test_data_loads
+  ok   test_effects_follow_outcome
+  ok   test_honest_people_are_offended_by_bribes
+  ok   test_inform_needs_a_new_story
+  ok   test_levers_raise_chance_and_fake_levers_do_nothing
+  ok   test_once_caught_the_villager_watches_for_lies
+  ok   test_only_true_levers_are_offered
+  ok   test_promise_owes_money_and_needs_trust
+  ok   test_refusals_do_not_roll
+  ok   test_same_day_same_outcome
+  ok   test_threat_always_costs_warmth_and_is_a_deed
+  ok   test_threat_works_less_on_assertive_people
+res://tests/unit/test_substances.gd
+  ok   test_data_loads
+  fumatori 26, consumatori di droghe 1 su 90 adulti
+  ok   test_habits_are_rare_and_fixed
+  ok   test_never_minors
+  ok   test_offer_and_save_roundtrip
+  ok   test_tobacco_habit_and_craving
+  ok   test_too_much_passes_out_and_hangover
+  ok   test_widmark_and_levels
+res://tests/unit/test_town_events.gd
+  ok   test_children_come_with_an_adult
+  ok   test_data_loads
+  ok   test_events_need_a_cause_and_rest
+  ok   test_is_on_and_saved
+  ok   test_recurrences_come_every_year
+res://tests/unit/test_trade.gd
+  ok   test_export_needs_carriers_and_cheap_prices
+  ok   test_ids_stay_unique_after_removals
+  ok   test_outside_clients_pay_only_for_filled_jobs
+  ok   test_owner_of_free_home_is_stable
+  ok   test_services_paid_in_town
+  ok   test_short_lets_book_free_homes_and_price_follows_scarcity
+  ok   test_taxi_drives_between_all_doors
+  ok   test_tourists_follow_season
+  ok   test_visible_tourists
+  ok   test_who_takes_the_taxi
+res://tests/unit/test_villager_money.gd
+  ok   test_data_loads
+  ok   test_longer_studies_pay_more
+  settimana 52: { "wages": 52, "unpaid_wages": 1, "pensions": 18, "support": 3, "short": [], "moved": 15087197, "spent": 5530136, "spent_by": { "hh_001": 52581, "hh_002": 19000, "hh_003": 19000, "hh_004": 43190, "hh_005": 67524, "hh_006": 256812, "hh_007": 269773, "hh_008": 245817, "hh_009": 56513, "hh_010": 91547, "hh_011": 196591, "hh_012": 113795, "hh_013": 145461, "hh_014": 34597, "hh_015": 394394, "hh_016": 58114, "hh_017": 195792, "hh_018": 37185, "hh_019": 205641, "hh_020": 101017, "hh_021": 202209, "hh_022": 105359, "hh_023": 45769, "hh_024": 49310, "hh_025": 50215, "hh_026": 164052, "hh_027": 55745, "hh_028": 100647, "hh_029": 235109, "hh_030": 41267, "hh_031": 89665, "hh_032": 19992, "hh_033": 47953, "hh_034": 181952, "hh_035": 47953, "hh_036": 47953, "hh_037": 47953, "hh_038": 47953, "hh_039": 19992, "hh_040": 45460, "hh_041": 19992, "hh_042": 19992, "hh_043": 19992, "hh_044": 268452, "hh_045": 432922, "hh_046": 33447, "hh_047": 270443, "hh_048": 7000, "hh_049": 24972, "hh_050": 36978, "hh_051": 145094 }, "billed_by": { "hh_001": 7500, "hh_002": 7500, "hh_003": 7500, "hh_004": 7500, "hh_005": 7500, "hh_006": 7500, "hh_007": 7500, "hh_008": 7500, "hh_009": 7500, "hh_010": 7500, "hh_011": 7500, "hh_012": 7500, "hh_013": 7500, "hh_014": 7500, "hh_015": 7500, "hh_016": 7500, "hh_017": 7500, "hh_018": 7500, "hh_019": 7500, "hh_020": 7500, "hh_021": 7500, "hh_022": 7500, "hh_023": 7500, "hh_024": 7500, "hh_025": 7500, "hh_026": 7500, "hh_027": 7500, "hh_028": 7500, "hh_029": 7500, "hh_030": 7500, "hh_031": 7500, "hh_032": 7500, "hh_033": 7500, "hh_034": 7500, "hh_035": 7500, "hh_036": 7500, "hh_037": 7500, "hh_038": 7500, "hh_039": 7500, "hh_040": 7500, "hh_041": 7500, "hh_042": 7500, "hh_043": 7500, "hh_044": 7500, "hh_045": 7500, "hh_046": 7500, "hh_047": 7500, "hh_048": 7500, "hh_049": 7500, "hh_050": 7500, "hh_051": 7500 }, "vat": 460503, "books": { "baker": [235250, 169008], "supermarket_manager": [567300, 449714], "butcher": [308814, 229175], "barista": [389864, 237881], "pet_shop_owner": [265104, 161757], "pc_seller": [249509, 152241], "hardware_owner": [298908, 182383], "pastry_chef": [249504, 152238], "newsagent": [187121, 114174], "tailor": [265104, 118297], "hairdresser": [280696, 125253], "restaurateur": [311886, 139171], "florist": [233909, 104376], "blacksmith": [175422, 107036], "mechanic": [155930, 95142], "carpenter": [155930, 95142], "car_dealer": [311886, 190301], "editor_in_chief": [77950, 15590], "journalist": [77950, 15590], "notary": [218315, 26197], "lawyer": [187121, 22454], "estate_agent": [62358, 7482], "vet": [311886, 113607], "winemaker": [225189, 137401] }, "paid": { "npc_002": [56000, 0], "npc_012": [42000, 0], "npc_015": [38000, 0], "npc_016": [33000, 0], "npc_018": [32000, 0], "npc_019": [230000, 0], "npc_021": [135000, 0], "npc_022": [33000, 96586], "npc_024": [38000, 127716], "npc_025": [80000, 0], "npc_027": [60000, 0], "npc_029": [51300, 0], "npc_030": [52650, 0], "npc_032": [36000, 129884], "npc_033": [38000, 0], "npc_036": [38000, 83585], "npc_039": [44550, 0], "npc_040": [36000, 75932], "npc_043": [38000, 0], "npc_046": [62000, 148279], "npc_047": [43200, 0], "npc_049": [34000, 122668], "npc_051": [52650, 0], "npc_056": [38000, 21413], "npc_060": [33000, 110911], "npc_061": [33000, 0], "npc_065": [51300, 0], "npc_066": [35000, 117633], "npc_069": [100000, 0], "npc_072": [33000, 154983], "npc_076": [33000, 69604], "npc_081": [38000, 21413], "npc_086": [52650, 0], "npc_089": [48600, 0], "npc_093": [35000, 121976], "npc_097": [50000, 0], "npc_102": [33000, 69604], "npc_106": [72000, 0], "npc_107": [36000, 129884], "npc_111": [43200, 0], "npc_115": [91800, 0], "npc_122": [33000, 119060], "npc_123": [38000, 21413], "npc_133": [25500, 0], "npc_139": [34000, 207080], "npc_141": [35000, 347227], "npc_142": [38000, 21413], "npc_144": [34000, 118490], "npc_145": [125000, 0], "npc_147": [33000, 0], "npc_148": [45000, 0], "npc_150": [34000, 114272] }, "freight": {  }, "heads": 150, "free": 4600713, "profit": 2551026 }
+  ok   test_money_is_conserved_over_a_year
+  ok   test_setup_opens_accounts_once
+  ok   test_the_dead_earn_nothing
+  ok   test_vat_is_inside_the_price
+  ok   test_wages_and_payers
+res://tests/unit/test_visits.gd
+  ok   test_data_loads
+  ok   test_not_at_night_and_never_a_child
+  ok   test_one_bell_per_household
+  ok   test_only_acquaintances_open
+  ok   test_who_works_at_home_opens_to_customers
+res://tests/unit/test_walking.gd
+  ok   test_every_door_reaches_every_other_door
+  ok   test_path_does_not_leave_doors_walkable
+  ok   test_path_steps_one_tile_on_walkable_ground
+  ok   test_view_walks_and_vanishes
+res://tests/unit/test_weather.gd
+  ok   test_chimneys_smoke_on_cold_mornings_and_evenings
+  ok   test_chimneys_stand_on_roofs
+  ok   test_data_loads
+  ok   test_harvest_and_chill
+  ok   test_rain_sends_idle_people_indoors
+  ok   test_weather_follows_the_season_and_is_stable
+  ok   test_wet_weeks_bring_fewer_tourists
+res://tests/unit/test_workload.gd
+  ok   test_every_job_has_enough_work_at_the_start
+  ok   test_illness_takes_one_week_at_most
+  ok   test_needs_and_products_name_known_things
+  ok   test_queue_then_outside
+res://tests/unit/test_world_content.gd
+  ok   test_all_data_valid
+  ok   test_each_shop_has_its_workers
+  ok   test_every_door_round_trips
+  ok   test_everything_reachable_on_foot
+  ok   test_exterior_and_building_interiors
+  ok   test_exterior_is_compact_and_attributed
+  ok   test_map_labels_real_data_desktop_and_phone
+  ok   test_map_labels_worst_case_never_overlap
+  ok   test_map_panel_image_and_places
+  ok   test_workers_have_a_place_inside
+res://tests/unit/test_world_save.gd
+  ok   test_reserve_and_set_aside
+res://tests/unit/test_zone_data.gd
+  ok   test_animals_stay_near_home
+  ok   test_catalog_loads
+  ok   test_catalog_rejects_bad_pattern_and_colour
+  ok   test_churchgoers_sit_on_the_benches
+  ok   test_door_on_wall_or_without_target_rejected
+  ok   test_find_interactable_prefers_faced_cell
+  ok   test_flat_furniture_only_on_walkable_cells
+  ok   test_furniture_only_on_solid_cells
+  ok   test_interactable_needs_text
+  ok   test_interiors_are_furnished
+  ok   test_ragged_rows_rejected
+  ok   test_reachability_respects_walls
+  ok   test_spawn_on_door_rejected
+  ok   test_spawn_on_wall_rejected
+  ok   test_surfaces_need_all_three_pictures
+  ok   test_unknown_char_rejected
+  ok   test_unknown_tile_in_legend_rejected
+  ok   test_valid_zone
+
+639 test, 639 superati, 0 falliti

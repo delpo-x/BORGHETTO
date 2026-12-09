@@ -13,6 +13,8 @@ extends RefCounted
 ##   days    {week: days of it the town lived}, the weeks not yet studied
 ##   studied_to  the date up to which every week is studied (step 4)
 ##   pause   {who: {skill: year}}: no new cycle of it until the year changes
+##   wish    {skill: {who: {since, last, why}}}: looked for a tutor and found
+##           none (no_offer) or none they could pay (no_money); step 4b
 ##   tally   what close() and settle() did, for the reports
 ##   record  {who: [{skill, way, tutor, firm, hours, from, to, spent, start, end?}]}
 ##   trust   {who: {tutor: -100..100}}
@@ -90,7 +92,7 @@ static func active(s: Dictionary, who: String, skill: String) -> Dictionary:
 ## better). Alone is always there; a relative better by `mentor_gap` with
 ## free hours; a tutor of an open firm that teaches the skill, with a
 ## price the household can pay. Every way keeps its five parts apart.
-static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String) -> Array:
+static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, seen: Dictionary = {}) -> Array:
 	var d := _d(caps)
 	var me: Dictionary = port.person(who)
 	if me.is_empty():
@@ -110,6 +112,7 @@ static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 			continue
 		if not wk.is_empty() and Hours.total_room(s, wk, m, cap, port) < hw:
 			continue
+		seen["family"] = int(seen.get("family", 0)) + 1
 		out.append(_worth(d, {"way": "family", "tutor": m, "firm": "", "source": "mentor", "by": lv, "price": 0}, own, money, trust(s, port, who, m), 0.0))
 	for f: Dictionary in reg["firms"]:
 		if f["state"] != "open" or not s["firms"].has(f["id"]) or not Registry.by_orders(f):
@@ -123,8 +126,10 @@ static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 			var q := Orders.quote(s, f["id"], caps, port, def, "", Crew.capacity(s, f["id"], port, cap))
 			if int(q["price"]) < 0:
 				continue
-			if float(q["price"]) * port.weeks() > money:
+			if not affordable(int(q["price"]), money, port):
+				seen["dear"] = int(seen.get("dear", 0)) + 1
 				continue  # cannot pay a stretch of it
+			seen["firm"] = int(seen.get("firm", 0)) + 1
 			out.append(_worth(d, {"way": "firm", "tutor": t, "firm": f["id"], "srv": def, "source": "mentor", "by": port.skill(t, skill), "price": int(q["price"])},
 				own, money, trust(s, port, who, t), results(s, port, who, t)))
 	return out
@@ -143,9 +148,14 @@ static func _worth(d: Dictionary, o: Dictionary, own: float, money: int, tr: flo
 
 ## The way worth most; ties go to the first found (alone, then relatives,
 ## then firms in the register's order).
-static func choose(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String) -> Dictionary:
+## A price a household can pay for a stretch of weeks.
+static func affordable(price: int, money: int, port: RefCounted) -> bool:
+	return float(price) * port.weeks() <= money
+
+
+static func choose(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, seen: Dictionary = {}) -> Dictionary:
 	var best := {}
-	for o: Dictionary in ways(reg, s, caps, port, who, skill):
+	for o: Dictionary in ways(reg, s, caps, port, who, skill, seen):
 		if best.is_empty() or float(o["worth"]) > float(best["worth"]):
 			best = o
 	return best
@@ -176,8 +186,8 @@ static func start(s: Dictionary, caps: RefCounted, port: RefCounted, who: String
 	var id := "cyc%d" % int(st["next"])
 	st["next"] = int(st["next"]) + 1
 	st["cycles"][id] = {"id": id, "who": who, "skill": skill, "way": way["way"], "tutor": way["tutor"], "firm": way["firm"],
-		"srv": way.get("srv", {}), "price": int(way["price"]), "source": way["source"], "by": float(way["by"]),
-		"weeks_left": int(_d(caps)["cycle_weeks"]), "from": port.skill(who, skill), "h_done": 0.0, "spent": 0,
+		"srv": way.get("srv", {}), "price": int(way["price"]), "source": way["source"], "by": snappedf(float(way["by"]), 0.001),
+		"weeks_left": int(_d(caps)["cycle_weeks"]), "from": snappedf(port.skill(who, skill), 0.001), "h_done": 0.0, "spent": 0,
 		"state": "open", "why": "", "start": port.day(), "weeks": {}}
 	return id
 
@@ -189,9 +199,10 @@ static func start(s: Dictionary, caps: RefCounted, port: RefCounted, who: String
 ## stopped, nothing. Refusing a renewal or being stopped pauses the skill
 ## until `year` changes. Returns the id of the new cycle, or "".
 static func decide(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, year: int) -> String:
-	if who == port.player() or port.person(who).is_empty() or not active(s, who, skill).is_empty():
+	if who == port.player() or port.person(who).is_empty():
 		return ""
-	if int(s.get("lessons", {}).get("pause", {}).get(who, {}).get(skill, -1)) == year:
+	if not active(s, who, skill).is_empty() or int(s.get("lessons", {}).get("pause", {}).get(who, {}).get(skill, -1)) == year:
+		wish_drop(s, who, skill)
 		return ""
 	var last := _last(s, who, skill)
 	var renew := ""
@@ -199,17 +210,106 @@ static func decide(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCo
 		last["decided"] = true
 		if last["state"] == "stopped":
 			_pause(s, who, skill, year)
+			wish_drop(s, who, skill)
 			return ""
 		renew = str(last["id"])
-	var way := choose(reg, s, caps, port, who, skill)
+	var seen := {}
+	var way := choose(reg, s, caps, port, who, skill, seen)
 	if str(way.get("way", "")) != "firm":
 		if renew != "":
 			_pause(s, who, skill, year)
+			wish_drop(s, who, skill)
+		elif int(seen.get("firm", 0)) > 0 or int(seen.get("family", 0)) > 0:
+			wish_drop(s, who, skill)  # an offer was there: not a need left unmet
+		elif budget(s, caps, port, str(port.person(who)["account"])) <= 0:
+			wish_drop(s, who, skill)  # nothing to pay with: no client of a firm
+		else:
+			wish_note(s, port, who, skill, "no_money" if int(seen.get("dear", 0)) > 0 else "no_offer")
 		return ""
+	wish_drop(s, who, skill)
 	var id := start(s, caps, port, who, skill, way)
 	if id != "" and renew != "":
 		state(s)["cycles"][id]["renew_of"] = renew
 	return id
+
+
+## Step 4b: the need for a tutor nobody meets. One entry a person and
+## skill: a new failed search only moves "last".
+static func wish_note(s: Dictionary, port: RefCounted, who: String, skill: String, why: String) -> void:
+	var w: Dictionary = (state(s).get_or_add("wish", {}) as Dictionary).get_or_add(skill, {})
+	var e: Dictionary = w.get(who, {})
+	if e.is_empty():
+		e = {"since": port.date()}
+	e["last"] = port.date()
+	e["why"] = why
+	w[who] = e
+
+
+static func wish_drop(s: Dictionary, who: String, skill: String) -> void:
+	var wish: Dictionary = s.get("lessons", {}).get("wish", {})
+	if not wish.has(skill):
+		return
+	(wish[skill] as Dictionary).erase(who)
+	if (wish[skill] as Dictionary).is_empty():
+		wish.erase(skill)
+
+
+## Once a week: drops what is past (`look` days without a new search), the
+## people gone, and whoever no longer wants that skill this year.
+static func wish_prune(s: Dictionary, port: RefCounted, wants: Dictionary, look: int) -> void:
+	var wish: Dictionary = s.get("lessons", {}).get("wish", {})
+	for skill: String in wish.keys():
+		for who: String in (wish[skill] as Dictionary).keys():
+			var e: Dictionary = wish[skill][who]
+			if port.person(who).is_empty() or not wants.has(who) or str(wants[who].get("id", "")) != skill or port.date() - int(e["last"]) > look:
+				wish_drop(s, who, skill)
+
+
+## Open firms that could take a new learner of `skill` now: they teach it,
+## have an adult tutor, and their queue leaves room (quote is not -1). The
+## same checks as ways(), less those that depend on the learner.
+static func serving(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, skill: String) -> int:
+	var n := 0
+	for f: Dictionary in reg["firms"]:
+		if f["state"] != "open" or not s["firms"].has(f["id"]) or not Registry.by_orders(f):
+			continue
+		for def: Dictionary in Registry.services_of(reg, f):
+			if def.get("need", "") != "learn" or not def["steps"].any(func(x: Dictionary) -> bool: return x["do"] == "teach" and x.get("skill", "") == skill):
+				continue
+			if tutor(s, f["id"], skill, caps, port) == "":
+				continue
+			if int(Orders.quote(s, f["id"], caps, port, def, "", Crew.capacity(s, f["id"], port, float(caps.data["hours_cap"])))["price"]) < 0:
+				continue
+			n += 1
+			break
+	return n
+
+
+## Who of the wish for `skill` would be a client of `who`, at level `lv`:
+## not past, not of their household, less good than them, and able to pay
+## the price their firm would ask (Orders.quote_at, nothing waiting, the
+## spare hours of a founder). {people, clients, price}.
+static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, lv: float) -> Dictionary:
+	var fo: Dictionary = caps.data["founding"]
+	var w: Dictionary = s.get("lessons", {}).get("wish", {}).get(skill, {})
+	var look := int(fo["look_weeks"]) * 7
+	var def := {"title": "Lezioni", "need": "learn", "steps": [{"do": "teach", "skill": skill}]}
+	var price := int(Orders.quote_at(caps, port, def, "", [lv], 0.0, float(fo["spare"]))["price"])
+	var hh := str(port.person(who).get("account", ""))
+	var people := 0
+	var clients := 0
+	var ids: Array = w.keys()
+	ids.sort()
+	for p: String in ids:
+		if port.date() - int(w[p]["last"]) > look:
+			continue
+		people += 1
+		var me: Dictionary = port.person(p)
+		if price < 0 or p == who or me.is_empty() or str(me["account"]) == hh or port.skill(p, skill) >= lv:
+			continue
+		if affordable(price, budget(s, caps, port, str(me["account"])), port):
+			clients += 1
+	return {"people": people, "clients": clients, "price": price}
 
 
 static func _last(s: Dictionary, who: String, skill: String) -> Dictionary:

@@ -77,6 +77,22 @@ func _initialize() -> void:
 			for wk: Dictionary in c["weeks"].values():
 				ses[str(wk.get("state", "?"))] = int(ses.get(str(wk.get("state", "?")), 0)) + 1
 		print("R lezioni cicli ", ls["cycles"].size(), " ", cyc, " rinnovi ", renew, " sessioni ", ses, " conti ", ls.get("tally", {}), " pause ", ls.get("pause", {}).size())
+		var wish := {}  # step 4b: people waiting for a tutor, by skill and why
+		for k: String in ls.get("wish", {}):
+			for who: String in ls["wish"][k]:
+				var key := k + ":" + str(ls["wish"][k][who]["why"])
+				wish[key] = int(wish.get(key, 0)) + 1
+		var schools := {}
+		for f: Dictionary in w.enterprise["firms"]:
+			for d: Dictionary in preload("res://scripts/enterprise/registry.gd").services_of(w.enterprise, f):
+				if d.get("need", "") == "learn":
+					schools[str(f["state"])] = int(schools.get(str(f["state"]), 0)) + 1
+					break
+		var thought := {}
+		for m: Dictionary in w._firms._work().get("choices", []):
+			if "Lezioni" in m["plan"]:
+				thought[str(m["go"])] = int(thought.get(str(m["go"]), 0)) + 1
+		print("R domanda lezioni ", wish, " imprese di lezioni ", schools, " scelte con lezioni (ultime 300) ", thought)
 	if w.enterprise.has("work") and w._firms._work().has("products"):  # P1
 		var wk: Dictionary = w._firms._work()
 		var st := {}
