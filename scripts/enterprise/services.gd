@@ -10,6 +10,7 @@ const Manager := preload("res://scripts/enterprise/manager.gd")
 const Crew := preload("res://scripts/enterprise/crew.gd")
 const Registry := preload("res://scripts/enterprise/registry.gd")
 const Hours := preload("res://scripts/enterprise/hours.gd")
+const Lessons := preload("res://scripts/enterprise/lessons.gd")
 
 
 ## The open firms that work by orders, as the client sees them.
@@ -77,6 +78,7 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 	if not Hours.off:  # P2 step 2: a save of version 2 gets an empty register
 		if int(s.get("v", 2)) < 3:
 			s["v"] = 3
+		Lessons.settle(reg, s, caps, port)  # the weeks that are over, before they go
 		Hours.advance(s, port)
 	var closed: Array = []
 	var lines := {}
@@ -105,4 +107,6 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 	var asks: Dictionary = s.get("asks", {})
 	for k: String in asks:  # an average over about look_weeks weeks
 		asks[k] = snappedf(float(asks[k]) * (1.0 - 1.0 / float(caps.data["founding"]["look_weeks"])), 0.01)
+	if not Hours.off:
+		Lessons.book(reg, s, caps, port)  # after the firms: lessons take the hours left
 	return {"closed": closed, "lines": lines, "bought": bought}

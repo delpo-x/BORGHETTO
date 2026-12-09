@@ -105,13 +105,14 @@ func _run(empty: bool) -> void:
 			working += 1
 		lines.append("%s: pagati %d%s, clienti persi %s" % [firms[fid], paid, (", chiusa: " + str(shut[0][1])) if not shut.is_empty() else "", d.why.get(fid, "nessuno" if paid > 0 else "mai cercata: nessuna domanda o nessun pezzo da vendere")])
 	print("  prova %s:\n    %s\n    esiti %s" % ["C" if empty else "B", "\n    ".join(lines), d.seen])
-	# a lesson of a firm teaches as a mentor, never as work (P2, step 1)
+	# a lesson of a firm teaches as a mentor, never as work (P2, step 1), and
+	# what is learnt is the hours really done (step 3)
 	var lessons: Array = town.learned.filter(func(x: Array) -> bool: return x[3] == "mentor")
 	if int(d.seen.get("learn:firm", 0)) > 0:
 		assert_true(lessons.size() > 0, "le lezioni delle imprese insegnano con la fonte mentor")
-	for x: Array in lessons:
-		assert_eq(float(x[2]), float(caps.data["lesson_gain"]), "una lezione dà lesson_gain ore")
-	print("    lezioni con fonte mentor: %d" % lessons.size())
+	for x: Array in lessons:  # P2 step 3: the hours done, at most 3 a week (Lessons.study)
+		assert_true(float(x[2]) > 0.0 and float(x[2]) <= 3.0 * town.weeks(), "ore di lezione fatte, mai più di 3 a settimana: %s" % [x])
+	print("    lezioni con fonte mentor: %d, ore %.2f" % [lessons.size(), lessons.reduce(func(a: float, x: Array) -> float: return a + float(x[2]), 0.0)])
 	# every activity that closed says why; none is helped to live
 	for c: Array in d.closed:
 		assert_true(str(c[1]) in ["no_clients", "no_money", "owner_gone"], str(c))

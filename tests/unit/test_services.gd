@@ -238,7 +238,7 @@ func test_engine_names_no_catalogue_or_trade() -> void:
 	for k: String in sk["jobs"]:
 		words[k] = true
 	var re := RegEx.create_from_string("[A-Za-z_][A-Za-z_0-9.]*")
-	for file: String in ["capabilities", "compiler", "stock", "orders", "crew", "manager", "services", "port", "career", "founder"]:
+	for file: String in ["capabilities", "compiler", "stock", "orders", "crew", "manager", "services", "port", "career", "founder", "hours", "lessons"]:
 		var text := FileAccess.get_file_as_string("res://scripts/enterprise/%s.gd" % file)
 		assert_false(text.is_empty(), file)
 		for m: RegExMatch in re.search_all(text):

@@ -152,7 +152,7 @@ func test_teacher_without_time() -> void:
 	assert_true(s == before, "niente scritto")
 
 
-## Phase 1 first, then art: evenings from Monday, up to 4 hours an evening.
+## Phase 1 first, then art: evenings from Monday, from 19:00 until 22.
 func test_fixed_hours_take_the_evenings() -> void:
 	var a := _who("a", 6.0, {"p1": 6.0, "art": 5.0})
 	var wk := _week()
@@ -161,7 +161,7 @@ func test_fixed_hours_take_the_evenings() -> void:
 	for id: String in wk["books"]:
 		var b: Dictionary = wk["books"][id]
 		where["%d:%d" % [int(b["day"]), Hours.slot_of(int(b["from"]))]] = [b["what"], int(b["to"]) - int(b["from"])]
-	assert_eq(where, {"0:3": ["fixed_p1", 240], "1:3": ["fixed_p1", 120], "2:3": ["fixed_art", 240], "3:3": ["fixed_art", 60]}, "lunedì e martedì fase 1, mercoledì e giovedì arte")
+	assert_eq(where, {"0:3": ["fixed_p1", 180], "1:3": ["fixed_p1", 180], "2:3": ["fixed_art", 180], "3:3": ["fixed_art", 120]}, "lunedì e martedì fase 1, mercoledì e giovedì arte; a casa fino alle 22")
 	assert_false(Hours.can(wk, a, 0, EVE, EVE + 60, town), "la sera di lunedì è presa")
 	assert_eq(float(wk["load"][a]["art"]), 5.0, "l'arte nel monte ore")
 	assert_eq(Hours.total_room(s, wk, a, CAP, town), CAP - 6.0 - 5.0, "busy (con la fase 1) e arte contati una volta")

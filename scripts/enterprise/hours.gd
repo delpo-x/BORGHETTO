@@ -48,6 +48,13 @@ static func advance(s: Dictionary, port: RefCounted) -> void:
 			h["upto"] = ws
 
 
+## The open weeks that are over by today, oldest first: their bookings can
+## be settled before advance() drops them.
+static func ended(s: Dictionary, port: RefCounted) -> Array:
+	var today: int = port.date()
+	return weeks(s).filter(func(w: Dictionary) -> bool: return int(w["start"]) + 7 <= today)
+
+
 ## The open week holding `date`, else the first open one; {} if none.
 static func week_of(s: Dictionary, date: int) -> Dictionary:
 	var first := {}
@@ -153,8 +160,10 @@ static func find(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hou
 
 ## All or nothing: every person is checked, then everything is written.
 ## `b`: {what, of, day, from, to, hours {who: hours}}; the people are the keys
-## of hours, so a teacher of a group is there once. Returns the id, "" if
-## anyone cannot.
+## of hours, so a tutor of a group is there once. `slot_only` (optional):
+## people whose hours are already in the load elsewhere, as a tutor's are in
+## the hours given to the firm; they take the slot only. Returns the id, ""
+## if anyone cannot.
 static func book(s: Dictionary, wk: Dictionary, b: Dictionary, cap: float, port: RefCounted) -> String:
 	var people: Array = (b["hours"] as Dictionary).keys()
 	if people.is_empty():
@@ -162,7 +171,7 @@ static func book(s: Dictionary, wk: Dictionary, b: Dictionary, cap: float, port:
 	for who: String in people:
 		if not can(wk, who, int(b["day"]), int(b["from"]), int(b["to"]), port):
 			return ""
-		if total_room(s, wk, who, cap, port) < float(b["hours"][who]):
+		if not who in b.get("slot_only", []) and total_room(s, wk, who, cap, port) < float(b["hours"][who]):
 			return ""
 	return _write(s, wk, b, "lessons")
 
@@ -174,10 +183,11 @@ static func _write(s: Dictionary, wk: Dictionary, b: Dictionary, item: String) -
 	var key := "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))]
 	for who: String in b["hours"]:
 		(wk["slots"].get_or_add(who, {}) as Dictionary)[key] = id
-		if item != "":
+		if item != "" and not who in b.get("slot_only", []):
 			var l: Dictionary = wk["load"][who]
 			l[item] = snappedf(float(l[item]) + float(b["hours"][who]), 0.01)
 	var rec := b.duplicate(true)
+	rec["id"] = id
 	rec["state"] = "booked"
 	rec["item"] = item
 	wk["books"][id] = rec
@@ -198,16 +208,44 @@ static func close(s: Dictionary, id: String, state: String) -> bool:
 			return true
 		var key := "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))]
 		for who: String in b["hours"]:
-			(wk["slots"].get(who, {}) as Dictionary).erase(key)
-			if str(b["item"]) != "":
-				var l: Dictionary = wk["load"][who]
-				l[b["item"]] = snappedf(float(l[b["item"]]) - float(b["hours"][who]), 0.01)
+			_free(wk, b, who, key)
 		return true
 	return false
 
 
+## One person leaves a booking that stays for the others: their slot and
+## their hours go back. The booking keeps its state.
+static func release(s: Dictionary, id: String, who: String) -> bool:
+	for wk: Dictionary in weeks(s):
+		var b: Dictionary = wk["books"].get(id, {})
+		if b.is_empty() or b["state"] != "booked" or not (b["hours"] as Dictionary).has(who):
+			continue
+		_free(wk, b, who, "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))])
+		b["hours"].erase(who)
+		return true
+	return false
+
+
+static func _free(wk: Dictionary, b: Dictionary, who: String, key: String) -> void:
+	var mine: Dictionary = wk["slots"].get(who, {})
+	if str(mine.get(key, "")) == str(b["id"]):
+		mine.erase(key)
+	if str(b["item"]) != "" and not who in b.get("slot_only", []):
+		var l: Dictionary = wk["load"][who]
+		l[b["item"]] = snappedf(float(l[b["item"]]) - float(b["hours"][who]), 0.01)
+
+
+## A booking and the week that holds it; {} if none.
+static func booking(s: Dictionary, id: String) -> Dictionary:
+	for wk: Dictionary in weeks(s):
+		if wk["books"].has(id):
+			return {"week": wk, "b": wk["books"][id]}
+	return {}
+
+
 ## Phase 1 first, then art: evenings Monday to Sunday, up to 4 hours an
-## evening from 19:00; then the day slots of Saturday and Sunday; what is
+## evening from 19:00 as long as the person is at home (in the game, until
+## 22); then the day slots of Saturday and Sunday; what is
 ## left is unplaced, still in the load, never turned into free time.
 ## These hours are already in the load, so placing them adds nothing to it.
 static func _place_fixed(s: Dictionary, wk: Dictionary, who: String, what: String, hours: float, port: RefCounted) -> void:
@@ -225,7 +263,9 @@ static func _place_fixed(s: Dictionary, wk: Dictionary, who: String, what: Strin
 			break
 		var from := int(SLOTS[t[1]][0])
 		var size := mini(left, int(t[2]))
-		if not can(wk, who, int(t[0]), from, from + size, port):
+		while size > 0 and not can(wk, who, int(t[0]), from, from + size, port):
+			size -= STEP  # the longest stretch free from the start of the slot
+		if size <= 0:
 			continue
 		_write(s, wk, {"what": what, "of": who, "day": t[0], "from": from, "to": from + size, "hours": {who: snappedf(size / 60.0, 0.01)}}, "")
 		left -= size

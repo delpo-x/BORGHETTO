@@ -1,0 +1,12 @@
+R inizio vivi 150 lavorano 59 disoccupati 7 vacanti 0 famiglie € 504999 attività 
+R g13 vivi 155 lavorano 62 disoccupati 4 vacanti 0 famiglie € 578203 attività home_tailor(a,1,389€), home_hair(a,1,378€), home_lessons(a,1,372€)
+R g26 vivi 156 lavorano 62 disoccupati 3 vacanti 0 famiglie € 660969 attività home_tailor(a,1,498€), home_hair(a,1,479€), home_lessons(a,1,485€)
+R g39 vivi 151 lavorano 62 disoccupati 1 vacanti 0 famiglie € 752914 attività home_tailor(a,1,629€), home_hair(a,1,601€), home_lessons(a,1,610€)
+R g52 vivi 149 lavorano 62 disoccupati 1 vacanti 0 famiglie € 786602 attività home_tailor(a,1,783€), home_hair(a,1,744€), home_lessons(a,1,756€)
+R g65 vivi 147 lavorano 62 disoccupati 1 vacanti 0 famiglie € 770439 attività home_tailor(a,1,709€), home_hair(a,1,675€), home_lessons(a,1,687€), home_sweets(a*,0,368€), home_cards(a*,0,374€), home_tailor(a*,0,360€)
+R g78 vivi 149 lavorano 62 disoccupati 2 vacanti 0 famiglie € 819503 attività home_tailor(a,1,761€), home_hair(a,1,724€), home_lessons(a,1,738€), home_sweets(a*,0,377€), home_cards(a*,0,384€), home_tailor(a*,0,380€)
+R g91 vivi 148 lavorano 62 disoccupati 2 vacanti 0 famiglie € 833398 attività home_tailor(a,1,795€), home_hair(a,1,756€), home_lessons(a,1,771€), home_sweets(a*,0,377€), home_cards(a*,0,385€), home_tailor(a*,0,382€)
+R g104 vivi 145 lavorano 62 disoccupati 2 vacanti 0 famiglie € 787792 attività home_tailor(a,1,872€), home_hair(a,1,830€), home_lessons(a,1,846€), home_sweets(a*,0,399€), home_cards(a*,0,409€), home_tailor(a*,0,404€)
+R servizi: esiti { "busy": 10, "craft": 1320, "firm": 96, "lost:dearer": 2303, "lost:slower_or_less_known": 262, "no:no_hours": 113, "none": 71, "price_craft": 15425318, "price_firm": 18126593, "replaced": 100 } chiuse [{ "closed": "not_sustainable", "crew": ["npc_043"], "day": 301, "firm": "ent_17", "weeks": 26 }, { "closed": "not_sustainable", "crew": ["npc_027"], "day": 574, "firm": "ent_26", "weeks": 26 }] scelte 15
+R prodotti 5 stati { "withdrawn": 2, "liquidating": 1, "active": 2 } venduti 47 perdite 2931 no { "below_reserve": 371, "budget_used": 7, "not_interested": 525, "nothing_for_them": 304, "too_dear": 856 } es ["Gioco di colori, sobrio, medio 15 x 2524", "Gioco di colori, classico, piccolo 12 x 1874", "Gioco di colori, classico, medio 15 x 1940", "Gioco di colori, classico, piccolo 5 x 2240", "Gioco di colori, moderno, grande 0 x 4824"]
+R fine problemi 0 risveglio peggiore ms 3268 salvataggio KB 1744 impronta cb59cc1c9378

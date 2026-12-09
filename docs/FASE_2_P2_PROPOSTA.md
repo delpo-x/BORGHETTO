@@ -461,3 +461,28 @@ La varietà a cinque anni è una misura facoltativa, presa con gli strumenti che
 - La disponibilità si controlla per tutto l'intervallo della prenotazione (prova 26).
 
 Con queste decisioni la specifica è congelata. Le modifiche successive passano da una decisione esplicita del committente. L'implementazione procede un passo alla volta: ogni passo si verifica prima che si autorizzi il successivo.
+
+## Calendario e verifica delle lezioni (9 dicembre 2026, prima del passo 3)
+
+Decisioni del committente prese dopo il passo 2, dall'analisi sulle festività. Dove contraddicono una parte precedente del documento, vale questa sezione.
+
+### Festività: settimana di calendario, non giorno giocato
+
+Con un passo di almeno 7 giorni il gioco alterna i giorni giocati: dispari lavorativo, pari festivo (`Calendar.is_holiday`). Ogni giorno giocato rappresenta un'intera settimana, che è tutta lavorativa o tutta festiva. Il registro delle ore conta invece le settimane di calendario, dal lunedì alla domenica, con la domenica festiva. Le due cose non coincidono e non devono coincidere.
+
+1. **Registro.** Resta legato alla settimana di calendario e non cerca di imitare il giorno giocato. Il registro rappresenta la disponibilità settimanale simulata, non una ricostruzione esatta del calendario di lavoro del giorno giocato. È un limite, e il rapporto P2 lo dichiara come tale.
+2. **Lezioni.** Si chiudono alla fine della loro settimana di calendario. L'esito è «fatta» oppure «saltata»; pagamento e apprendimento ci sono solo se è fatta.
+3. **`npc_where`.** Non si modifica. Una lezione non sposta nessuno e non mostra un abitante in un posto diverso da quello della sua routine. Questo sostituisce, al passo 4, il punto «la lezione in `npc_where`».
+4. **Visualizzazione futura.** Se un giorno le lezioni si vedranno, dovranno rispettare il tipo del giorno giocato (lavorativo o festivo) senza reinterpretare le prenotazioni della settimana.
+5. **Paese di prova.** È festiva solo la domenica, come nel gioco vero.
+6. **Prova.** Con un passo di un giorno, `free_for` del paese vero e `routine_where` danno la stessa risposta, data per data.
+7. **Paga dei festivi.** Con un passo di almeno 7 giorni `_payday` resta legato al giorno giocato. P2 non lo tocca.
+
+### Una lezione prenotata non è una lezione fatta
+
+Alla fine della settimana una lezione si considera fatta solo se:
+- insegnante e allievi erano disponibili, secondo la routine, per tutto l'intervallo prenotato;
+- nessun'altra prenotazione occupa quella fascia per una di quelle persone;
+- l'allievo può ancora pagare la sua quota con il bilancio della famiglia.
+
+Se una di queste condizioni manca, la lezione è saltata: niente pagamento, niente apprendimento, e le ore tornano libere con le regole del registro (`missed`).

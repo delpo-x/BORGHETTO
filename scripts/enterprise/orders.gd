@@ -111,6 +111,14 @@ static func score(caps: RefCounted, price: int, wait: int, lv: float, fame: floa
 	return float(price) * float(w["price"]) * (1.0 + float(w["wait_day"]) * wait) / maxf(1.0 + float(w["skill"]) * (lv / 100.0 - 0.5) + float(w["fame"]) * (fame / 100.0 - 0.5), 0.2)
 
 
+## The person has an open cycle of lessons for a skill this service teaches.
+static func _in_cycle(s: Dictionary, person: String, def: Dictionary) -> bool:
+	for c: Dictionary in s.get("lessons", {}).get("cycles", {}).values():
+		if c["who"] == person and c["state"] == "open" and def["steps"].any(func(x: Dictionary) -> bool: return x["do"] == "teach" and x.get("skill", "") == c["skill"]):
+			return true
+	return false
+
+
 ## A piece the firm can sell for `kind`: one of its own, else a scrap.
 static func _supply(s: Dictionary, fid: String, kind: String) -> String:
 	for id: String in s["pieces"]:
@@ -137,6 +145,8 @@ static func ask(s: Dictionary, firms: Dictionary, caps: RefCounted, port: RefCou
 		for def: Dictionary in firms[fid]["services"]:
 			if def["need"] != need:
 				continue
+			if need == "learn" and _in_cycle(s, person, def):
+				continue  # one tutor per skill and week: not while a cycle is open
 			if need == "want_thing" and _supply(s, fid, kind) == "" and not def["steps"].any(func(x: Dictionary) -> bool: return x["do"] == "make" and x.get("thing", "") == kind):
 				continue
 			if need in ["broken_thing", "worn_thing", "want_thing"] and def["steps"].any(func(x: Dictionary) -> bool: return x["do"] == "make" and x.get("thing", "") != kind):
@@ -326,9 +336,10 @@ static func _apply(s: Dictionary, o: Dictionary, step: Dictionary, caps: RefCoun
 			s["pieces"][id].merge({"keeper": o["firm"], "at": "firm", "quality": snappedf(0.3 + 0.5 * lv / 100.0, 0.01), "for": o["id"]}, true)
 			o["piece"] = id
 			o["state"] = "working"
-		"teach":
+		"teach":  # P2: the hours are marked, and learnt once a week in Lessons.study
 			if o["person"] != "":
-				port.learn(o["person"], step["skill"], float(caps.data["lesson_gain"]), lv, "mentor")
+				var tt: Dictionary = (s.get_or_add("lessons", {"next": 1, "cycles": {}, "taught": {}, "record": {}, "trust": {}, "results": {}})["taught"] as Dictionary).get_or_add(o["person"], {})
+				(tt.get_or_add(step["skill"], []) as Array).append({"source": "mentor", "hours": caps.hours(step, t, lv), "by": lv, "way": "firm", "tutor": "", "firm": o["firm"], "spent": int(o["price"])})
 			o["taught"] = true
 		"entertain":
 			o["amused"] = true

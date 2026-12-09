@@ -1,0 +1,178 @@
+res://tests/unit/test_accessibility.gd
+res://tests/unit/test_ai_interpreter.gd
+res://tests/unit/test_ai_routing.gd
+res://tests/unit/test_appearance.gd
+res://tests/unit/test_art.gd
+res://tests/unit/test_blackmail.gd
+res://tests/unit/test_bonds.gd
+res://tests/unit/test_brawls.gd
+res://tests/unit/test_buildings.gd
+res://tests/unit/test_business.gd
+res://tests/unit/test_calendar.gd
+res://tests/unit/test_care_wear.gd
+res://tests/unit/test_career.gd
+res://tests/unit/test_chains.gd
+res://tests/unit/test_combat.gd
+res://tests/unit/test_config_store.gd
+res://tests/unit/test_content_guard.gd
+res://tests/unit/test_couples.gd
+res://tests/unit/test_courtship.gd
+res://tests/unit/test_credit_housing.gd
+res://tests/unit/test_crimes.gd
+  furti in 30 giorni (tutti a fare la spesa 2 ore al giorno): 10
+res://tests/unit/test_crowd.gd
+res://tests/unit/test_custody.gd
+res://tests/unit/test_daily_life.gd
+res://tests/unit/test_day_quirks.gd
+res://tests/unit/test_dialogue.gd
+res://tests/unit/test_diary.gd
+res://tests/unit/test_dreams.gd
+res://tests/unit/test_feelings.gd
+res://tests/unit/test_free_for_routine.gd
+res://tests/unit/test_funerals.gd
+res://tests/unit/test_goals.gd
+res://tests/unit/test_good_deeds.gd
+res://tests/unit/test_gossip.gd
+res://tests/unit/test_gossip_pass_on.gd
+res://tests/unit/test_groups.gd
+res://tests/unit/test_hearing.gd
+res://tests/unit/test_hiring.gd
+res://tests/unit/test_hours.gd
+res://tests/unit/test_indexed_money.gd
+res://tests/unit/test_labour.gd
+res://tests/unit/test_legal.gd
+res://tests/unit/test_lessons.gd
+res://tests/unit/test_lifecycle.gd
+  nascite in 10 anni (seed 42): 7 su 157
+  morti in 20 anni (seed 42): 31 su 161
+res://tests/unit/test_line_voice.gd
+res://tests/unit/test_market.gd
+res://tests/unit/test_migration.gd
+res://tests/unit/test_moves.gd
+res://tests/unit/test_needs.gd
+  giornata seed 42: { "home": 4866, "bar": 131, "piazza": 369, "shopping": 104, "stroll_south": 65, "stroll_north": 73, "shops": 16 }
+res://tests/unit/test_npc.gd
+res://tests/unit/test_npc_interactions.gd
+res://tests/unit/test_npc_memory.gd
+res://tests/unit/test_phone.gd
+res://tests/unit/test_physical.gd
+res://tests/unit/test_plans.gd
+res://tests/unit/test_player_relations.gd
+res://tests/unit/test_player_work.gd
+res://tests/unit/test_politics.gd
+res://tests/unit/test_population.gd
+  tentativi extra su 200 semi: 3
+res://tests/unit/test_port_p2.gd
+res://tests/unit/test_products.gd
+res://tests/unit/test_project_structure.gd
+res://tests/unit/test_projects.gd
+res://tests/unit/test_proof_b.gd
+  prova B:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 85, ore 118.78
+  prova B:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 85, ore 118.78
+    registro ore: 26 settimane identiche, 242 confronti di ore per membro
+  prova C:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 85, ore 118.78
+  prova C:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 85, ore 118.78
+    registro ore: 26 settimane identiche, 242 confronti di ore per membro
+  Noleggio attrezzi: missing_engine capability:rent
+  Consegna senza oggetto: invalid deliver_without_thing
+  Riparo da lontano: invalid repair_without_thing
+  Lezioni di volo: missing_means skill_unknown:flying
+  Un posto per stare: invalid no_effect:amused
+  prova B:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 85, ore 118.78
+  prova C:
+    Riparatore che insegna: pagati 81, clienti persi { "lost_to:craft": 177, "lost_to:firm": 42 }
+    Sgombero e mercatino: pagati 67, clienti persi { "lost_to:craft": 26 }
+    Cantastorie di bottega: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 41 }
+    Lucidatura a domicilio: pagati 56, clienti persi nessuno
+    Scuola-bottega del legno: pagati 11, clienti persi { "lost_to:craft": 28, "lost_to:firm": 74 }
+    Frigoriferi rimessi a nuovo: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 4 }
+    Tappezziere ambulante: pagati 0, chiusa: no_clients, clienti persi { "lost_to:firm": 14 }
+    Guida del paese: pagati 100, clienti persi { "lost_to:firm": 105 }
+    Idraulico e allenatore: pagati 51, clienti persi { "lost_to:craft": 177, "lost_to:firm": 107 }
+    Tavoli su misura: pagati 0, chiusa: no_clients, clienti persi { "lost_to:craft": 6, "lost_to:firm": 14 }
+    esiti { "craft": 177, "replaced": 17, "leisure:firm": 120, "worn:firm": 56, "learn:firm": 85, "firm": 38, "used": 67 }
+    lezioni con fonte mentor: 85, ore 118.78
+res://tests/unit/test_purse.gd
+res://tests/unit/test_registry.gd
+res://tests/unit/test_reputation.gd
+res://tests/unit/test_school.gd
+res://tests/unit/test_services.gd
+  prova A: ordini pagati 119, chiusa [], esiti { "craft": 108, "firm": 122, "learn:none": 111, "leisure:none": 133, "worn:none": 59, "replaced": 14, "worn:craft": 6, "none": 19, "busy": 2 }
+res://tests/unit/test_shop.gd
+res://tests/unit/test_skills.gd
+res://tests/unit/test_smuggling.gd
+res://tests/unit/test_social_ops.gd
+res://tests/unit/test_substances.gd
+  fumatori 26, consumatori di droghe 1 su 90 adulti
+res://tests/unit/test_town_events.gd
+res://tests/unit/test_trade.gd
+res://tests/unit/test_villager_money.gd
+  settimana 52: { "wages": 52, "unpaid_wages": 1, "pensions": 18, "support": 3, "short": [], "moved": 15087197, "spent": 5530136, "spent_by": { "hh_001": 52581, "hh_002": 19000, "hh_003": 19000, "hh_004": 43190, "hh_005": 67524, "hh_006": 256812, "hh_007": 269773, "hh_008": 245817, "hh_009": 56513, "hh_010": 91547, "hh_011": 196591, "hh_012": 113795, "hh_013": 145461, "hh_014": 34597, "hh_015": 394394, "hh_016": 58114, "hh_017": 195792, "hh_018": 37185, "hh_019": 205641, "hh_020": 101017, "hh_021": 202209, "hh_022": 105359, "hh_023": 45769, "hh_024": 49310, "hh_025": 50215, "hh_026": 164052, "hh_027": 55745, "hh_028": 100647, "hh_029": 235109, "hh_030": 41267, "hh_031": 89665, "hh_032": 19992, "hh_033": 47953, "hh_034": 181952, "hh_035": 47953, "hh_036": 47953, "hh_037": 47953, "hh_038": 47953, "hh_039": 19992, "hh_040": 45460, "hh_041": 19992, "hh_042": 19992, "hh_043": 19992, "hh_044": 268452, "hh_045": 432922, "hh_046": 33447, "hh_047": 270443, "hh_048": 7000, "hh_049": 24972, "hh_050": 36978, "hh_051": 145094 }, "billed_by": { "hh_001": 7500, "hh_002": 7500, "hh_003": 7500, "hh_004": 7500, "hh_005": 7500, "hh_006": 7500, "hh_007": 7500, "hh_008": 7500, "hh_009": 7500, "hh_010": 7500, "hh_011": 7500, "hh_012": 7500, "hh_013": 7500, "hh_014": 7500, "hh_015": 7500, "hh_016": 7500, "hh_017": 7500, "hh_018": 7500, "hh_019": 7500, "hh_020": 7500, "hh_021": 7500, "hh_022": 7500, "hh_023": 7500, "hh_024": 7500, "hh_025": 7500, "hh_026": 7500, "hh_027": 7500, "hh_028": 7500, "hh_029": 7500, "hh_030": 7500, "hh_031": 7500, "hh_032": 7500, "hh_033": 7500, "hh_034": 7500, "hh_035": 7500, "hh_036": 7500, "hh_037": 7500, "hh_038": 7500, "hh_039": 7500, "hh_040": 7500, "hh_041": 7500, "hh_042": 7500, "hh_043": 7500, "hh_044": 7500, "hh_045": 7500, "hh_046": 7500, "hh_047": 7500, "hh_048": 7500, "hh_049": 7500, "hh_050": 7500, "hh_051": 7500 }, "vat": 460503, "books": { "baker": [235250, 169008], "supermarket_manager": [567300, 449714], "butcher": [308814, 229175], "barista": [389864, 237881], "pet_shop_owner": [265104, 161757], "pc_seller": [249509, 152241], "hardware_owner": [298908, 182383], "pastry_chef": [249504, 152238], "newsagent": [187121, 114174], "tailor": [265104, 118297], "hairdresser": [280696, 125253], "restaurateur": [311886, 139171], "florist": [233909, 104376], "blacksmith": [175422, 107036], "mechanic": [155930, 95142], "carpenter": [155930, 95142], "car_dealer": [311886, 190301], "editor_in_chief": [77950, 15590], "journalist": [77950, 15590], "notary": [218315, 26197], "lawyer": [187121, 22454], "estate_agent": [62358, 7482], "vet": [311886, 113607], "winemaker": [225189, 137401] }, "paid": { "npc_002": [56000, 0], "npc_012": [42000, 0], "npc_015": [38000, 0], "npc_016": [33000, 0], "npc_018": [32000, 0], "npc_019": [230000, 0], "npc_021": [135000, 0], "npc_022": [33000, 96586], "npc_024": [38000, 127716], "npc_025": [80000, 0], "npc_027": [60000, 0], "npc_029": [51300, 0], "npc_030": [52650, 0], "npc_032": [36000, 129884], "npc_033": [38000, 0], "npc_036": [38000, 83585], "npc_039": [44550, 0], "npc_040": [36000, 75932], "npc_043": [38000, 0], "npc_046": [62000, 148279], "npc_047": [43200, 0], "npc_049": [34000, 122668], "npc_051": [52650, 0], "npc_056": [38000, 21413], "npc_060": [33000, 110911], "npc_061": [33000, 0], "npc_065": [51300, 0], "npc_066": [35000, 117633], "npc_069": [100000, 0], "npc_072": [33000, 154983], "npc_076": [33000, 69604], "npc_081": [38000, 21413], "npc_086": [52650, 0], "npc_089": [48600, 0], "npc_093": [35000, 121976], "npc_097": [50000, 0], "npc_102": [33000, 69604], "npc_106": [72000, 0], "npc_107": [36000, 129884], "npc_111": [43200, 0], "npc_115": [91800, 0], "npc_122": [33000, 119060], "npc_123": [38000, 21413], "npc_133": [25500, 0], "npc_139": [34000, 207080], "npc_141": [35000, 347227], "npc_142": [38000, 21413], "npc_144": [34000, 118490], "npc_145": [125000, 0], "npc_147": [33000, 0], "npc_148": [45000, 0], "npc_150": [34000, 114272] }, "freight": {  }, "heads": 150, "free": 4600713, "profit": 2551026 }
+res://tests/unit/test_visits.gd
+res://tests/unit/test_walking.gd
+res://tests/unit/test_weather.gd
+res://tests/unit/test_workload.gd
+res://tests/unit/test_world_content.gd
+res://tests/unit/test_world_save.gd
+res://tests/unit/test_zone_data.gd
+610 test, 610 superati, 0 falliti

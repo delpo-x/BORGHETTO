@@ -1,0 +1,10 @@
+R inizio vivi 150 lavorano 59 disoccupati 1 vacanti 0 famiglie € 505999 attività 
+R g13 vivi 159 lavorano 61 disoccupati 1 vacanti 0 famiglie € 574865 attività cafe(a,2,904€)
+R g26 vivi 160 lavorano 62 disoccupati 0 vacanti 2 famiglie € 623405 attività cafe(a,1,1503€), cafe(a,1,1404€), boutique(a,1,614€), home_tailor(a*,0,307€)
+R g39 vivi 160 lavorano 62 disoccupati 0 vacanti 2 famiglie € 683363 attività cafe(a,1,1821€), cafe(a,1,1709€), boutique(a,1,806€), home_tailor(a*,0,330€), home_hair(a*,0,328€)
+R g52 vivi 157 lavorano 62 disoccupati 0 vacanti 2 famiglie € 704586 attività cafe(a,1,1969€), cafe(a,1,1851€), boutique(a,1,903€), home_tailor(a*,0,342€), home_hair(a*,0,342€)
+R g65 vivi 158 lavorano 62 disoccupati 1 vacanti 2 famiglie € 700103 attività cafe(a,1,1879€), cafe(a,1,1770€), boutique(a,1,851€), home_tailor(a*,0,330€), home_hair(a*,0,330€), home_lessons(a*,0,336€)
+R g78 vivi 162 lavorano 61 disoccupati 2 vacanti 3 famiglie € 727110 attività cafe(a,1,2043€), cafe(a,1,1932€), boutique(a,1,938€), home_tailor(a*,0,336€), home_hair(a*,0,337€), home_lessons(a*,0,345€)
+R g91 vivi 164 lavorano 62 disoccupati 3 vacanti 2 famiglie € 777298 attività cafe(a,1,2146€), cafe(a,1,2035€), boutique(a,1,1027€), home_tailor(a*,0,342€), home_hair(a*,0,344€), home_lessons(a*,0,352€)
+R g104 vivi 159 lavorano 62 disoccupati 2 vacanti 2 famiglie € 730789 attività cafe(a,1,2060€), cafe(a,1,1955€), boutique(a,1,978€), home_tailor(a*,0,337€), home_hair(a*,0,336€), home_lessons(a*,0,345€)
+R fine problemi 0 risveglio peggiore ms 3946 salvataggio KB 1864 impronta 3c2223d6444e

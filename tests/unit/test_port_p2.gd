@@ -31,7 +31,8 @@ func test_free_needs_the_whole_stretch() -> void:
 	assert_true(town.free_for(w, 1, 7 * 60, 8 * 60), "libero prima del lavoro")
 	assert_false(town.free_for(w, 1, 7 * 60, 9 * 60), "a casa all'inizio ma al lavoro prima della fine")
 	assert_true(town.free_for(w, 1, 19 * 60, 21 * 60), "libero la sera")
-	assert_true(town.free_for(w, 5, 9 * 60, 11 * 60), "libero il sabato")
+	assert_false(town.free_for(w, 5, 9 * 60, 11 * 60), "il sabato si lavora, come nel gioco")
+	assert_true(town.free_for(w, 6, 9 * 60, 11 * 60), "libero la domenica")
 	assert_false(town.free_for(w, 1, 21 * 60, 21 * 60), "intervallo vuoto")
 	assert_false(town.free_for(w, 1, 22 * 60, 24 * 60), "di notte no")
 

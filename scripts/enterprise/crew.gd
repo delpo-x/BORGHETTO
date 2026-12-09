@@ -84,6 +84,14 @@ static func book(s: Dictionary, fid: String, who: String, hours: float) -> void:
 	used[who] = snappedf(float(used.get(who, 0.0)) + hours, 0.01)
 
 
+
+## Gives back hours booked and never worked (P2: a lesson that did not happen).
+static func unbook(s: Dictionary, fid: String, who: String, hours: float) -> void:
+	var used: Dictionary = s["firms"].get(fid, {}).get("used", {})
+	if used.has(who):
+		used[who] = snappedf(maxf(0.0, float(used[who]) - hours), 0.01)
+
+
 ## Takes someone on for `need` hours of `skill`: a helper who knows it, or an
 ## apprentice if the crew has someone good enough to teach. {} if nobody.
 static func hire(s: Dictionary, fid: String, port: RefCounted, skill: String, need: float, cap: float, floor_level: float) -> Dictionary:

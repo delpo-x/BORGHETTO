@@ -114,8 +114,9 @@ func learn(who: String, id: String, hours: float, by: float, source: String = "w
 	learned.append([who, id, hours, source])
 	var s: Dictionary = people[who]["skills"]
 	var v := float(s.get(id, 0.0))
-	if v < by:
-		s[id] = snappedf(minf(v + hours * 0.2 * (1.0 - v / 100.0), by), 0.01)
+	if v < by:  # alone (read, practice) is slower than with someone who knows
+		var rate := 0.1 if source in ["read", "practice"] else 0.16 if source == "course" else 0.2
+		s[id] = snappedf(minf(v + hours * rate * (1.0 - v / 100.0), by), 0.01)
 
 
 func busy(who: String) -> float:
@@ -124,15 +125,16 @@ func busy(who: String) -> float:
 
 ## A plain week (the "out" of a person, set by a test, comes first): who works
 ## 38 hours or more is out 8-13 and 15-19 on
-## weekdays, who works 20 is out 8-13 on weekdays; nights 23-7 nobody is free.
+## working days, who works 20 is out 8-13; Sunday is the only holiday, as in
+## the game; nights 22-7 nobody is free, as in routine.gd.
 func free_for(who: String, day: int, from: int, to: int) -> bool:
-	if not people.has(who) or to <= from or from < 7 * 60 or to > 23 * 60:
+	if not people.has(who) or to <= from or from < 7 * 60 or to > 22 * 60:
 		return false
 	for b: Array in people[who].get("out", []):  # a test may set [date or -1, from, to]
 		if (int(b[0]) < 0 or int(b[0]) == day) and from < int(b[2]) and to > int(b[1]):
 			return false
 	var h := float(people[who].get("busy", 0.0))
-	if posmod(day, 7) >= 5 or h <= 0.0:
+	if posmod(day, 7) == 6 or h <= 0.0:  # Sunday, as in the game (Calendar)
 		return true
 	var out: Array = [[8 * 60, 13 * 60]]
 	if h >= 38.0:

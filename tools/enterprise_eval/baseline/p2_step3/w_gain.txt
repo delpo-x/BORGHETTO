@@ -1,0 +1,10 @@
+saldo-riserva w_gain 1 scelte { "self": 1, "family": 2, "firm": 21 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 0.908, "price": 0.005, "trust": 0.0, "results": 0.0 }
+saldo-riserva w_gain 2 scelte { "self": 1, "family": 2, "firm": 21 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 1.815, "price": 0.005, "trust": 0.0, "results": 0.0 }
+saldo-riserva w_gain 3 scelte { "self": 1, "family": 2, "firm": 21 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 2.723, "price": 0.005, "trust": 0.0, "results": 0.0 }
+saldo-riserva w_gain 4 scelte { "self": 1, "family": 2, "firm": 21 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 3.63, "price": 0.005, "trust": 0.0, "results": 0.0 }
+saldo-riserva w_gain 6 scelte { "self": 1, "family": 2, "firm": 21 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 5.446, "price": 0.005, "trust": 0.0, "results": 0.0 }
+budget P1 w_gain 1 scelte { "self": 5, "family": 3, "firm": 16 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 0.908, "price": 0.42, "trust": 0.0, "results": 0.0 }
+budget P1 w_gain 2 scelte { "self": 3, "family": 3, "firm": 18 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 1.815, "price": 0.42, "trust": 0.0, "results": 0.0 }
+budget P1 w_gain 3 scelte { "self": 3, "family": 3, "firm": 18 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 2.723, "price": 0.42, "trust": 0.0, "results": 0.0 }
+budget P1 w_gain 4 scelte { "self": 2, "family": 2, "firm": 20 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 3.63, "price": 0.42, "trust": 0.0, "results": 0.0 }
+budget P1 w_gain 6 scelte { "self": 2, "family": 2, "firm": 20 }, insegnante possibile per 23 su 24, termini medi della via impresa { "gain": 5.446, "price": 0.42, "trust": 0.0, "results": 0.0 }

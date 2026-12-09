@@ -181,6 +181,22 @@
 	"margin": 0.15,
 	"outside_factor": 1.5,
 	"lesson_gain": 3,
+	"lessons": {
+		"_doc": "P2 lessons (FASE_2_P2_PROPOSTA.md). A cycle: cycle_weeks calendar weeks, hours_week hours a week. A cycle with a relative (family) or a member of a firm (firm); alone needs none. A group has at most group_max learners; each pays group_share of the price of one alone. The way is chosen by worth = w_gain * gain - w_price * price share of the budget + w_trust * trust + w_results * results, gain = speed of the way * (1 - level / tutor level, self_cap alone); trust goes up or down by trust_step. Minors under adult_age never teach.",
+		"cycle_weeks": 8,
+		"hours_week": 2,
+		"group_max": 4,
+		"group_share": 0.5,
+		"adult_age": 18,
+		"w_gain": 1.0,
+		"w_price": 1.0,
+		"w_trust": 0.3,
+		"w_results": 0.2,
+		"trust_step": 10,
+		"mentor_gap": 15,
+		"self_cap": 60,
+		"speed": {"self": 0.5, "family": 1.0, "firm": 1.0}
+	},
 	"choice": {
 		"price": 1,
 		"wait_day": 0.03,

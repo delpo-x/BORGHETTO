@@ -9,6 +9,7 @@ const Stock := preload("res://scripts/enterprise/stock.gd")
 const Manager := preload("res://scripts/enterprise/manager.gd")
 const Orders := preload("res://scripts/enterprise/orders.gd")
 const Founder := preload("res://scripts/enterprise/founder.gd")
+const Lessons := preload("res://scripts/enterprise/lessons.gd")
 
 var town: RefCounted
 var caps: RefCounted
@@ -69,6 +70,7 @@ func week() -> void:
 		for f: Dictionary in Founder.week(reg, s, caps, town, adults):
 			opened.append([f["id"], town.day(), Registry.services_of(reg, f).map(func(d: Dictionary) -> String: return d["title"])])
 	var w := Services.week(reg, s, caps, town)
+	_study()
 	for c: Array in w["closed"]:
 		Registry.close(reg, c[0], town.day())
 		closed.append(c)
@@ -120,3 +122,17 @@ func _tally(r: Dictionary) -> void:
 		var k := ("no:" + str(o["cause"])) if o.has("cause") else ("lost_to:" + ("craft" if won == "craft" else "firm" if won.begins_with("ent_") else won))
 		var d: Dictionary = why.get_or_add(o["by"], {})
 		d[k] = int(d.get(k, 0)) + 1
+
+
+## What the game does once a week in _skills_week (P2, step 4): the hours of
+## lessons done are learnt, at most 3 a week. The fake town has no study
+## alone, so nothing else is added.
+func _study() -> void:
+	var taught: Dictionary = s.get("lessons", {}).get("taught", {})
+	var who_all: Array = taught.keys()
+	who_all.sort()
+	for who: String in who_all:
+		var skills: Array = taught[who].keys()
+		skills.sort()
+		for skill: String in skills:
+			Lessons.study(s, town, who, skill, town.weeks(), 3.0, "")
