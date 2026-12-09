@@ -177,3 +177,190 @@ Il principio è usare quello che c'è già. Ogni punto qui sotto va verificato n
 - che nessun sistema esistente faccia già una parte di queste cose.
 
 L'esito dell'audit si scrive in questo documento prima di cominciare.
+
+## Audit tecnico (9 dicembre 2026)
+
+Audit fatto sul branch `fase2/servizi` dopo il congelamento (commit 17929fc), senza toccare il codice. Ogni punto rimanda al codice letto. Dove il piano preliminare non regge, lo diciamo e proponiamo una correzione da approvare.
+
+### 1. `Skills.choice` e `_skills_week`
+
+- **Come funziona oggi:** `_skills_week` (`world.gd`) gira a ogni tratto di vita del paese, per ogni abitante. Chiama `Skills.choice`, che usa come seme l'anno: l'abilità e la strada restano quindi le stesse per tutto l'anno. Poi applica `Skills.learn` per `improve.hours` (3 ore) a settimana, moltiplicate per le settimane passate. Non è una scelta una tantum: è uno studio continuo di 3 ore a settimana.
+- **Le strade di oggi:** un familiare più bravo di almeno 15 punti (fonte `mentor`, gratis, senza contare le sue ore), oppure lettura o pratica da soli. La fonte `course` esiste in `skills.json` e il giocatore la usa (2,5 € a lezione con un abitante, 40 € per un corso fuori, `_mentor` in `world.gd`), ma gli abitanti no.
+- **Il giocatore** ha un suo percorso nel menu delle abilità e non passa da `Skills.choice`. P2 non lo tocca.
+- **Rischio di imparare due volte:** se una lezione si aggiungesse alle 3 ore di `_skills_week`, la stessa abilità crescerebbe due volte nella stessa settimana.
+- **Correzione:** le ore di lezione fatte nella settimana prendono il posto delle 3 ore di studio di quell'abilità, non si sommano. Se le ore di lezione sono meno di 3, il resto si studia da soli. La scelta della strada si fa una volta per ciclo, non ogni settimana. Con i servizi spenti `_skills_week` resta identico.
+
+### 2. Tempo libero: qual è la fonte
+
+Oggi ce ne sono tre, e nessuna basta da sola:
+
+| Fonte | Che cosa sa | Che cosa non sa |
+|---|---|---|
+| `port.busy()` (`services_port.gd`) | Una stima settimanale: 40 ore per chi lavora, 30 per chi studia, più le ore nelle attività nel tempo libero | Le ore d'arte (`artists.hours`), le ore nelle imprese di fase 2, le lezioni, il tempo di chi impara |
+| `Crew.hours_left` (`crew.gd`) | Le ore che un membro può ancora dare a un'impresa questa settimana: tetto meno `busy`, meno le altre imprese, meno le ore già usate, per `port.weeks()` | Niente fuori dalle imprese di fase 2 |
+| `npc_where` (`world.gd`) | Dove si trova una persona minuto per minuto nel giorno giocato: custodia, funerale, festa, serata, visite, routine, bisogni, gruppi | Le settimane simulate in blocco (un giorno giocato vale due settimane) |
+
+Il motore dei piani liberi (D-160) **non è collegato al gioco vero**: gira solo nel paese finto di `tools/plans_eval`. Non può essere la fonte del tempo.
+
+- **Correzione:** la fonte autorevole diventa un registro settimanale delle ore impegnate per persona, nello stato delle imprese. Lo leggono tutti: ore di lavoro (da `busy`), ore nelle imprese (da `Crew`), ore d'arte, lezioni date e lezioni prese. Una lezione si prenota solo se tutti e due hanno le ore nel registro.
+- **Il giorno giocato:** la lezione di quel giorno, se c'è, entra in `npc_where` come le serate, e ha la precedenza sulla routine ma non su funerali, custodia o feste. Se in quel momento uno dei due è altrove, la lezione non si fa, non si paga e non insegna niente.
+- **Le altre settimane:** valgono le ore del registro, controllate con la stessa routine (`routine_where` a casa a quell'ora) che `drop_in` usa per il pubblico.
+
+### 3. Ordine `teach`
+
+Che cosa fa oggi (`orders.gd`, `capabilities.json`):
+- un ordine è una lezione: un passo `teach` da 2 ore, prezzo calcolato da `quote`;
+- `port.learn` dà a chi impara `lesson_gain` = 3 ore con la fonte `work` (`services_port.learn`), cioè una lezione vale come lavorare;
+- il pagamento è uno solo per ordine (`_pay`);
+- le ore di chi impara non si contano;
+- non esistono gruppi, cicli, interruzioni o rinnovi;
+- la capacità dell'insegnante è controllata bene da `Crew.hours_left` e `quote` (con `no_hours` quando è pieno);
+- gli ordini si salvano con lo stato delle imprese e reggono salvataggio e caricamento.
+
+Che cosa non regge:
+
+| Richiesta | Stato | Correzione |
+|---|---|---|
+| Lezione individuale | Esiste | Ore guadagnate pari alle ore fatte; fonte `mentor` (non più `work`); il tetto è il livello di chi insegna. |
+| Lezione collettiva | No | Un ordine per allievo, legati a una stessa sessione. L'insegnante consuma le ore della sessione una volta sola; ogni allievo paga la sua parte. Fonte `course`. |
+| Ciclo, interruzione, rinnovo | No | Un registro del ciclo in `lessons.gd`: ogni settimana genera un ordine di una sessione. Interrompere vuol dire non generare la successiva; rinnovare vuol dire aprire un ciclo nuovo. |
+| Pagamento parziale | Sì, se una sessione è un ordine | Si paga ogni sessione fatta, con `_pay` così com'è. |
+| Ore di chi impara | No | Registro delle ore del punto 2. |
+
+`port.learn` deve ricevere la fonte. Questo cambia anche le lezioni di D-180, che oggi esistono solo nel paese di prova: i risultati della prova A sulle lezioni cambieranno, e va detto quando si confrontano.
+
+### 4. Serate D-175 e D-176
+
+Che cosa fa oggi (`artists.gd`, `art_desk.gd`):
+- ogni settimana alcuni artisti suonano;
+- la serata del giorno giocato (`estate["gig"]`) è una sola per tutto il paese: ha luogo e ora, e il pubblico viene scelto da `drop_in`;
+- la presenza si verifica con `npc_where`, e `_settle` paga una volta sola (`done`), solo i presenti;
+- le altre serate della settimana sono «non viste»: `perform` le chiude subito con il pubblico di `drop_in`, cioè chi secondo la routine è a casa a quell'ora;
+- i soldi sono le mance dei presenti, verso il conto della famiglia dell'artista, più il giro al bar e la quota del bar; non c'è biglietto;
+- `drop_in` sceglie per fama, simpatia e un tiro fisso, e scarta chi è malato, in lutto o fuori casa; non guarda soldi né riserva;
+- l'ordine `entertain` di D-180 è un altro modello: un cliente compra uno spettacolo per sé (`amused`), senza luogo e senza pubblico.
+
+Rischi:
+1. **Due modelli di spettacolo.** Se restano tutti e due, nascono serate doppie.
+2. **Serata doppia per lo stesso artista.** Un artista che suona per conto suo e per un'impresa nello stesso giorno.
+3. **Soldi nel conto sbagliato.** Le mance vanno alla famiglia, mentre l'incasso di un'impresa deve finire nel suo conto.
+4. **Due pubblici diversi.** Quello della serata vista (presenza vera) e quello delle serate non viste (routine): servono regole uguali.
+
+Correzioni:
+- Per le serate, l'ordine `entertain` «per un cliente» non si usa. Un'impresa di intrattenimento propone una serata di D-176 con uno dei suoi che sa esibirsi. È la stessa serata e la stessa `perform`, ma biglietto e mance vanno al conto dell'impresa, che li registra nel suo libro.
+- Ogni persona fa al massimo una serata al giorno. Quella dell'impresa prende il posto di quella personale.
+- Il biglietto, se c'è, si paga dentro il ciclo di `perform`, accanto alle mance: una sola volta per presente, come oggi.
+- `drop_in` aggiunge solo due filtri: aver saputo della serata e potersi permettere il biglietto. Le serate non viste continuano a usare la routine, come oggi. Sulla serata vista vale `npc_where`.
+- La distanza non si può misurare: gli abitanti saltano da un posto all'altro e non c'è cammino (`routine.gd`). Proposta: niente distanza, si usa la routine (essere a casa a quell'ora) come fa già `drop_in`.
+
+### 5. Servizi spenti
+
+- Il paese di fase 2 si accende in un solo punto, `services_on()` (`enterprise_desk.gd`). Il nuovo codice deve girare solo da lì: `_skills_week`, `artists.gd` e `npc_where` lo controllano prima di chiamare `lessons.gd` o di usare un'impresa.
+- Con i servizi spenti: niente registro delle ore, niente cicli, niente stato nuovo nel salvataggio, e `_skills_week` e `artists.gd` fanno esattamente quello che fanno oggi.
+- **Prova:** quattro paesi con i servizi spenti danno la stessa impronta di salvataggio (`runA.sh`) prima e dopo P2.
+
+### Riepilogo
+
+**Riusati così come sono:**
+- `services_on()`;
+- `Crew.hours_left` e `quote` per la capacità di chi insegna;
+- `Orders.ask`, `score` e `_pay`;
+- `Skills.learn` con le fonti `mentor` e `course`;
+- `perform`, `_settle`, la serata in `npc_where`, `drop_in`;
+- la scoperta di P1 (`known`, `acquainted`);
+- la simpatia tra abitanti (`links`, come `art_desk.warmth`);
+- `Registry.tidy` per il salvataggio.
+
+**Da estendere:**
+- `_skills_week`, perché la lezione sostituisca lo studio;
+- `port.learn`, perché riceva la fonte;
+- `port.busy`, perché conti arte e fase 2;
+- `perform`, per biglietto e conto dell'impresa;
+- `drop_in`, per conoscenza e biglietto;
+- `npc_where`, per la lezione del giorno;
+- le sessioni di gruppo dell'ordine `teach`.
+
+**Nuovi:**
+- `scripts/enterprise/lessons.gd`, modulo puro: strade, fiducia, cicli, registro della formazione;
+- il registro settimanale delle ore;
+- la serata proposta da un'impresa;
+- metodi di porta per simpatia e ore libere (`port.gd`, `fake_town.gd`, `services_port.gd`).
+
+**File da toccare:**
+- `scripts/enterprise/lessons.gd` (nuovo), `orders.gd`, `port.gd`, `capabilities.json`;
+- `scripts/world/services_port.gd`, `enterprise_desk.gd`, `artists.gd`, `art_desk.gd`, `world.gd` (`_skills_week`, `npc_where`);
+- `tests/support/fake_town.gd`, `services_drive.gd`;
+- i test nuovi `test_lessons.gd` e `test_evenings.gd`.
+
+**Rischi per i salvataggi:**
+- il registro passa alla versione 4, con lo stato nuovo solo nelle imprese;
+- i vecchi salvataggi si caricano senza cicli né registro;
+- `estate["gig"]` riceve campi facoltativi (organizzatore, biglietto), assenti nei salvataggi vecchi.
+
+**Piano per le prove A, B e C:**
+- si fanno girare prima di cominciare, per avere il riferimento;
+- si rifanno dopo ogni passo;
+- la A cambierà nelle lezioni, per la fonte corretta e il conteggio delle ore: si confronta voce per voce;
+- B e C devono restare uguali, salvo le voci di lezioni e svago;
+- la prova a cataloghi vuoti deve dare zero lezioni e zero serate.
+
+### Punti della specifica da correggere
+
+1. **«Ogni lezione occupa ore nell'agenda»:** vale solo per il giorno giocato. Le altre settimane passano in blocco, e lì le ore stanno nel registro settimanale. Proposta: scrivere «ore reali nel registro settimanale; nell'agenda il giorno giocato».
+2. **«Distanza» per le serate:** non esiste una misura della distanza. Proposta: toglierla e usare la routine, come fa `drop_in`.
+3. **Motore dei piani liberi:** non è collegato al gioco vero e non va usato in P2.
+4. **Ordine `entertain` per un cliente:** non si usa per le serate. Resta com'è per il paese di prova finché non si decide altro.
+
+Il codice non si tocca finché il committente non approva questo piano e i quattro punti.
+
+### Precisazioni dell'approvazione (9 dicembre 2026)
+
+Il committente ha approvato il piano tecnico e le quattro correzioni, con tre precisazioni obbligatorie.
+
+**1. Apprendimento: al massimo 3 ore a settimana per abilità.**
+- Le ore di apprendimento di un'abilità in una settimana sono al massimo quelle di `improve.hours` (oggi 3), per il numero di settimane del tratto.
+- Le ore di lezione fatte davvero si tolgono dallo studio da soli. Con 2 ore di lezione restano 1 ora di studio da soli: 3 in tutto, mai 5.
+- Una lezione annullata o non fatta non insegna niente, e le sue ore tornano allo studio da soli.
+- C'è una sola chiamata a `Skills.learn` per ogni fonte e ogni settimana, decisa in un unico punto (`_skills_week`). L'ordine `teach` non chiama più `port.learn` per conto suo: segna le ore fatte, e `_skills_week` le applica.
+
+**2. Registro delle ore: prenotazione tutta o niente.**
+- Il registro tiene, per persona e per settimana: ore di lavoro e di studio (da `busy`), ore nelle imprese (da `Crew`), ore d'arte, lezioni date e lezioni prese.
+- Una prenotazione controlla prima tutte le persone coinvolte e poi scrive tutto insieme. Se anche una sola non ha le ore, non si scrive niente e l'ordine non nasce.
+- Per una lezione di gruppo con quattro allievi, l'insegnante prenota 2 ore una volta sola e ogni allievo prenota le sue 2 ore.
+- Una cancellazione o una sessione non fatta libera le ore prenotate. Una sessione fatta le segna come usate.
+- Non si possono avere due impegni nelle stesse ore. Le imprese di D-180 chiedono le ore al registro invece di calcolarle per conto loro: `Crew.hours_left` legge il registro.
+
+**3. Serate: i conti separati.**
+
+| Voce | Chi paga | Chi riceve | Dove si registra |
+|---|---|---|---|
+| Biglietto | Ogni presente, una volta | Il conto di chi organizza: impresa o famiglia dell'artista | Libro dell'impresa, voce «biglietti» |
+| Mance | Ogni presente che vuole | Lo stesso conto | Voce «mance» |
+| Giro al bar e quota del bar | Come oggi | Bar, poi la quota a chi organizza | Come oggi |
+| Compenso di chi si esibisce | L'impresa | Titolare o socio: con le regole di D-180 sulle ore dei titolari; dipendente: paga oraria; collaboratore esterno: cifra fissata alla prenotazione | Voci «paghe» e «ai titolari», o «collaboratori» |
+
+- Il compenso è un passaggio dal conto dell'impresa a quello di chi si esibisce, fatto dopo la serata. Non nasce denaro e la stessa somma non si paga due volte.
+- Se a organizzare è l'artista per conto suo, come oggi, non c'è compenso: incassa direttamente.
+- Un'impresa prenota un collaboratore esterno solo se in cassa ha già il suo compenso. Se la serata incassa poco, il compenso si paga comunque, e la perdita resta all'impresa.
+
+## Piano d'implementazione definitivo
+
+Ogni passo si chiude con tutti i test che passano e le prove A, B e C confrontate con il riferimento. Nessun passo dipende da uno successivo.
+
+| Passo | Cosa | File | Dipende da | Prove di regressione |
+|---|---|---|---|---|
+| 0 | Riferimento: prove A, B e C, impronte dei 4 paesi con i servizi spenti e accesi | — | — | — |
+| 1 | Porta: ore libere, simpatia tra abitanti, fonte in `learn` | `port.gd`, `fake_town.gd`, `services_port.gd` | 0 | Tutti i test; impronta con i servizi spenti invariata |
+| 2 | Registro delle ore, con prenotazione tutta o niente; `Crew.hours_left` lo legge | `lessons.gd` (nuovo), `crew.gd` | 1 | Test dei servizi D-180 invariati; test nuovi sulle prenotazioni |
+| 3 | Lezioni: strade, fiducia, cicli, sessioni, gruppi, registro della formazione; `teach` segna le ore invece di insegnare | `lessons.gd`, `orders.gd`, `capabilities.json` | 2 | Prove 1-8 della specifica; prova A confrontata voce per voce |
+| 4 | Gioco vero: `_skills_week` con il tetto di 3 ore e una sola chiamata a `Skills.learn`; la lezione in `npc_where` | `world.gd`, `enterprise_desk.gd` | 3 | Impronta con i servizi spenti invariata; due anni con i servizi accesi |
+| 5 | Serate: proposta dell'impresa, biglietto, compensi, filtri di `drop_in`, una serata al giorno per persona | `artists.gd`, `art_desk.gd`, `lessons.gd` o `evenings.gd` | 2 | Prove 9-11; i test di D-175 e D-176 invariati con i servizi spenti |
+| 6 | Paese di prova senza probabilità fisse per lezioni e svago | `services_drive.gd`, `fake_town.gd` | 3, 5 | Prove A, B e C, compresa quella a cataloghi vuoti |
+| 7 | Salvataggio: registro alla versione 4, caricamento dei vecchi salvataggi | `registry.gd`, `world_save.gd` | 3, 5 | Prova 14; un salvataggio di D-181a si carica |
+| 8 | Misure: quattro paesi per due anni, servizi spenti e accesi; documenti (D-182, CHANGELOG, rapporto) | `tools/`, `docs/` | tutti | Prova 15; impronta con i servizi spenti identica al passo 0 |
+
+**Regole per tutti i passi:**
+- con i servizi spenti, ogni passo lascia identica l'impronta dei salvataggi;
+- nessuna modifica a D-179 e D-181a;
+- il denaro si conserva in ogni prova;
+- niente merge e niente pubblicazione.
