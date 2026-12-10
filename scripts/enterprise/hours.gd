@@ -48,6 +48,45 @@ static func advance(s: Dictionary, port: RefCounted) -> void:
 			h["upto"] = ws
 
 
+## P2 4C M3: the week that will hold the first session of a cycle decided
+## now. A cycle decided in this turn is booked by Lessons.book in the next
+## turn, after Hours.advance: so this applies advance's rule at the date of
+## the next turn and returns the first open week. The week from the register
+## if there is one, else a temporary one of the same form, never stored.
+static func next_open(s: Dictionary, port: RefCounted) -> Dictionary:
+	var h: Dictionary = s.get("hours", {"upto": -1, "weeks": {}})
+	var at: int = int(port.date()) + roundi(float(port.weeks()) * 7.0)
+	var first := -1
+	for k: String in h["weeks"]:
+		var st := int(h["weeks"][k]["start"])
+		if st + 7 > at and (first < 0 or st < first):
+			first = st
+	for i in maxi(1, roundi(float(port.weeks()))):
+		var ws := at + 7 * i  # as advance: from the date of the turn
+		if ws > int(h["upto"]) and (first < 0 or ws < first):
+			first = ws
+	if first < 0:
+		return {}
+	if (h["weeks"] as Dictionary).has(str(first)):
+		return h["weeks"][str(first)]
+	return {"start": first, "load": {}, "slots": {}, "books": {}, "unplaced": {}}
+
+
+## P2 4C M2: find without writing anything. It runs find on a temporary
+## week holding copies of the load and slots of the people asked only, with
+## a temporary counter of ids: what find writes (fixed slots of someone not
+## yet in the week) stays there and is dropped. Same answer as find.
+static func find_peek(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted, slot_only: Array = []) -> Dictionary:
+	var tw := {"start": wk["start"], "load": {}, "slots": {}, "books": {}, "unplaced": {}}
+	for who: String in people:
+		if (wk["load"] as Dictionary).has(who):
+			tw["load"][who] = (wk["load"][who] as Dictionary).duplicate()
+		if (wk["slots"] as Dictionary).has(who):
+			tw["slots"][who] = (wk["slots"][who] as Dictionary).duplicate()
+	var ts := {"firms": s.get("firms", {}), "hours": {"next": 1, "upto": -1, "weeks": {}}}
+	return find(ts, tw, people, minutes, hours, cap, port, slot_only)
+
+
 ## The open weeks that are over by today, oldest first: their bookings can
 ## be settled before advance() drops them.
 static func ended(s: Dictionary, port: RefCounted) -> Array:
@@ -102,6 +141,19 @@ static func firm_room(s: Dictionary, who: String, fid: String, cap: float, port:
 	return cap - float(l["busy"]) - others
 
 
+## P2 4C M2: firm_room without writing anything: the same number, read
+## from the port and the crews, never from the load.
+static func firm_room_peek(s: Dictionary, who: String, fid: String, cap: float, port: RefCounted) -> float:
+	var others := 0.0
+	for f: String in s["firms"]:
+		if f == fid:
+			continue
+		for c: Dictionary in s["firms"][f]["crew"]:
+			if c["who"] == who:
+				others += float(c["hours"])
+	return cap - float(port.busy(who)) - others
+
+
 static func _sync_firms(s: Dictionary, l: Dictionary, who: String) -> void:
 	for k: String in l.keys():
 		if k.begins_with("firm:"):
@@ -144,8 +196,11 @@ static func can(wk: Dictionary, who: String, day: int, from: int, to: int, port:
 ## The first stretch of `minutes` in which all of `people` are free, day by
 ## day, slot by slot, from the start of the slot in steps of half an hour.
 ## {day, slot, from, to}; {} if none.
-static func find(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted) -> Dictionary:
+static func find(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted, slot_only: Array = []) -> Dictionary:
 	for who: String in people:
+		if who in slot_only:  # P2 4C M1: as book, the hours are those given to the firm; the fixed slots are placed
+			person(s, wk, who, port)
+			continue
 		if total_room(s, wk, who, cap, port) < float(hours.get(who, 0.0)):
 			return {}
 	for day in 7:

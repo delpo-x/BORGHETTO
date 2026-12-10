@@ -103,14 +103,14 @@ static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 	var hh := str(me["account"])
 	var money := budget(s, caps, port, hh)
 	var out: Array = [_worth(d, {"way": "self", "tutor": "", "firm": "", "source": "self", "by": float(d["self_cap"]), "price": 0}, own, money, 0.0, 0.0)]
-	var wk := Hours.week_of(s, port.date())
 	for m: String in port.members(hh):
 		if m == who or port.person(m).is_empty():
 			continue
 		var lv: float = port.skill(m, skill)
 		if lv < own + float(d["mentor_gap"]):
 			continue
-		if not wk.is_empty() and Hours.total_room(s, wk, m, cap, port) < hw:
+		if not can_meet(s, caps, port, m, who, false):  # P2 4C M4
+			seen["family_time"] = int(seen.get("family_time", 0)) + 1
 			continue
 		seen["family"] = int(seen.get("family", 0)) + 1
 		out.append(_worth(d, {"way": "family", "tutor": m, "firm": "", "source": "mentor", "by": lv, "price": 0}, own, money, trust(s, port, who, m), 0.0))
@@ -123,16 +123,51 @@ static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 			var t := tutor(s, f["id"], skill, caps, port)
 			if t == "" or t == who or port.skill(t, skill) <= own:
 				continue
-			var q := Orders.quote(s, f["id"], caps, port, def, "", Crew.capacity(s, f["id"], port, cap))
+			var q := Orders.quote(s, f["id"], caps, port, def, "", Crew.capacity_peek(s, f["id"], port, cap))
 			if int(q["price"]) < 0:
 				continue
 			if not affordable(int(q["price"]), money, port):
 				seen["dear"] = int(seen.get("dear", 0)) + 1
 				continue  # cannot pay a stretch of it
+			if not can_meet(s, caps, port, t, who, true, float(Crew.hours_left_peek(s, f["id"], port, cap).get(t, 0.0))):  # P2 4C M4
+				seen["firm_time"] = int(seen.get("firm_time", 0)) + 1
+				continue
 			seen["firm"] = int(seen.get("firm", 0)) + 1
 			out.append(_worth(d, {"way": "firm", "tutor": t, "firm": f["id"], "srv": def, "source": "mentor", "by": port.skill(t, skill), "price": int(q["price"])},
 				own, money, trust(s, port, who, t), results(s, port, who, t)))
 	return out
+
+
+## P2 4C M4: can tutor and learner meet for the first session? Read only.
+## The week is Hours.next_open; the tutor of a firm needs hw of D-180 room
+## (tutor_room: hours_left_peek, or for a founder the hours the firm will
+## get) and a free slot; a relative needs hw of everything and a slot; the
+## learner hw of everything; then one common stretch of hw. The steps of
+## _session without booking: book checks it all again.
+static func can_meet(s: Dictionary, caps: RefCounted, port: RefCounted, tutor_id: String, who: String, firm: bool, tutor_room: float = 0.0) -> bool:
+	if Hours.off or not Hours.on(s):
+		return true  # no register: as before, booking decides
+	var hw := float(_d(caps)["hours_week"])
+	var cap := float(caps.data["hours_cap"])
+	var wk := Hours.next_open(s, port)
+	if wk.is_empty():
+		return true
+	if firm and tutor_room < hw:
+		return false
+	var need := {tutor_id: 0.0 if firm else hw, who: hw}
+	return not Hours.find_peek(s, wk, [tutor_id, who], roundi(hw * 60.0), need, cap, port, [tutor_id] if firm else []).is_empty()
+
+
+## P2 4C P4: the D-180 room a founder will have for a new firm: the hours
+## Manager.found gives a founder who keeps the job, min(spare, 48 - busy),
+## within firm_room with no firm id (every firm counted, the new one is not
+## there yet), used 0; as hours_left for the stretch.
+static func founder_room(s: Dictionary, caps: RefCounted, port: RefCounted, who: String) -> float:
+	var fo: Dictionary = caps.data["founding"]
+	var cap := float(caps.data["hours_cap"])
+	var given := minf(float(fo["spare"]), maxf(48.0 - float(port.busy(who)), 0.0))
+	var room := maxf(Hours.firm_room_peek(s, who, "", cap, port), 0.0)
+	return maxf(minf(given, room) * float(port.weeks()), 0.0)
 
 
 static func _worth(d: Dictionary, o: Dictionary, own: float, money: int, tr: float, res: float) -> Dictionary:
@@ -298,6 +333,7 @@ static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: S
 	var hh := str(port.person(who).get("account", ""))
 	var people := 0
 	var clients := 0
+	var room := founder_room(s, caps, port, who)  # P2 4C P4
 	var ids: Array = w.keys()
 	ids.sort()
 	for p: String in ids:
@@ -307,7 +343,7 @@ static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: S
 		var me: Dictionary = port.person(p)
 		if price < 0 or p == who or me.is_empty() or str(me["account"]) == hh or port.skill(p, skill) >= lv:
 			continue
-		if affordable(price, budget(s, caps, port, str(me["account"])), port):
+		if affordable(price, budget(s, caps, port, str(me["account"])), port) and can_meet(s, caps, port, who, p, true, room):
 			clients += 1
 	return {"people": people, "clients": clients, "price": price}
 
@@ -431,7 +467,7 @@ static func _no_time(s: Dictionary, caps: RefCounted, port: RefCounted, c: Dicti
 	else:
 		tutor_short = Hours.total_room(s, wk, c["tutor"], cap, port) < hw
 	if not tutor_short:  # hours, but no stretch of them free in the week
-		tutor_short = Hours.find(s, wk, [c["tutor"]], roundi(hw * 60.0), {c["tutor"]: 0.0}, cap, port).is_empty()
+		tutor_short = Hours.find(s, wk, [c["tutor"]], roundi(hw * 60.0), {c["tutor"]: 0.0}, cap, port, [c["tutor"]] if c["way"] == "firm" else []).is_empty()
 	stop(s, c["id"], "tutor_time" if tutor_short else "no_time", port)
 
 
@@ -451,12 +487,13 @@ static func _session(s: Dictionary, caps: RefCounted, port: RefCounted, wk: Dict
 		need[c["who"]] = hw
 		if c["way"] == "firm" and budget(s, caps, port, str(port.person(c["who"])["account"])) < _share(caps, c, part.size()):
 			return false
-	var at := Hours.find(s, wk, hours.keys(), roundi(hw * 60.0), need, cap, port)
+	var only: Array = [t] if c0["way"] == "firm" else []  # one list for find and book
+	var at := Hours.find(s, wk, hours.keys(), roundi(hw * 60.0), need, cap, port, only)
 	if at.is_empty():
 		return false
 	var b := {"what": "lesson", "of": part.map(func(c: Dictionary) -> String: return c["id"]), "day": at["day"], "from": at["from"], "to": at["to"], "hours": hours}
 	if c0["way"] == "firm":
-		b["slot_only"] = [t]  # the tutor's hours are those given to the firm
+		b["slot_only"] = only  # the tutor's hours are those given to the firm
 	var id := Hours.book(s, wk, b, cap, port)
 	if id == "":
 		return false

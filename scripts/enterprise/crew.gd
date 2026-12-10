@@ -32,6 +32,19 @@ static func hours_left(s: Dictionary, fid: String, port: RefCounted, cap: float)
 	return out
 
 
+## P2 4C M2: hours_left without writing anything in the register.
+static func hours_left_peek(s: Dictionary, fid: String, port: RefCounted, cap: float) -> Dictionary:
+	var out := {}
+	var used: Dictionary = s["firms"][fid].get("used", {})
+	for c: Dictionary in members(s, fid):
+		if port.person(c["who"]).is_empty():
+			continue
+		var r: float = Hours.firm_room_peek(s, c["who"], fid, cap, port) if Hours.on(s) else cap - port.busy(c["who"]) - _elsewhere(s, fid, c["who"])
+		var room := maxf(r, 0.0)
+		out[c["who"]] = maxf(minf(float(c["hours"]), room) * float(port.weeks()) - float(used.get(c["who"], 0.0)), 0.0)
+	return out
+
+
 ## Hours a week left of the cap for this firm: from the register of hours
 ## when there is one (P2 step 2), else as before. The two give the same
 ## number: the register reads the same busy and the same crews.
@@ -55,6 +68,15 @@ static func _elsewhere(s: Dictionary, fid: String, who: String) -> float:
 static func capacity(s: Dictionary, fid: String, port: RefCounted, cap: float) -> float:
 	var h := 0.0
 	var all := hours_left(s, fid, port, cap)
+	for who: String in all:
+		h += float(all[who])
+	return h
+
+
+## P2 4C: capacity without writing anything (the same number).
+static func capacity_peek(s: Dictionary, fid: String, port: RefCounted, cap: float) -> float:
+	var h := 0.0
+	var all := hours_left_peek(s, fid, port, cap)
 	for who: String in all:
 		h += float(all[who])
 	return h
