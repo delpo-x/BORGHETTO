@@ -323,8 +323,11 @@ static func serving(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefC
 ## Who of the wish for `skill` would be a client of `who`, at level `lv`:
 ## not past, not of their household, less good than them, and able to pay
 ## the price their firm would ask (Orders.quote_at, nothing waiting, the
-## spare hours of a founder). {people, clients, price}.
-static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, lv: float) -> Dictionary:
+## spare hours of a founder). With the register, won counts those of them
+## for whom the new firm would be worth strictly more than every way they
+## have now, as choose compares; without it won is clients.
+## {people, clients, won, price}.
+static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skill: String, lv: float, reg: Dictionary = {}) -> Dictionary:
 	var fo: Dictionary = caps.data["founding"]
 	var w: Dictionary = s.get("lessons", {}).get("wish", {}).get(skill, {})
 	var look := int(fo["look_weeks"]) * 7
@@ -333,6 +336,7 @@ static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: S
 	var hh := str(port.person(who).get("account", ""))
 	var people := 0
 	var clients := 0
+	var won := 0  # P2 4C A corrected: who would choose the new firm
 	var room := founder_room(s, caps, port, who)  # P2 4C P4
 	var ids: Array = w.keys()
 	ids.sort()
@@ -343,9 +347,19 @@ static func demand_for(s: Dictionary, caps: RefCounted, port: RefCounted, who: S
 		var me: Dictionary = port.person(p)
 		if price < 0 or p == who or me.is_empty() or str(me["account"]) == hh or port.skill(p, skill) >= lv:
 			continue
-		if affordable(price, budget(s, caps, port, str(me["account"])), port) and can_meet(s, caps, port, who, p, true, room):
-			clients += 1
-	return {"people": people, "clients": clients, "price": price}
+		var money := budget(s, caps, port, str(me["account"]))
+		if not affordable(price, money, port) or not can_meet(s, caps, port, who, p, true, room):
+			continue
+		clients += 1
+		if not reg.is_empty():  # P2 4C variant A: only who would choose the new firm (choose: strictly more worth)
+			var mine := _worth(_d(caps), {"way": "firm", "tutor": who, "firm": "", "source": "mentor", "by": lv, "price": price}, port.skill(p, skill), money, trust(s, port, p, who), results(s, port, p, who))
+			var beat := true
+			for o: Dictionary in ways(reg, s, caps, port, p, skill):
+				beat = beat and float(mine["worth"]) > float(o["worth"])
+			if not beat:
+				continue
+		won += 1
+	return {"people": people, "clients": clients, "won": won, "price": price}
 
 
 static func _last(s: Dictionary, who: String, skill: String) -> Dictionary:

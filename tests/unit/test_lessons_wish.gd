@@ -208,15 +208,7 @@ func test_serving_counts_usable_firms_only() -> void:
 	assert_eq(Lessons.serving(d.reg, d.s, caps, town, WOOD), 0, "chiusa: non conta")
 
 
-func test_saturation_halves() -> void:
-	var j := _person("j", {WOOD: 80.0})
-	for i in 4:
-		Lessons.decide(d.reg, d.s, caps, town, _person("w%d" % i, {WOOD: 20.0}), WOOD, 0)
-	var sk: Dictionary = town.people[j]["skills"]
-	var ideas := Founder.ideas(sk, caps, town)
-	assert_eq(float(Founder.learn_scores(d.reg, d.s, caps, town, j, sk, ideas)[WOOD]), 4.0, "nessuna impresa")
-	_school(_person("t", {WOOD: 80.0}), WOOD)
-	assert_eq(float(Founder.learn_scores(d.reg, d.s, caps, town, j, sk, ideas)[WOOD]), 2.0, "un'impresa che può servire: la metà")
+# test_saturation_halves: replaced by test_lessons_4c_won.gd (FASE_2_P2_PASSO4C_VARIANTE_A_PIANO.md, section 2)
 
 
 func test_json_round_trip() -> void:

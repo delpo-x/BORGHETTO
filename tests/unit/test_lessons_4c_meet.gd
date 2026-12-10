@@ -178,3 +178,26 @@ func test_15_book_checks_again() -> void:
 			if wk["books"][bid]["what"] == "lesson":
 				lessons += 1
 	assert_eq(lessons, 0, "nessuna lezione scritta")
+
+
+## 16 (variant A): a person counts as a client of the would-be firm only if
+## that firm would be their choice; the count changes nothing.
+func test_16_variant_a_counts_who_would_choose() -> void:
+	var a := _learner("a")
+	town.people["m"] = {"account": "hh_m", "age": 50, "skills": {SKILL: 90.0}, "busy": 40.0, "fame": 50.0}
+	town.money["hh_m"] = 400000
+	_turn()
+	Lessons.wish_note(d.s, town, a, SKILL, "test")
+	var before := _json(d.s)
+	var plain := Lessons.demand_for(d.s, caps, town, "m", SKILL, 90.0)
+	var with_a := Lessons.demand_for(d.s, caps, town, "m", SKILL, 90.0, d.reg)
+	assert_eq(_json(d.s), before, "demand_for con A non scrive")
+	assert_eq(int(plain["clients"]), 1, "senza A: cliente")
+	assert_eq(int(with_a["won"]), 1, "con A: lo sceglierebbe, nessuna impresa c'è")
+	town.people[tutor]["skills"][SKILL] = 100.0  # a better firm already there
+	_firm()
+	_turn()
+	var best := Lessons.choose(d.reg, d.s, caps, town, a, SKILL)
+	assert_eq(str(best.get("firm", "")), fid, "oggi sceglie l'impresa esistente")
+	assert_eq(int(Lessons.demand_for(d.s, caps, town, "m", SKILL, 90.0, d.reg)["won"]), 0, "con A: non è un cliente della nuova")
+	assert_eq(int(Lessons.demand_for(d.s, caps, town, "m", SKILL, 90.0)["clients"]), 1, "senza A lo conterebbe")

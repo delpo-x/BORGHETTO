@@ -68,17 +68,19 @@ static func _taught(d: Dictionary) -> String:
 	return ""
 
 
-## Step 4b: the score of each lessons idea of `who`, from the people who
-## looked for a tutor of that skill and could be their clients, over the
-## firms that could take them now (a firm born this week among them).
+## Step 4b: the score of each lessons idea of `who`: the people who looked
+## for a tutor of that skill and would choose the firm of `who` over every
+## way they have now (Lessons.demand_for, won). The rivals are already in
+## that choice, so the score is not divided by them again (P2 step 4C).
 static func learn_scores(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, who: String, skills: Dictionary, ideas_list: Array) -> Dictionary:
 	var out := {}
 	for d: Dictionary in ideas_list:
 		if d["need"] != "learn":
 			continue
 		var k := _taught(d)
-		var dm := Lessons.demand_for(s, caps, port, who, k, float(skills.get(k, 0.0)))
-		out[k] = float(dm["clients"]) / (1.0 + float(Lessons.serving(reg, s, caps, port, k)))
+		var dm := Lessons.demand_for(s, caps, port, who, k, float(skills.get(k, 0.0)), reg)
+		# P2 4C A corrected: won has met every usable rival already, no second cut by serving
+		out[k] = float(dm["won"])
 	return out
 
 
