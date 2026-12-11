@@ -259,3 +259,6 @@ Fogli originali in `art_ref/arredi/oggetti/`, venti icone per foglio, ritagliate
 - [ ] Mobili e mezzi nuovi non sono ancora piazzati nelle mappe.
 - [x] Pittura: icone item_canvas, item_tempera, item_oil_paints; i quadri sono disegnati dal gioco (`art_picture.gd`).
 - [x] Suoni degli strumenti (`assets/audio`): guitar, violin, trumpet, accordion, flute, keyboard, drum, generati da `tools/audio/make_notes.py`.
+
+## Oggetti in uso (`<nome>_on.png`)
+- [x] `tv_on`, `washbasin_on`, `stove_on`, `fireplace_on`, `forge_on`, `washing_machine_on`, `computer_on`, `shower_on`. Stessa larghezza dell'originale; `stove_on` è più alto (54 contro 43) per pentola e vapore, va ancorato in basso. Da inserire nel gioco.
