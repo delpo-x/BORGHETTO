@@ -262,3 +262,4 @@ Fogli originali in `art_ref/arredi/oggetti/`, venti icone per foglio, ritagliate
 
 ## Oggetti in uso (`<nome>_on.png`)
 - [x] `tv_on`, `washbasin_on`, `stove_on`, `fireplace_on`, `forge_on`, `washing_machine_on`, `computer_on`, `shower_on`. Stessa larghezza dell'originale; `stove_on` è più alto (54 contro 43) per pentola e vapore, va ancorato in basso. Da inserire nel gioco.
+- [x] `fireplace_off`, `forge_off`: stato spento, ricavato dagli originali con uno script (niente Gemini).
