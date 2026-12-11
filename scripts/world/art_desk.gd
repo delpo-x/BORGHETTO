@@ -163,14 +163,17 @@ func _warm(id: String, artist: String, by: int) -> void:
 
 ## In an hour of music at the bar or in the piazza someone who is at home
 ## comes by: more for a known musician, a friend, in good weather.
-func drop_in(who: Dictionary, place: String, m: int, there: Array = []) -> Array:
+## `also` (P5 B2, evenings of firms only): one more condition each listener
+## must meet; left empty, nobody is left out.
+func drop_in(who: Dictionary, place: String, m: int, there: Array = [], also: Callable = Callable()) -> Array:
 	var c: Dictionary = art.data["drop_in"]
 	if m >= int(art.data["late_from"]) or m < int(art.data["early_to"]) or place == "home" or (place == "street" and w.sky(m) != Weather.CLEAR):
 		return []
 	return w.living().filter(func(p: Dictionary) -> bool:
 		var pull := float(c["base"]) + Art.fame(who, "music") / float(c["fame"]) + maxi(0, warmth(p["id"], who["id"])) / float(c["warmth"])
 		return int(p["age"]) >= 18 and p["id"] != who["id"] and not p.get("tourist", false) and not p.has("mourning_until") and absi(hash([_seed(), w.clock.day(), m / 60, p["id"], who["id"], "ascolta"])) % 1000 < pull * 10.0 \
-			and not p in there and w.quirk_today(p) != "sick" and w.routine_where(p, m, w.clock.day()) == p["home"])
+			and not p in there and w.quirk_today(p) != "sick" and w.routine_where(p, m, w.clock.day()) == p["home"] \
+			and (not also.is_valid() or bool(also.call(p))))
 
 
 ## An hour of music by `who`, the player or a villager: the same rules.

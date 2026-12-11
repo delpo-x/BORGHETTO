@@ -11,6 +11,11 @@ const Purse := preload("res://scripts/economy/purse.gd")
 const Weather := preload("res://scripts/simulation/weather.gd")
 const NpcCard := preload("res://scripts/ui/npc_card.gd")
 const MusicBox := preload("res://scripts/audio/music_box.gd")
+const Evenings := preload("res://scripts/enterprise/evenings.gd")
+const Hours := preload("res://scripts/enterprise/hours.gd")
+const Crew := preload("res://scripts/enterprise/crew.gd")
+const Lessons := preload("res://scripts/enterprise/lessons.gd")
+const ServicesPort := preload("res://scripts/world/services_port.gd")
 const BAR := "bld_bar_campanile"
 
 var w: Node
@@ -65,6 +70,7 @@ func week(weeks: float) -> PackedStringArray:
 	_settle()  # an evening nobody has seen
 	var first: bool = not w._estate().has("artists")
 	w.estate["artists"] = true
+	var firms := _firms_today(news)  # P5 B2: the evenings of firms come first
 	var gigs: Array = []
 	for p: Dictionary in w.living():
 		if p.get("tourist", false) or int(p["age"]) < int(c["age"]):
@@ -84,7 +90,7 @@ func week(weeks: float) -> PackedStringArray:
 			_paint(p, weeks, date, news)
 			continue
 		_study(p, id, hours(p) * weeks)
-		if int(p["age"]) >= 18 and desk.art.playing(w._skills, p, id) >= float(desk.art.data["bar_min"]) \
+		if int(p["age"]) >= 18 and not firms["busy"].has(p["id"]) and desk.art.playing(w._skills, p, id) >= float(desk.art.data["bar_min"]) \
 				and _roll(p["id"], "suona", 100) < (float(c["gig"][0]) + float(c["gig"][1]) * int(p["traits"].get("extraversion", 50)) / 100.0) * minf(weeks, 2.0):
 			gigs.append(p)
 	if first:  # no town without anybody: the most gifted make up the number
@@ -95,10 +101,10 @@ func week(weeks: float) -> PackedStringArray:
 			_begin(p, weeks, true, date, news, true)
 	gigs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _roll(a["id"], "sera") < _roll(b["id"], "sera"))
 	for i in gigs.size():
-		if i == 0:
-			_tonight(gigs[0], news)
+		if i == 0 and not firms["seen"]:
+			_tonight(gigs[0], news, firms["there"])
 		else:  # the other evenings of the week, not seen by the player
-			desk.perform(gigs[i], gigs[i]["art"]["id"], _genre(gigs[i]), "bar", desk.drop_in(gigs[i], "bar", int(c["start"])), int(c["start"]))
+			desk.perform(gigs[i], gigs[i]["art"]["id"], _genre(gigs[i]), "bar", desk.drop_in(gigs[i], "bar", int(c["start"]), firms["there"]), int(c["start"]))
 	for p: Dictionary in w.living():
 		_known(p, news)
 	return news
@@ -232,13 +238,183 @@ func _genre(p: Dictionary) -> String:
 	return g[_roll(p["id"], "genere", g.size())]
 
 
-func _tonight(p: Dictionary, news: PackedStringArray) -> void:
+## `there`: the audience of today's evenings of firms, who stay there (P5 B2).
+func _tonight(p: Dictionary, news: PackedStringArray, there: Array = []) -> void:
 	var c: Dictionary = desk.art.data["villagers"]
 	var m := int(c["start"])
 	var place := "street" if w.town_event.is_empty() and w.sky(m) == Weather.CLEAR and _roll(p["id"], "dove", 2) == 0 else "bar"
 	w._estate()["gig"] = {"id": p["id"], "day": w.clock.day(), "start": m, "end": int(c["end"]), "place": place, "genre": _genre(p), "instrument": p["art"]["id"],
-		"crowd": desk.drop_in(p, place, m).map(func(x: Dictionary) -> String: return x["id"]), "done": false}
+		"crowd": desk.drop_in(p, place, m, there).map(func(x: Dictionary) -> String: return x["id"]), "done": false}
 	news.append(notice())
+
+
+## P5 B2: the evenings of firms of today, then the bookings
+## (B2_PREPARAZIONE.md, D8-D14). With the services off nothing happens, as
+## before. Returns {busy: {who: true} with an evening of a firm today, kept
+## from a personal one (D13); there: the people in today's audience of
+## firms; seen: an evening of a firm is tonight's evening}.
+func _firms_today(news: PackedStringArray, port: RefCounted = null) -> Dictionary:
+	var out := {"busy": {}, "there": [], "seen": false}
+	if not w._firms.services_on() or Hours.off:
+		return out
+	var s: Dictionary = w._firms._work()
+	if s.is_empty() or not _any_show(s):
+		return out
+	if port == null:
+		port = ServicesPort.new(w)
+	var today := int(port.date())
+	_play_firms(s, port, today, out, news)
+	_book_firms(s, port, today, {})  # nobody has played their own evening yet: rule 2 holds by the order
+	out["busy"] = busy_on(s.get("evenings", {}).get("booked", {}), today)
+	return out
+
+
+## Who has an evening of a firm on `date`, booked or played: no personal
+## evening for them that day (D13, rule 1). A cancelled one keeps nobody.
+static func busy_on(booked: Dictionary, date: int) -> Dictionary:
+	var out := {}
+	for id: String in booked:
+		var e: Dictionary = booked[id]
+		if int(e["week"]) + int(e["day"]) == date and e["state"] in ["booked", "done"]:
+			out[e["who"]] = true
+	return out
+
+
+## An evening of a firm `at` may be booked for `who` unless it falls today
+## and they already played their own evening today (D13, rule 2).
+static func may_book(at: Dictionary, who: String, today: int, played: Dictionary) -> bool:
+	return not (int(at.get("week", 0)) + int(at.get("day", 0)) == today and played.has(who))
+
+
+func _any_show(s: Dictionary) -> bool:
+	if not (s.get("evenings", {}).get("booked", {}) as Dictionary).is_empty():
+		return true
+	for f: Dictionary in w.enterprise.get("firms", []):
+		if not Evenings.skills(w.enterprise, str(f["id"])).is_empty():
+			return true
+	return false
+
+
+## Why `p` may not perform for the firm `fid` today, "" if they may (D8-D12).
+func _why(p: Dictionary, fid: String) -> String:
+	var id := str(p.get("art", {}).get("id", ""))
+	var level: float = desk.art.playing(w._skills, p, id) if not p.is_empty() and desk.art.data["instruments"].has(id) else 0.0
+	var sick: bool = not p.is_empty() and w.quirk_today(p) == "sick"
+	return Evenings.why_not(p, Evenings.skills(w.enterprise, fid), desk.art.data, level, sick)
+
+
+## Today's evenings of firms, in order of booking: checked again (D14), then
+## played. The first is tonight's evening, seen by the player; the others are
+## played at once, as the personal ones not seen. One evening of a firm a
+## day for each listener (audience).
+func _play_firms(s: Dictionary, port: RefCounted, today: int, out: Dictionary, news: PackedStringArray) -> void:
+	var ev: Dictionary = s.get("evenings", {}).get("booked", {})
+	var ids: Array = ev.keys().filter(func(id: String) -> bool: return ev[id]["state"] == "booked" and int(ev[id]["week"]) + int(ev[id]["day"]) == today)
+	if ids.is_empty():
+		return
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(a.substr(1)) < int(b.substr(1)))
+	var aud: Dictionary = ((s["evenings"] as Dictionary).get_or_add("audience", {}) as Dictionary).get_or_add(str(today), {})
+	for id: String in ids:
+		var e: Dictionary = ev[id]
+		var p: Dictionary = w.people_by_id.get(e["who"], {})
+		var why := _why(p, str(e["firm"]))
+		if why == "" and w.npc_where(p, Evenings.FROM) != str(p["home"]):
+			why = "away"
+		if why != "":
+			_firm_end(id, why, today)
+			continue
+		var know := _aware(p, str(e["firm"]), s)
+		var crowd: Array = desk.drop_in(p, "bar", Evenings.FROM, out["there"], func(o: Dictionary) -> bool: return _listens(o, e, know, s, port))
+		for o: Dictionary in crowd:
+			aud[o["id"]] = id
+		out["there"].append_array(crowd)
+		Log.info("World", "serata d'impresa %s: %s per %s, biglietto %d, pubblico %d" % [id, e["who"], e["firm"], int(e["ticket"]), crowd.size()])
+		if not out["seen"]:
+			out["seen"] = true
+			w._estate()["gig"] = {"id": p["id"], "day": w.clock.day(), "start": Evenings.FROM, "end": Evenings.TO, "place": "bar", "genre": _genre(p), "instrument": p["art"]["id"],
+				"crowd": crowd.map(func(x: Dictionary) -> String: return x["id"]), "done": false, "booking": id}
+			news.append(notice())
+		else:
+			desk.perform(p, p["art"]["id"], _genre(p), "bar", crowd, Evenings.FROM)
+			_firm_end(id, "", today)
+
+
+## The end of an evening of a firm: played ("") or called off, with the
+## reason in the log. Each booking ends once.
+func _firm_end(id: String, why: String, today: int) -> void:
+	var s: Dictionary = w._firms._work()
+	if why == "":
+		Evenings.done(s, id)
+	elif Evenings.cancel(s, id, today):
+		Log.info("World", "serata d'impresa %s annullata: %s" % [id, why])
+
+
+## Who knows of an evening (section 3.4, criteria 1 and 2): a direct link
+## with the performer or a member of the firm, or the family of such a one.
+func _aware(p: Dictionary, fid: String, s: Dictionary) -> Dictionary:
+	var members: Array = [p["id"]] + Crew.ids(s, fid)
+	var direct := {}
+	var families := {}
+	for o: Dictionary in w.living():
+		for m: String in members:
+			if o["id"] != m and w.links.has(w.NpcInteractions.key(o["id"], m)):
+				direct[o["id"]] = true
+				if str(o.get("household", "")) != "":
+					families[str(o["household"])] = true
+				break
+	return {"direct": direct, "families": families}
+
+
+## One more listener of an evening of a firm: they know of it (criteria 1,
+## 2, or 3: their day takes them to the bar for half an hour from 8 to 19),
+## the ticket fits their family's budget, no lesson of theirs that evening.
+func _listens(o: Dictionary, e: Dictionary, know: Dictionary, s: Dictionary, port: RefCounted) -> bool:
+	if not knows_of(o, know, func(m: int) -> String: return w.routine_where(o, m, w.clock.day())):
+		return false
+	if not Lessons.affordable(int(e["ticket"]), Lessons.budget(s, w._firms.caps, port, str(o.get("household", ""))), port):
+		return false
+	var wk := Hours.week_of(s, int(e["week"]))
+	return wk.is_empty() or not (wk["slots"].get(o["id"], {}) as Dictionary).has("%d:%d" % [int(e["day"]), Hours.EVENING])
+
+
+## Section 3.4: criterion 1 or 2 from `know`, else criterion 3 by `where_at`
+## (minute -> place), one level only.
+static func knows_of(o: Dictionary, know: Dictionary, where_at: Callable) -> bool:
+	if know["direct"].has(o["id"]) or know["families"].has(str(o.get("household", "_"))):
+		return true
+	for m in range(480, 1140, 30):
+		if str(where_at.call(m)) == BAR:
+			return true
+	return false
+
+
+func _has_evening(s: Dictionary, who: String) -> bool:
+	var ev: Dictionary = s.get("evenings", {}).get("booked", {})
+	for id: String in ev:
+		if ev[id]["who"] == who and ev[id]["state"] == "booked":
+			return true
+	return false
+
+
+## Each member who may perform and has no evening waiting gets the first free
+## evening of the open week. The player is left out: their music is their own.
+func _book_firms(s: Dictionary, port: RefCounted, today: int, played: Dictionary) -> void:
+	var cap := float(w._firms.caps.data["hours_cap"])
+	var like := int(desk.art.data["tips"]["like"])
+	for f: Dictionary in w.enterprise.get("firms", []):
+		var fid := str(f["id"])
+		if Evenings.skills(w.enterprise, fid).is_empty():
+			continue
+		var ok := func(who: String, _sk: Array) -> bool: return who != w.PLAYER_ID and _why(w.people_by_id.get(who, {}), fid) == ""
+		for who: String in Evenings.performers(w.enterprise, s, fid, port, ok):
+			if _has_evening(s, who):
+				continue
+			var at := Evenings.propose(w.enterprise, s, fid, who, cap, port)
+			if at.is_empty() or not may_book(at, who, today, played):
+				continue
+			var id := Evenings.book(w.enterprise, s, fid, who, at, like, cap, port)
+			if id != "":
+				Log.info("World", "serata d'impresa prenotata %s: %s per %s, data %d" % [id, who, fid, int(at["week"]) + int(at["day"])])
 
 
 func gig() -> Dictionary:
@@ -278,9 +454,13 @@ func _settle() -> void:
 	g["done"] = true
 	var p: Dictionary = w.people_by_id.get(g["id"], {})
 	if p.is_empty() or not w.Lifecycle.is_alive(p) or int(g["day"]) != w.clock.day() or w.npc_where(p, int(g["start"])) != _place(g):
+		if g.has("booking"):  # P5 B2, A11: the performer of a firm is not there
+			_firm_end(str(g["booking"]), "dead" if p.is_empty() or not w.Lifecycle.is_alive(p) else "away", Calendar.date_of(w.clock.day()))
 		return
 	var there: Array = w.living().filter(func(o: Dictionary) -> bool: return o["id"] != p["id"] and w.npc_where(o, int(g["start"])) == _place(g))
 	g["quality"] = desk.perform(p, g["instrument"], g["genre"], g["place"], there, int(g["start"]))["quality"]
+	if g.has("booking"):
+		_firm_end(str(g["booking"]), "", Calendar.date_of(w.clock.day()))
 
 
 ## Every frame, and every quarter of an hour when time runs.

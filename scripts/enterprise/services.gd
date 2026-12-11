@@ -73,11 +73,26 @@ static func want(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 	return Orders.ask(s, market(reg, s, port), caps, port, client, person, need, "", hours(reg, s, caps, port))
 
 
+## A work state of an older version raised to the current one, a step at a
+## time. The register of hours is made by Hours.advance, in its place in the
+## week. Called by week only while the register is on. Idempotent.
+static func migrate(s: Dictionary) -> void:
+	to_v3(s)
+	if int(s["v"]) < 4:  # P5: the evenings of firms, empty until they are booked
+		s["v"] = 4
+		s["evenings"] = {"booked": {}, "audience": {}}
+
+
+## Version 2 to 3: changes only "v" (the register comes after, see migrate).
+static func to_v3(s: Dictionary) -> void:
+	if int(s.get("v", 2)) < 3:
+		s["v"] = 3
+
+
 ## The week of every firm by orders. Returns {closed: [[fid, why]], lines}.
 static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted) -> Dictionary:
 	if not Hours.off:  # P2 step 2: a save of version 2 gets an empty register
-		if int(s.get("v", 2)) < 3:
-			s["v"] = 3
+		migrate(s)
 		Lessons.settle(reg, s, caps, port)  # the weeks that are over, before they go
 		Hours.advance(s, port)
 	var closed: Array = []

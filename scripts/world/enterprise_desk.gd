@@ -18,6 +18,7 @@ const Career := preload("res://scripts/enterprise/career.gd")
 const Founder := preload("res://scripts/enterprise/founder.gd")
 const ServicesPort := preload("res://scripts/world/services_port.gd")
 const Lessons := preload("res://scripts/enterprise/lessons.gd")
+const Evenings := preload("res://scripts/enterprise/evenings.gd")
 const PLAYER := "player"
 
 var w: Node
@@ -457,6 +458,8 @@ func services_on() -> bool:
 		w.enterprise["v"] = 2
 	if caps.products != null and int(w.enterprise.get("v", 1)) < 3:  # P1: products kept in the same register
 		w.enterprise["v"] = 3
+	if int(w.enterprise.get("v", 1)) < 4:  # P5: the evenings of firms; the copy is kept by world.gd
+		w.enterprise["v"] = 4
 	return true
 
 
@@ -506,7 +509,11 @@ func services_week() -> void:
 
 
 func _services_week() -> void:
-	if not services_on() or _work().is_empty() or w.economy.is_empty():
+	if not services_on() or _work().is_empty():
+		return
+	if not (_work().get("evenings", {}).get("booked", {}) as Dictionary).is_empty():
+		Evenings.settle(_work(), ServicesPort.new(w))  # P5 B2, A3: the evenings of weeks over, even with no economy
+	if w.economy.is_empty():
 		return
 	var port := ServicesPort.new(w)
 	var r := Services.week(w.enterprise, _work(), caps, port)

@@ -243,3 +243,181 @@ func test_engine_names_no_catalogue_or_trade() -> void:
 		assert_false(text.is_empty(), file)
 		for m: RegExMatch in re.search_all(text):
 			assert_false(words.has(m.get_string()), "%s.gd nomina %s" % [file, m.get_string()])
+
+
+## P5 B0: Services.to_v3 and migrate. A town whose stretch is two calendar weeks, as in
+## test_hours.gd: weeks() is exactly 2, no rounding involved.
+const Services := preload("res://scripts/enterprise/services.gd")
+const Hours := preload("res://scripts/enterprise/hours.gd")
+
+
+class TwoWeeks extends "res://tests/support/fake_town.gd":
+	func weeks() -> float:
+		return 2.0
+
+
+## A D-181a work state (v 2, no register) moves to version 3: only "v"
+## changes, everything else is exactly as it was; a second migration
+## changes nothing. The state is a real one: the firm of proof A after
+## eight weeks, open, with crew, at least one order (open or done), tools and its weekly accounts
+## ("moves" records only closures, so it is empty while the firm is open).
+func test_v2_work_state_moves_to_v3_and_nothing_else() -> void:
+	var off_was: bool = Hours.off  # a static flag shared by every test
+	Hours.off = false
+	var t := FakeTown.new(60, 5)
+	t.crafts.erase("wood")
+	var d := Drive.new(t, caps)
+	t.people["p_00_0"]["skills"].merge({"wood": 55.0, "observation": 40.0}, true)
+	t.people["p_00_1"]["skills"].merge({"creativity": 60.0}, true)
+	t.money["hh_00"] = 800000
+	d.found([LAB_FIX, LAB_SELL], [["p_00_0", 6000, 30], ["p_00_1", 4000, 20]], 400000)
+	for i in 8:
+		d.week()
+	var s: Dictionary = d.s
+	assert_false((s["firms"] as Dictionary).is_empty(), "un'impresa nello stato")
+	var crew := 0
+	for fid: String in s["firms"]:
+		crew += (s["firms"][fid]["crew"] as Array).size()
+	assert_true(crew > 0, "personale nello stato")
+	var book := 0
+	for fid: String in s["firms"]:
+		book += (s["firms"][fid]["book"] as Array).size()
+	assert_true(book > 0, "libro settimanale dei conti nello stato")
+	assert_false((s["tools"] as Dictionary).is_empty(), "attrezzi nello stato")
+	assert_false((s["orders"] as Array).is_empty() and (s["done"] as Array).is_empty(), "ordini nello stato")
+	s["v"] = 2
+	s.erase("hours")  # a save of D-181a has no register
+	var before := s.duplicate(true)
+	Services.to_v3(s)
+	assert_eq(int(s["v"]), 3, "versione 3")
+	assert_false(s.has("hours"), "la migrazione non crea il registro")
+	var a := s.duplicate(true)
+	var b := before.duplicate(true)
+	a.erase("v")
+	b.erase("v")
+	assert_eq(JSON.stringify(a, "", true), JSON.stringify(b, "", true), "tutto il resto identico")
+	var once := JSON.stringify(s, "", true)
+	Services.to_v3(s)
+	assert_eq(JSON.stringify(s, "", true), once, "una seconda migrazione non cambia niente")
+	Hours.off = off_was
+
+
+## In the week the register is born after the migration, in Hours.advance,
+## with the weeks its rule opens: one per calendar week of the stretch, the
+## first at the date of the turn. Checked with a stretch of one week and of two.
+func test_v2_week_makes_the_register_after_the_migration() -> void:
+	var off_was: bool = Hours.off  # a static flag shared by every test
+	Hours.off = false
+	for t in [FakeTown.new(20, 4), TwoWeeks.new(20, 4)]:
+		t.now = 14
+		var n := int(t.weeks())  # 1 or 2, exact
+		var r := Registry.empty()
+		var s := Stock.empty()
+		s["v"] = 2
+		s.erase("hours")
+		Services.week(r, s, caps, t)
+		assert_eq(int(s["v"]), 4, "versione 4 (passando per la 3)")
+		assert_true(s.has("hours"), "registro creato")
+		var h: Dictionary = s["hours"]
+		for k: String in ["next", "upto", "weeks"]:
+			assert_true(h.has(k), "chiave del registro: " + k)
+		var weeks: Dictionary = h["weeks"]
+		var want: Array = []
+		for i in n:
+			want.append(str(14 + 7 * i))
+		var got: Array = weeks.keys()
+		got.sort()
+		assert_eq(got, want, "settimane aperte (%d)" % n)
+		assert_eq(int(h["upto"]), 14 + 7 * (n - 1), "upto all'ultima settimana aperta")
+		assert_eq(int(h["next"]), 1, "nessuna prenotazione numerata")
+		for k: String in weeks:
+			var wk: Dictionary = weeks[k]
+			for key: String in ["start", "load", "slots", "books", "unplaced"]:
+				assert_true(wk.has(key), "chiave della settimana: " + key)
+			assert_eq(int(wk["start"]), int(k), "inizio uguale alla chiave")
+			assert_eq((wk["books"] as Dictionary).size(), 0, "nessuna prenotazione")
+			assert_eq((wk["load"] as Dictionary).size(), 0, "nessun carico")
+	Hours.off = off_was
+
+
+## P5 B4a, E19a: a version 3 work state moves to version 4. Only "v" changes
+## and an empty "evenings" is born; everything else is exactly as it was; a
+## second migration changes nothing. A version 2 state gets there through
+## version 3, and the register is still made by Hours.advance in the week.
+func test_e19a_v3_work_state_moves_to_v4_and_only_evenings_is_born() -> void:
+	var off_was: bool = Hours.off  # a static flag shared by every test
+	Hours.off = false
+	var t := FakeTown.new(60, 5)
+	t.crafts.erase("wood")
+	var d := Drive.new(t, caps)
+	t.people["p_00_0"]["skills"].merge({"wood": 55.0, "observation": 40.0}, true)
+	t.people["p_00_1"]["skills"].merge({"creativity": 60.0}, true)
+	t.money["hh_00"] = 800000
+	d.found([LAB_FIX, LAB_SELL], [["p_00_0", 6000, 30], ["p_00_1", 4000, 20]], 400000)
+	for i in 8:
+		d.week()
+	var s: Dictionary = d.s
+	assert_eq(int(s["v"]), 4, "lo stato in uso è già alla versione 4")
+	s["v"] = 3
+	s.erase("evenings")  # a save of P1 has no evenings
+	var before := s.duplicate(true)
+	Services.migrate(s)
+	assert_eq(int(s["v"]), 4, "versione 4")
+	assert_eq(s["evenings"], {"booked": {}, "audience": {}}, "serate vuote")
+	var a := s.duplicate(true)
+	var b := before.duplicate(true)
+	for k: String in ["v", "evenings"]:
+		a.erase(k)
+		b.erase(k)
+	assert_eq(JSON.stringify(a, "", true), JSON.stringify(b, "", true), "tutto il resto identico")
+	var once := JSON.stringify(s, "", true)
+	Services.migrate(s)
+	assert_eq(JSON.stringify(s, "", true), once, "una seconda migrazione non cambia niente")
+	var old := Stock.empty()
+	old["v"] = 2
+	old.erase("hours")
+	var w := FakeTown.new(20, 4)
+	w.now = 14
+	Services.week(Registry.empty(), old, caps, w)
+	assert_eq(int(old["v"]), 4, "da 2 a 4 passando per la 3")
+	assert_eq(old["evenings"], {"booked": {}, "audience": {}}, "serate vuote anche da 2")
+	assert_true(old.has("hours"), "il registro lo crea Hours.advance")
+	Hours.off = off_was
+
+
+class FakeWorld extends Node:
+	var enterprise := {}
+
+
+## P5 B4a, E19d: with the services off, services_on() leaves the register
+## of enterprises as it was. A register with "work" (C2) keeps its versions
+## and gets no evenings; one without it (C1, a town played with the services
+## off) gets no "work" key at all. With the services on, enterprise.v
+## becomes 4 and no evenings are written. The copy "pre-serate" made by
+## world.gd is not checked here.
+func test_e19d_services_off_write_nothing() -> void:
+	var Desk: GDScript = load("res://scripts/world/enterprise_desk.gd")
+	# The Config autoload (project.godot, /root/Config), reached as a node so
+	# this file also compiles on its own; its store is typed as in config.gd.
+	const Store := preload("res://scripts/core/config_store.gd")
+	var store: Store = (Engine.get_main_loop() as SceneTree).root.get_node("Config").get("store")
+	var was: Variant = store.get_value("enterprise.services")
+	var from := store.source_of("enterprise.services")
+	store.set_value("enterprise.services", false, "test")
+	var with_work := {"firms": [], "services": {}, "lost": [], "v": 3, "work": {"v": 3, "firms": {}}}
+	var without := {"firms": [], "services": {}, "lost": [], "v": 1}
+	for e: Dictionary in [with_work, without]:
+		var fw := FakeWorld.new()
+		fw.enterprise = e.duplicate(true)
+		var desk: RefCounted = Desk.new(fw)
+		assert_false(desk.services_on(), "servizi spenti")
+		assert_eq(fw.enterprise, e, "niente cambia: versioni, chiavi, nessuna serata")
+		fw.free()
+	store.set_value("enterprise.services", true, "test")
+	var on := FakeWorld.new()
+	on.enterprise = without.duplicate(true)
+	assert_true((Desk.new(on) as RefCounted).services_on(), "servizi accesi")
+	assert_eq(int(on.enterprise["v"]), 4, "acceso: enterprise.v a 4")
+	assert_false((on.enterprise["work"] as Dictionary).has("evenings"), "le serate nascono solo in migrate")
+	on.free()
+	store.set_value("enterprise.services", was, from)

@@ -1114,6 +1114,8 @@ func _generate_population() -> void:
 				Log.warn("World", "copia prima dei servizi non riuscita")
 			if not saved.is_empty() and _firms.services_on() and _firms.caps.products != null and saved.get("enterprise", {}).has("work") and int(saved["enterprise"].get("v", 1)) < 3 and not WorldSave.keep_copy(file, "%s.pre-prodotti-%d" % [_save_path(), seed]):
 				Log.warn("World", "copia prima dei prodotti non riuscita")
+			if not saved.is_empty() and _firms.services_on() and WorldSave.before_evenings(saved) and not WorldSave.keep_copy(file, "%s.pre-serate-%d" % [_save_path(), seed]):
+				Log.warn("World", "copia prima delle serate non riuscita")
 		if saved.is_empty():
 			# A save this version cannot read is put aside, never overwritten.
 			for e in saver.errors:

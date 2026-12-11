@@ -139,4 +139,5 @@ func _state(d: RefCounted) -> String:
 	var s: Dictionary = d.s.duplicate(true)
 	s.erase("hours")
 	s.erase("v")
+	s.erase("evenings")  # P5 B4a: born empty with the register, like "hours" and "v"
 	return JSON.stringify([s, d.reg, d.seen, d.closed, d.town.paid], "", true)

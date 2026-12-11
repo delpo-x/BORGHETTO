@@ -97,3 +97,53 @@ func test_notice_is_saved_and_newer_saves_are_refused() -> void:
 	assert_true(WorldSave.keep_copy(path, path + ".copy"), "la copia già fatta basta")
 	DirAccess.remove_absolute(path + ".copy")
 	DirAccess.remove_absolute(path + ".bak")
+
+
+## P5 B4a, E19b: the loader of this game reads a save of enterprise version
+## 4 with empty evenings and refuses one of version 5 (same check as
+## test_notice_is_saved_and_newer_saves_are_refused). No build of version 3
+## is run here.
+func test_e19b_version_4_is_read_here_and_refused_before() -> void:
+	assert_eq(WorldSave.ENTERPRISE_VERSION, 4, "limite di lettura")
+	var path := "user://test_registry_v4.json"
+	var w := WorldSave.new()
+	var doc := {"world_seed": 1, "generator_version": 1, "people": [], "households": [],
+		"enterprise": {"v": 4, "work": {"v": 4, "evenings": {"booked": {}, "audience": {}}}}}
+	assert_true(w.save(path, doc))
+	assert_false(w.load_for(path, 1, 1).is_empty(), "letto con ENTERPRISE_VERSION 4")
+	doc["enterprise"]["v"] = 5
+	assert_true(w.save(path, doc))
+	assert_true(w.load_for(path, 1, 1).is_empty(), "una versione più nuova resta rifiutata")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + ".bak")
+
+
+## P5 B4a, E19c: the copy "pre-serate". Its condition looks at the saved
+## file only: below version 4, or no register, with or without "work"
+## (case C5, A1). The copy is the file byte for byte, is made once, and is
+## still the same after a second save and a second load.
+func test_e19c_copy_before_evenings_is_made_once_and_kept() -> void:
+	assert_true(WorldSave.before_evenings({"enterprise": {"v": 1}}), "C5: servizi mai accesi, senza work")
+	assert_true(WorldSave.before_evenings({"enterprise": {"v": 2, "work": {"v": 2}}}), "D-181a")
+	assert_true(WorldSave.before_evenings({"enterprise": {"v": 3, "work": {"v": 3}}}), "P1")
+	assert_true(WorldSave.before_evenings({"businesses": []}), "prima di D-179")
+	assert_false(WorldSave.before_evenings({"enterprise": {"v": 4, "work": {"v": 4}}}), "già alla 4")
+	var path := "user://test_registry_c5.json"
+	var to := path + ".pre-serate-1"
+	var w := WorldSave.new()
+	var c5 := {"world_seed": 1, "generator_version": 1, "people": [], "households": [], "enterprise": {"v": 1, "firms": []}}
+	assert_true(w.save(path, c5))
+	var original := FileAccess.get_file_as_bytes(path)
+	var saved := w.load_for(path, 1, 1)
+	assert_true(WorldSave.before_evenings(saved), "copia dovuta")
+	assert_true(WorldSave.keep_copy(path, to))
+	assert_eq(FileAccess.get_file_as_bytes(to), original, "copia identica byte per byte")
+	c5["enterprise"] = {"v": 4, "firms": [], "work": {"v": 4, "evenings": {"booked": {}, "audience": {}}}}
+	assert_true(w.save(path, c5))  # the second save, after the conversion
+	saved = w.load_for(path, 1, 1)
+	assert_false(WorldSave.before_evenings(saved), "secondo caricamento: nessuna copia dovuta")
+	assert_true(WorldSave.keep_copy(path, to), "e comunque non sovrascrive")
+	assert_eq(FileAccess.get_file_as_bytes(to), original, "copia ancora identica all'originale")
+	assert_eq(FileAccess.get_md5(to), FileAccess.get_md5(path + ".bak"), "uguale anche al salvataggio prima della conversione")
+	for p: String in [path, path + ".bak", to]:
+		DirAccess.remove_absolute(p)

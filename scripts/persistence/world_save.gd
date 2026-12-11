@@ -7,7 +7,7 @@ extends RefCounted
 ## crash while saving never leaves half a file.
 
 const SCHEMA_VERSION := 1
-const ENTERPRISE_VERSION := 3  # newest register of enterprises this game reads (D-179; 2 with the services of phase 2, 3 with its products)
+const ENTERPRISE_VERSION := 4  # newest register of enterprises this game reads (D-179; 2 with the services of phase 2, 3 with its products, 4 with the evenings of firms)
 const DEFAULT_PATH := "user://saves/world.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -52,6 +52,15 @@ static func seed_of(path: String) -> int:
 	if json.parse(FileAccess.get_file_as_string(path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return -1
 	return int(json.data.get("world_seed", -1))
+
+
+## True when a saved state comes from before the evenings of firms
+## (enterprise version below 4, or no register at all): the copy
+## "pre-serate" is kept before it changes. Whether "work" is there does not
+## matter: a town played with the services off has none (P5, A1).
+static func before_evenings(saved: Dictionary) -> bool:
+	var e: Variant = saved.get("enterprise", {})
+	return typeof(e) != TYPE_DICTIONARY or int(e.get("v", 1)) < 4
 
 
 ## A lasting copy of `path`, made once: an existing one is never replaced.
