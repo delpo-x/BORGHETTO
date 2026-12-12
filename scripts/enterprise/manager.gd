@@ -83,8 +83,9 @@ static func week(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCou
 		lost = caps.products.firm_week(s, fid, port, caps, 0.0)
 	if used > 0.0:
 		Stock.wear_tools(s, fid, s["tools"].get(fid, {}).duplicate(), caps.data["tools"])
-	var sales := _paid(s, fid) - paid_before + int(d.get("lessons_in", 0))  # P2: lessons settled before this loop
+	var sales := _paid(s, fid) - paid_before + int(d.get("lessons_in", 0)) + int(d.get("evenings_in", 0))  # P2: lessons settled before this loop; P5 B3: evenings played since the last week
 	d.erase("lessons_in")
+	d.erase("evenings_in")
 	var wages := _wages(s, firm, caps, port)
 	var waiting := Orders.backlog(s, fid)
 	# help when work piles up, release when there is none

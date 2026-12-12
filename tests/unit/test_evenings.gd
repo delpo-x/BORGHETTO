@@ -496,6 +496,9 @@ class FakeWorld extends Node:
 	const PLAYER_ID := "player"
 	const NpcInteractions := preload("res://scripts/social/npc_interactions.gd")
 	const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
+	const Business := preload("res://scripts/economy/business.gd")
+	var _purse: RefCounted  # B3: money moves through the purse, as in the game
+	var cpi := 1.0
 	var people_by_id := {}
 	var links := {}
 	var relations := {}
@@ -521,7 +524,7 @@ class FakeWorld extends Node:
 	func _estate() -> Dictionary:
 		return estate
 	func _cpi() -> float:
-		return 1.0
+		return cpi
 
 
 var fw: Node
@@ -884,3 +887,256 @@ func test_b2_services_off_nothing() -> void:
 func _night() -> Dictionary:
 	ar.book_firms_today(town)
 	return ar._firms_today(PackedStringArray(), town)
+
+
+## ---- B3: the money of the evenings of firms (A1-A5, P1-P3) ----
+
+const Manager := preload("res://scripts/enterprise/manager.gd")
+const Purse := preload("res://scripts/economy/purse.gd")
+
+var acc := ""  # the firm's account
+
+
+## The town of B2 with money: every family 4000 euro, the firm and the bar at
+## zero, and p_fam in the performer's family. Everyone knows of the evening.
+func _b3() -> String:
+	_town_world()
+	fw._purse = Purse.new()
+	fw._purse.load_default()
+	fw.people_by_id["p_fam"] = _villager("p_fam", "hh_p")
+	town.people["p_fam"] = {"account": "hh_p", "age": 35, "skills": {}, "busy": 0.0, "fame": 50.0}
+	_book()
+	var id: String = d.s["evenings"]["booked"].keys()[0]
+	for o: String in ["p_fam"] + range(12).map(func(i: int) -> String: return "v_%d" % i):
+		fw.links[FakeWorld.NpcInteractions.key(o, me)] = {"warmth": {o: 100}}
+	acc = str(Registry.firm(d.reg, fid)["account"])
+	var a := {"hh_p": 400000, acc: 0, ArtDesk.BAR: 0}
+	for i in 12:
+		a["hh_v%d" % i] = 400000
+	fw.economy = {"accounts": a, "ledger": []}
+	return id
+
+
+## Tonight's evening, seen: who listens goes to the bar, then it is played.
+func _play() -> Dictionary:
+	var out: Dictionary = _night()
+	fw.people_by_id[me]["where"] = Artists.BAR
+	for o: Dictionary in out["there"]:
+		fw.people_by_id[o["id"]]["where"] = Artists.BAR
+	ar._settle()
+	return out
+
+
+func _sum() -> int:
+	var n := 0
+	for k: String in fw.economy["accounts"]:
+		n += int(fw.economy["accounts"][k])
+	return n
+
+
+func _rows(f: Callable) -> Array:
+	return (fw.economy["ledger"] as Array).filter(f)
+
+
+func _bal(a: String) -> int:
+	return Purse.balance(fw.economy, a)
+
+
+func _in() -> int:
+	return int(d.s["firms"][fid].get("evenings_in", 0))
+
+
+## E12, E13, E14, E21b, E26: ticket and tips to the firm, the round to the bar,
+## 40% of the rounds from the bar to the firm; no money made; the ticket of the
+## booking whatever the CPI is now, in the family's budget; evenings_in is what
+## the firm really got.
+func test_b3_e12_e13_money() -> void:
+	var id := _b3()
+	var ticket := int(_ev(id)["ticket"])
+	fw.cpi = 2.0  # E26: the price stays the one of the booking
+	var before := _sum()
+	var out := _play()
+	assert_eq(_ev(id)["state"], "done", "suonata")
+	assert_eq(_sum(), before, "E13: nessun denaro creato né perso")
+	var tk := _rows(func(r: Dictionary) -> bool: return r["reason"] == "biglietto")
+	var listeners: Array = out["there"].filter(func(o: Dictionary) -> bool: return o["household"] != "hh_p")
+	assert_true(listeners.size() > 0, "pubblico (%d)" % listeners.size())
+	assert_eq(tk.size(), listeners.size(), "un biglietto per spettatore")
+	for r: Dictionary in tk:
+		assert_eq([r["to"], int(r["cents"])], [acc, ticket], "E12, E21b: al conto dell'impresa, al prezzo della prenotazione")
+	var tips := _rows(func(r: Dictionary) -> bool: return r["reason"] == "mancia")
+	for r: Dictionary in tips:
+		assert_eq(r["to"], acc, "E12: mance all'impresa")
+	var rounds := 0
+	for r: Dictionary in _rows(func(r: Dictionary) -> bool: return r["reason"] == "un giro al bar"):
+		assert_eq(r["to"], ArtDesk.BAR, "E12: giro al bar")
+		rounds += int(r["cents"])
+	var fee := int(rounds * 0.4 / 10.0) * 10
+	var fees := _rows(func(r: Dictionary) -> bool: return r["reason"] == "serata di musica")
+	if rounds > 0:
+		assert_eq([fees.size(), fees[0]["from"], fees[0]["to"], int(fees[0]["cents"])], [1, ArtDesk.BAR, acc, fee], "quota del bar: 40% dal bar all'impresa")
+	assert_eq(_bal(ArtDesk.BAR), rounds - fee, "al bar resta il resto")
+	var t_tips := 0
+	for r: Dictionary in tips:
+		t_tips += int(r["cents"])
+	assert_eq(_bal(acc), ticket * tk.size() + t_tips + fee, "cassa dell'impresa subito")
+	assert_eq(_in(), _bal(acc), "A1: evenings_in uguale all'incassato")
+	assert_eq(_rows(func(r: Dictionary) -> bool: return r["to"] == "hh_p").size(), 0, "nessun compenso alla famiglia del performer (E24)")
+	var spent: Dictionary = d.s.get("spent", {})
+	for o: Dictionary in listeners:
+		assert_eq(spent.get(o["household"], []).map(func(x: Array) -> int: return int(x[1])), [ticket], "E14: biglietto nello spent di %s" % o["household"])
+	assert_false(spent.has("hh_p"), "P1: le mance non entrano nello spent")
+	_free_world()
+
+
+## A3: the performer's family pays no ticket and no tips; its rounds stay.
+func test_b3_a3_family() -> void:
+	var id := _b3()
+	var out: Dictionary = _night()
+	d.s["evenings"]["audience"]["0"]["p_fam"] = id  # even counted in the audience
+	for o: Dictionary in out["there"]:
+		fw.people_by_id[o["id"]]["where"] = Artists.BAR
+	fw.people_by_id["p_fam"]["where"] = Artists.BAR
+	fw.people_by_id["p_fam"]["traits"] = {"generosity": 100}
+	fw.people_by_id[me]["where"] = Artists.BAR
+	ar._settle()
+	assert_true(_rows(func(r: Dictionary) -> bool: return r["reason"] == "biglietto").size() > 0, "gli altri pagano il biglietto")
+	for r: Dictionary in _rows(func(r: Dictionary) -> bool: return r["from"] == "hh_p"):
+		assert_eq(r["reason"], "un giro al bar", "solo giri al bar dalla famiglia del performer")
+	_free_world()
+
+
+## A2: one payment for each booking: played again, or again after saving and
+## loading, the evening moves no money.
+func test_b3_a2_once_and_after_load() -> void:
+	var id := _b3()
+	var out := _play()
+	var money := JSON.stringify(fw.economy)
+	var got := _in()
+	var g: Dictionary = fw.estate["gig"]
+	var firm_cash := _bal(acc)
+	ar.desk.perform(fw.people_by_id[me], g["instrument"], g["genre"], "bar", out["there"], 1140)
+	assert_eq(_in(), got, "seconda esecuzione: niente nel libro")
+	assert_eq(_bal(acc), firm_cash, "seconda esecuzione: niente all'impresa")
+	assert_eq(JSON.stringify(fw.economy), money, "seconda esecuzione: nessun movimento, nemmeno come serata personale")
+	assert_eq(_rows(func(r: Dictionary) -> bool: return r["reason"] == "biglietto").size(),
+		(JSON.parse_string(money)["ledger"] as Array).filter(func(r: Dictionary) -> bool: return r["reason"] == "biglietto").size(), "seconda esecuzione: nessun biglietto")
+	d.reg["work"] = JSON.parse_string(JSON.stringify(d.s))  # saved and loaded
+	d.s = d.reg["work"]
+	var after := JSON.stringify(fw.economy["accounts"])
+	ar.desk.perform(fw.people_by_id[me], g["instrument"], g["genre"], "bar", out["there"], 1140)
+	assert_eq(_ev(id)["state"], "done", "ancora suonata")
+	assert_eq(_bal(acc), firm_cash, "dopo il caricamento: nessun incasso")
+	assert_eq(int(d.s["firms"][fid].get("evenings_in", 0)), got, "dopo il caricamento: libro invariato")
+	assert_true(after != "", "conti letti")
+	_free_world()
+
+
+## P2: a ticket that cannot be paid is not written: the family emptied after
+## the audience was chosen pays nothing and the firm gets nothing for it.
+func test_b3_p2_failed_payment_is_zero() -> void:
+	var id := _b3()
+	var out: Dictionary = _night()
+	var poor: String = out["there"][0]["household"]
+	fw.economy["accounts"][poor] = 0
+	fw.people_by_id[me]["where"] = Artists.BAR
+	for o: Dictionary in out["there"]:
+		fw.people_by_id[o["id"]]["where"] = Artists.BAR
+	var before := _sum()
+	ar._settle()
+	assert_eq(_rows(func(r: Dictionary) -> bool: return r["from"] == poor).size(), 0, "nessuna riga dalla famiglia senza soldi")
+	assert_false(d.s.get("spent", {}).has(poor), "nessuno spent")
+	assert_eq(_in(), _bal(acc), "nel libro solo il pagato")
+	assert_eq(_sum(), before, "conservazione")
+	assert_eq(_ev(id)["state"], "done", "suonata comunque")
+	_free_world()
+
+
+## E27: who fails the budget check is not in the audience and pays nothing.
+func test_b3_e27_budget() -> void:
+	_b3()
+	town.money["hh_v0"] = 0
+	var out := _play()
+	assert_false(out["there"].any(func(o: Dictionary) -> bool: return o["id"] == "v_0"), "fuori dal pubblico")
+	assert_eq(_rows(func(r: Dictionary) -> bool: return r["from"] == "hh_v0").size(), 0, "nessuna riga di pagamento")
+	_free_world()
+
+
+## E15: nobody comes: no money, evenings_in 0, the evening is done.
+func test_b3_e15_empty() -> void:
+	var id := _b3()
+	fw.links = {}
+	var before := JSON.stringify(fw.economy)
+	_night()
+	fw.people_by_id[me]["where"] = Artists.BAR
+	ar._settle()
+	assert_eq(_ev(id)["state"], "done", "suonata")
+	assert_eq(JSON.stringify(fw.economy), before, "nessun denaro inventato")
+	assert_eq(_in(), 0, "evenings_in 0")
+	_free_world()
+
+
+## A1, E16: the firm's next week reads evenings_in into its sales, clears it,
+## and so the firm does not close for no_clients.
+func test_b3_e16_next_week() -> void:
+	_show()
+	d.s["firms"][fid]["evenings_in"] = 5000
+	for i in 6:
+		d.week()
+		if i == 0:
+			assert_eq(int((d.s["firms"][fid]["book"] as Array)[-1]["sales"]), 5000, "nel libro della settimana dopo")
+			assert_false(d.s["firms"][fid].has("evenings_in"), "letto e azzerato")
+		if d.s["firms"].has(fid):
+			d.s["firms"][fid]["evenings_in"] = 5000
+	assert_true(d.s["firms"].has(fid), "aperta: niente no_clients")
+
+
+## P3: the firm closes with evenings not yet in the book: its cash goes to the
+## owners once, nothing made or lost; later money is not written anywhere.
+func test_b3_p3_close_pending() -> void:
+	_show()
+	var a := str(Registry.firm(d.reg, fid)["account"])
+	d.s["firms"][fid]["evenings_in"] = 3000
+	var before: int = town.total()
+	var cash: int = town.balance(a)
+	var mine: int = town.balance("hh_p")
+	Manager.close(d.s, Registry.firm(d.reg, fid), caps, town, "test")
+	assert_eq(town.total(), before, "nessun denaro creato né perso")
+	assert_eq(town.balance(a), 0, "cassa vuota")
+	assert_eq(town.balance("hh_p") - mine, cash, "la cassa ai titolari, una volta")
+	assert_false(d.s["firms"].has(fid), "impresa chiusa")
+	Evenings.earn(d.s, fid, 1000)
+	assert_false(d.s["firms"].has(fid), "il conteggio pendente non torna")
+
+
+## A3, deterministic: the first town seed where the performer's family stands
+## a round. The round goes to the bar and its 40% to the firm, with the others.
+func test_b3_a3_family_round() -> void:
+	var found := false
+	for sd in range(1, 200):
+		before_each()
+		var id := _b3()
+		fw.population["seed"] = sd
+		var out: Dictionary = _night()
+		for o: Dictionary in out["there"]:
+			fw.people_by_id[o["id"]]["where"] = Artists.BAR
+		fw.people_by_id["p_fam"]["where"] = Artists.BAR
+		fw.people_by_id[me]["where"] = Artists.BAR
+		ar._settle()
+		var mine := _rows(func(r: Dictionary) -> bool: return r["from"] == "hh_p")
+		if mine.is_empty():
+			_free_world()
+			continue
+		found = true
+		print("giro della famiglia al seme %d" % sd)
+		assert_eq(mine.map(func(r: Dictionary) -> String: return r["reason"]).filter(func(x: String) -> bool: return x != "un giro al bar"), [], "solo giri")
+		assert_eq(mine[0]["to"], ArtDesk.BAR, "il giro della famiglia va al bar")
+		var rounds := 0
+		for r: Dictionary in _rows(func(r: Dictionary) -> bool: return r["reason"] == "un giro al bar"):
+			rounds += int(r["cents"])
+		var fee := _rows(func(r: Dictionary) -> bool: return r["reason"] == "serata di musica")
+		assert_eq([fee[0]["from"], fee[0]["to"], int(fee[0]["cents"])], [ArtDesk.BAR, acc, int(rounds * 0.4 / 10.0) * 10], "40% dei giri, famiglia compresa, all'impresa")
+		assert_eq(_ev(id)["state"], "done", "suonata")
+		_free_world()
+		break
+	assert_true(found, "un seme con il giro della famiglia")

@@ -11,6 +11,9 @@ const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Weather := preload("res://scripts/simulation/weather.gd")
 const NpcCard := preload("res://scripts/ui/npc_card.gd")
 const BuildingRegistry := preload("res://scripts/world/building_registry.gd")
+const Evenings := preload("res://scripts/enterprise/evenings.gd")
+const Lessons := preload("res://scripts/enterprise/lessons.gd")
+const ServicesPort := preload("res://scripts/world/services_port.gd")
 const BAR := "bld_bar_campanile"
 const FELT := {"love": "entusiasti", "like": "contenti", "bear": "indifferenti", "hate": "infastiditi"}
 
@@ -182,6 +185,19 @@ func perform(who: Dictionary, instrument: String, genre: String, place: String, 
 	var seed := _seed()
 	var at := int(w.clock.total_minutes)
 	var account: String = Purse.PLAYER if who["id"] == w.PLAYER_ID else str(who["household"])
+	# P5 B3: an evening of a firm becomes done here, once, before any money
+	# moves (A2, P2); then ticket, tips and the bar's share go to the firm.
+	var firm := _firm_evening(who)
+	var own := account  # who pays nothing for tickets and tips: the performer's family (A3)
+	var paid := true  # false: a firm's evening that could not be closed moves no money
+	var tickets := 0
+	if firm.has("none"):
+		paid = false
+	elif not firm.is_empty():
+		account = firm["account"]
+		paid = account != ""
+	var aud: Dictionary = {} if firm.is_empty() or firm.has("none") else w._firms._work().get("evenings", {}).get("audience", {}).get(str(Calendar.date_of(w.clock.day())), {})
+	var port: RefCounted = null
 	var quality := clampf(art.playing(w._skills, who, instrument) + art.luck(hash([seed, at, who["id"], "serata"])), 0.0, 100.0)
 	var felt: Array = []
 	var count := {"love": 0, "like": 0, "bear": 0, "hate": 0}
@@ -197,19 +213,45 @@ func perform(who: Dictionary, instrument: String, genre: String, place: String, 
 		if again < 1.0 and f != "bear" and not p.get("tourist", false):
 			_warm(p["id"], who["id"], {"love": 2, "like": 1, "hate": -1}[f])
 		heard[p["id"]] = again + 1.0
-		if w.economy.is_empty() or str(p.get("household", "")) == account:
+		if w.economy.is_empty() or not paid or (firm.is_empty() and str(p.get("household", "")) == account):
 			continue
 		var from: String = w.Business.OUTSIDE if p.get("tourist", false) else str(p["household"])
 		var h := hash([seed, at, who["id"], p["id"], "mancia"])
-		if place != "home":
+		var family := not firm.is_empty() and str(p.get("household", "")) == own
+		if not family and str(aud.get(p["id"], "")) == str(firm.get("id", "-")):
+			var t := _pay(from, account, int(firm["ticket"]), "biglietto")  # 0 if it could not be paid (P2)
+			if t > 0 and not p.get("tourist", false):
+				if port == null:
+					port = ServicesPort.new(w)
+				Lessons._spend(w._firms._work(), port, from, t)  # the family's budget, as lessons and products (P1)
+			tickets += t
+		if place != "home" and not family:
 			tips += _pay(from, account, art.tip(p, f, again, w._cpi(), h), "mancia")
 		if place == "bar" and f in ["love", "like"] and int(p["age"]) >= 18 and str(p.get("job", "")) != "barista":
 			spent += _pay(from, BAR, int(float(art.data["round"][0]) * w._cpi() / (1.0 + again)), "un giro al bar")
 	var fee := _pay(BAR, account, int(spent * float(art.data["round"][1]) / 10.0) * 10, "serata di musica") if spent > 0 else 0
+	if not firm.is_empty() and paid:
+		Evenings.earn(w._firms._work(), firm["firm"], tickets + tips + fee)  # only what was really paid (P2)
 	if place != "home":
 		Art.add_fame(who, "music", art.fame_from(felt))
 	Log.info("World", "musica: %s %s %s a %s, qualità %d, %s, mance %d, bar %d" % [who["id"], instrument, genre, place, int(quality), count, tips, fee])
-	return {"quality": quality, "count": count, "tips": tips, "fee": fee}
+	return {"quality": quality, "count": count, "tips": tips, "fee": fee, "tickets": tickets}
+
+
+## P5 B3: the evening of a firm `who` plays today, made done (Evenings.play):
+## {id, firm, account, ticket}; {} for a personal evening; {"none": true} if
+## the firm's evening could not be closed (then no money moves).
+func _firm_evening(who: Dictionary) -> Dictionary:
+	if w.get("_firms") == null or not w._firms.services_on() or w._firms._work().is_empty():
+		return {}
+	var s: Dictionary = w._firms._work()
+	var date := Calendar.date_of(w.clock.day())
+	var id := Evenings.booked_on(s, str(who["id"]), date)
+	if id == "":
+		# already played today: a second call is not a personal evening (no money)
+		return {"none": true} if Evenings.booked_on(s, str(who["id"]), date, "done") != "" else {}
+	var r := Evenings.play(w.enterprise, s, id)
+	return r if not r.is_empty() else {"none": true}
 
 
 func music(id: String) -> void:

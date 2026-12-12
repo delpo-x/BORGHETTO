@@ -112,6 +112,35 @@ static func done(s: Dictionary, id: String) -> bool:
 	return _end(s, id, "done", -1)
 
 
+## B3: the evening of a firm `who` has on `date` in `state` ("booked": still
+## to play), "" if none. One a day at most (busy_on, D13). Reads only.
+static func booked_on(s: Dictionary, who: String, date: int, state: String = "booked") -> String:
+	var ev: Dictionary = s.get("evenings", {}).get("booked", {})
+	for id: String in ev:
+		var e: Dictionary = ev[id]
+		if e["who"] == who and e["state"] == state and int(e["week"]) + int(e["day"]) == date:
+			return id
+	return ""
+
+
+## B3 (A2, P2): the evening `id` is played: it becomes done, once, and only
+## then may its money move. The firm's account, its ticket and the booking;
+## {} if it was not booked (done, cancelled, missed: never paid again).
+static func play(reg: Dictionary, s: Dictionary, id: String) -> Dictionary:
+	var e: Dictionary = s.get("evenings", {}).get("booked", {}).get(id, {})
+	if e.is_empty() or not done(s, id):
+		return {}
+	return {"id": id, "firm": e["firm"], "account": str(Registry.firm(reg, e["firm"]).get("account", "")), "ticket": int(e["ticket"])}
+
+
+## B3 (A1, P2): money really paid to the firm for an evening, written down for
+## the firm's next week (Manager.week reads and clears evenings_in). A firm
+## closed meanwhile has no book: its cash went to its owners at closing (P3).
+static func earn(s: Dictionary, fid: String, cents: int) -> void:
+	if cents > 0 and s.get("firms", {}).has(fid):
+		s["firms"][fid]["evenings_in"] = int(s["firms"][fid].get("evenings_in", 0)) + cents
+
+
 ## B2 (A3, A11, A14): every evening still booked in a week that is over is
 ## missed, its slot given back, no money; the audience of those weeks goes.
 ## Each booking ends once: a second call changes nothing.
