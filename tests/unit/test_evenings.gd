@@ -1140,3 +1140,81 @@ func test_b3_a3_family_round() -> void:
 		_free_world()
 		break
 	assert_true(found, "un seme con il giro della famiglia")
+
+
+## ---- B4b: evenings through a save and a load (E17, E18) ----
+
+## The register as the game saves and loads it: JSON text, then
+## Registry.from_saved (enterprise_desk.loaded), the work state inside the
+## register as in the game. The fake town is not saved.
+func _reload() -> void:
+	var reg: Dictionary = d.reg.duplicate()
+	reg["work"] = d.s  # in the game the work state lives in the register
+	var r := Registry.from_saved(JSON.parse_string(JSON.stringify(reg)))
+	d.s = r["work"]
+	r.erase("work")  # the drive keeps them apart, as before the load
+	d.reg = r
+
+
+## JSON reads every number as a float: compared as numbers, nothing else
+## normalised (null, strings, booleans, keys and array order all count).
+func _num(v: Variant) -> Variant:
+	match typeof(v):
+		TYPE_INT, TYPE_FLOAT:
+			return float(v)
+		TYPE_DICTIONARY:
+			var o := {}
+			for k: Variant in v:
+				o[str(k)] = _num(v[k])
+			return o
+		TYPE_ARRAY:
+			return v.map(_num)
+	return v
+
+
+## E17 (with the price after the load, A9): a booked evening and its ticket
+## come back identical; played after the load, it is paid at the saved price
+## even if the CPI changed, once.
+func test_b4b_e17_booked_survives_load() -> void:
+	_show()
+	town.cpi_value = 1.0
+	var id := Evenings.book(d.reg, d.s, fid, me, _at(1), LIKE, CAP, town)
+	assert_true(id != "", "prenotata")
+	var ev: Variant = _num(d.s["evenings"])
+	var bk: Variant = _num(Hours.booking(d.s, id))
+	var ticket := int(d.s["evenings"]["booked"][id]["ticket"])
+	_reload()
+	assert_eq(_num(d.s["evenings"]), ev, "serate identiche dopo il caricamento")
+	assert_eq(_num(Hours.booking(d.s, id)), bk, "registro delle ore identico")
+	assert_eq(int(d.s["evenings"]["booked"][id]["ticket"]), ticket, "stesso biglietto")
+	town.cpi_value = 3.0
+	var p := Evenings.play(d.reg, d.s, id)
+	assert_eq([p["ticket"], p["firm"]], [ticket, fid], "suonata dopo il caricamento al prezzo salvato")
+	assert_eq(Evenings.play(d.reg, d.s, id), {}, "una volta sola")
+	_reload()
+	assert_eq(d.s["evenings"]["booked"][id]["state"], "done", "done dopo un altro caricamento")
+	assert_eq(Evenings.play(d.reg, d.s, id), {}, "done caricata: non si paga più")
+
+
+## E18: an evening closed missed (B2) survives a save and a load with the same
+## state and the same hours given back; settling again changes nothing.
+func test_b4b_e18_missed_survives_load() -> void:
+	_show()
+	town.cpi_value = 1.0
+	var id := Evenings.book(d.reg, d.s, fid, me, _at(1), LIKE, CAP, town)
+	town.now = 7  # the week is over
+	Evenings.settle(d.s, town)
+	assert_eq(d.s["evenings"]["booked"][id]["state"], "missed", "persa")
+	var ev: Variant = _num(d.s["evenings"])
+	var bk: Variant = _num(Hours.booking(d.s, id))
+	var used := _used()
+	_reload()
+	assert_eq(_num(d.s["evenings"]), ev, "stessa serata persa")
+	assert_eq(_num(Hours.booking(d.s, id)), bk, "stesso registro")
+	assert_eq(Hours.booking(d.s, id)["b"]["state"], "missed", "persa anche nel registro")
+	assert_false((Hours.booking(d.s, id)["week"]["slots"].get(me, {}) as Dictionary).has("1:3"), "fascia ancora libera")
+	assert_eq(_used(), used, "stesse ore restituite")
+	var after := _state()
+	Evenings.settle(d.s, town)
+	assert_eq(_state(), after, "chiudere di nuovo non cambia niente")
+	assert_eq(Evenings.play(d.reg, d.s, id), {}, "una persa non si paga mai")
