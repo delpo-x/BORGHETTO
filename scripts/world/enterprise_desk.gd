@@ -513,10 +513,12 @@ func _services_week() -> void:
 		return
 	if not (_work().get("evenings", {}).get("booked", {}) as Dictionary).is_empty():
 		Evenings.settle(_work(), ServicesPort.new(w))  # P5 B2, A3: the evenings of weeks over, even with no economy
-	if w.economy.is_empty():
-		return
 	var port := ServicesPort.new(w)
-	var r := Services.week(w.enterprise, _work(), caps, port)
+	var evenings := func() -> void: w._artists.book_firms_today(port)  # P5 B2 review (V3): fixed bookings before the firms' work
+	if w.economy.is_empty():
+		evenings.call()  # no firms' work tonight: the evenings are booked as before
+		return
+	var r := Services.week(w.enterprise, _work(), caps, port, evenings)
 	bought = r.get("bought", {})  # taken out of this week's free spending
 	for f: Dictionary in Founder.week(w.enterprise, _work(), caps, port, port.adults()):
 		Log.info("World", "%s apre %s: %s" % [f["owner"], f["id"], ", ".join(Registry.services_of(w.enterprise, f).map(func(d: Dictionary) -> String: return d["title"]))])

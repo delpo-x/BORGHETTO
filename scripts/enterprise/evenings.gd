@@ -65,7 +65,7 @@ static func propose(reg: Dictionary, s: Dictionary, fid: String, who: String, ca
 	if not _member_ok(reg, s, fid, who, port) or not Hours.on(s):
 		return {}
 	var wk := Hours.week_of(s, port.date())
-	if wk.is_empty() or not _hours_ok(s, fid, who, cap, port):
+	if wk.is_empty() or not _hours_ok(s, fid, who, cap, port, int(wk["start"])):
 		return {}
 	var first := maxi(0, int(port.date()) - int(wk["start"]))
 	for day in range(first, 7):
@@ -86,13 +86,13 @@ static func book(reg: Dictionary, s: Dictionary, fid: String, who: String, at: D
 	var day := int(at.get("day", -1))
 	if wk.is_empty() or day < 0 or day > 6 or int(wk["start"]) + day < int(port.date()):
 		return ""
-	if not _hours_ok(s, fid, who, cap, port) or not _fits(s, wk, who, day, cap, port):
+	if not _hours_ok(s, fid, who, cap, port, int(wk["start"])) or not _fits(s, wk, who, day, cap, port):
 		return ""
 	Hours.person(s, wk, who, port)  # the fixed evenings of art and phase 1 placed first, as find does
 	var id := Hours.book(s, wk, {"what": "evening", "of": fid, "day": day, "from": FROM, "to": TO, "hours": {who: HOURS}, "slot_only": [who]}, cap, port)
 	if id == "":
 		return ""
-	Crew.book(s, fid, who, HOURS)
+	Crew.book_fixed(s, fid, who, HOURS, int(wk["start"]))
 	var ev: Dictionary = s.get_or_add("evenings", {"booked": {}, "audience": {}})
 	(ev.get_or_add("booked", {}) as Dictionary)[id] = {"firm": fid, "who": who, "week": int(wk["start"]), "day": day, "ticket": ticket(like, port), "state": "booked", "on": int(port.date())}
 	return id
@@ -141,7 +141,7 @@ static func _end(s: Dictionary, id: String, state: String, today: int) -> bool:
 	if not Hours.close(s, id, state):
 		return false
 	if state != "done" and (today < 0 or today == int(e.get("on", today))):
-		Crew.unbook(s, e["firm"], e["who"], HOURS)
+		Crew.unbook_fixed(s, e["firm"], e["who"], HOURS, int(e["week"]))  # V3: a later day it stays in the week's fixed hours
 	e["state"] = state
 	return true
 
@@ -192,8 +192,11 @@ static func _member_ok(reg: Dictionary, s: Dictionary, fid: String, who: String,
 	return not skills(reg, fid).is_empty() and s.get("firms", {}).has(fid) and Crew.has(s, fid, who) and _person_ok(port, who)
 
 
-static func _hours_ok(s: Dictionary, fid: String, who: String, cap: float, port: RefCounted) -> bool:
-	return float(Crew.hours_left_peek(s, fid, port, cap).get(who, 0.0)) >= HOURS
+## P5 B2 review (V3): the 1.5 hours come from the weekly hours of the
+## calendar week of the evening, shared with lessons and ordinary work:
+## admitted if fixed + ordinary + 1.5 <= H of that week (Crew.fixed_room).
+static func _hours_ok(s: Dictionary, fid: String, who: String, cap: float, port: RefCounted, ws: int) -> bool:
+	return Crew.fixed_room(s, fid, who, ws, port, cap) >= HOURS
 
 
 ## On a temporary copy of the week (as Hours.find_peek): the fixed evenings

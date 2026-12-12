@@ -52,11 +52,14 @@ static func buy(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCoun
 
 
 ## One week. Returns {close: bool, why, book line}.
-static func week(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCounted) -> Dictionary:
+## P5 B2 review (V3): `fresh` false when the stretch was already reset by
+## Services.week before the fixed bookings of the night (Crew.reset).
+static func week(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCounted, fresh: bool = true) -> Dictionary:
 	var fid: String = firm["id"]
 	var d := data_of(s, fid)
 	var cap := float(caps.data["hours_cap"])
-	d["used"] = {}
+	if fresh:
+		Crew.reset(s, fid)
 	var refused := 0
 	for o: Dictionary in Orders.live(s, fid).duplicate():
 		if o["state"] == "requested":
@@ -123,13 +126,14 @@ static func _paid(s: Dictionary, fid: String) -> int:
 	return int(s["firms"][fid].get("sales", 0))
 
 
-## Helpers and apprentices are paid their hours at market value; owners are
+## Helpers and apprentices are paid their ordinary hours ("used" less the
+## fixed bookings of lessons and evenings) at market value; owners are
 ## not, they share what is left.
 static func _wages(s: Dictionary, firm: Dictionary, caps: RefCounted, port: RefCounted) -> int:
 	var d: Dictionary = s["firms"][firm["id"]]
 	var total := 0
 	for c: Dictionary in Crew.members(s, firm["id"]):
-		var h := float(d["used"].get(c["who"], 0.0))
+		var h := float(d["used"].get(c["who"], 0.0)) - float(d.get("fixed", {}).get(c["who"], 0.0))  # V3: fixed hours are not paid
 		if c["role"] == "owner" or h <= 0.0:
 			continue
 		var who: Dictionary = port.person(c["who"])

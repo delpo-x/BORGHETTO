@@ -484,8 +484,9 @@ class FakeSkills extends RefCounted:
 class FakeFirms extends RefCounted:
 	var w: Node
 	var caps: RefCounted
+	var on := true
 	func services_on() -> bool:
-		return true
+		return on
 	func _work() -> Dictionary:
 		return w.enterprise.get("work", {})
 
@@ -506,6 +507,7 @@ class FakeWorld extends Node:
 	var clock := FakeClock.new()
 	var _skills := FakeSkills.new()
 	var _firms: RefCounted
+	var _artists: RefCounted  # V3: the desk books the evenings through it
 	func living() -> Array:
 		return people_by_id.values().filter(func(p: Dictionary) -> bool: return not p.get("deceased", false))
 	func quirk_today(p: Dictionary) -> String:
@@ -524,6 +526,7 @@ class FakeWorld extends Node:
 
 var fw: Node
 var ar: RefCounted
+var span0 := 7
 
 
 func _villager(id: String, hh: String, extra: Dictionary = {}) -> Dictionary:
@@ -534,6 +537,7 @@ func _villager(id: String, hh: String, extra: Dictionary = {}) -> Dictionary:
 
 ## The firm of B1 with `me` a guitarist, in a small town of the fake world.
 func _town_world() -> void:
+	span0 = Calendar.span
 	_show()
 	fw = FakeWorld.new()
 	var f := FakeFirms.new()
@@ -549,9 +553,11 @@ func _town_world() -> void:
 		town.people[id] = {"account": "hh_v%d" % i, "age": 35, "skills": {}, "busy": 0.0, "fame": 50.0}
 		town.money["hh_v%d" % i] = 400000
 	ar = Artists.new(fw, ArtDesk.new(fw))
+	fw._artists = ar
 
 
 func _free_world() -> void:
+	Calendar.span = span0
 	if fw != null:
 		fw.free()
 		fw = null
@@ -568,30 +574,32 @@ func test_b2_book_from_artists() -> void:
 	d.s["firms"][fid]["crew"].append({"who": "player", "role": "owner", "hours": 10.0, "since": 0})
 	town.people["player"] = {"account": "hh_p", "age": 30, "skills": {"music": 90.0}, "busy": 0.0, "fame": 50.0}
 	d.s["firms"][fid]["crew"].append({"who": "v_0", "role": "helper", "hours": 10.0, "since": 0})
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	var ev: Dictionary = d.s["evenings"]["booked"]
 	assert_eq(ev.size(), 1, "una sola serata")
 	var id: String = ev.keys()[0]
 	assert_eq([ev[id]["who"], ev[id]["day"], ev[id]["ticket"], ev[id]["on"]], [me, 0, 80, 0], "al chitarrista, la prima sera, biglietto da tips.like")
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	assert_eq(d.s["evenings"]["booked"].size(), 1, "una serata in attesa per volta")
 	_free_world()
 
 
 ## D13, rule 2 (E7m): who played their own evening today gets no evening of a
 ## firm today, and nothing is written: register, bookings, the firm's hours.
-## Another day stays possible.
+## The next played day stays possible.
 func test_b2_d13_personal_first() -> void:
 	_town_world()
 	var before := _state()
-	ar._book_firms(d.s, town, 0, {me: true})
+	_book({me: true})
 	assert_eq(_state(), before, "nessuna scrittura: registro, serate, ore dell'impresa")
 	assert_false(Artists.may_book({"week": 0, "day": 0}, me, 0, {me: true}), "oggi no")
 	assert_true(Artists.may_book({"week": 0, "day": 1}, me, 0, {me: true}), "un altro giorno sì")
 	assert_true(Artists.may_book({"week": 0, "day": 0}, me, 0, {}), "chi non ha suonato, sì")
-	_evening_out([0])
-	ar._book_firms(d.s, town, 0, {me: true})
-	assert_eq(int(_ev(d.s["evenings"]["booked"].keys()[0])["day"]), 1, "la serata va al giorno dopo")
+	town.now = 1  # the next day played (one day a night)
+	_book({})
+	var ev: Dictionary = d.s["evenings"]["booked"]
+	assert_eq(ev.size(), 1, "il giorno dopo, sì")
+	assert_eq(int(ev[ev.keys()[0]]["day"]), 1, "per quel giorno")
 	_free_world()
 
 
@@ -600,7 +608,7 @@ func test_b2_d13_personal_first() -> void:
 ## keeps nobody.
 func test_b2_d13_firm_first() -> void:
 	_town_world()
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	var id: String = d.s["evenings"]["booked"].keys()[0]
 	assert_eq(Artists.busy_on(d.s["evenings"]["booked"], 0), {me: true}, "lunedì: niente serata personale")
 	assert_eq(Artists.busy_on(d.s["evenings"]["booked"], 1), {}, "martedì: possibile")
@@ -618,12 +626,12 @@ func test_b2_d13_firm_first() -> void:
 ## back once, no money, the reason in the log; it no longer keeps the day.
 func test_b2_recheck_cancels() -> void:
 	_town_world()
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	var id: String = d.s["evenings"]["booked"].keys()[0]
 	var money0: int = town.total()
 	var paid0: int = town.paid.size()
 	fw.people_by_id[me]["quirk"] = "sick"
-	var out: Dictionary = ar._firms_today(PackedStringArray(), town)
+	var out: Dictionary = _night()
 	assert_eq(_ev(id)["state"], "cancelled", "annullata")
 	assert_eq(Hours.booking(d.s, id)["b"]["state"], "cancelled", "nel registro")
 	assert_false((_wk()["slots"].get(me, {}) as Dictionary).has("0:3"), "fascia restituita")
@@ -631,7 +639,7 @@ func test_b2_recheck_cancels() -> void:
 	assert_eq([town.total(), town.paid.size()], [money0, paid0], "nessun pagamento")
 	assert_false(out["busy"].has(me), "la giornata è libera per la serata personale")
 	assert_false(out["seen"], "nessuna serata vista")
-	ar._firms_today(PackedStringArray(), town)
+	_night()
 	assert_near(_used(), 0.0, 0.0001, "mai due volte")
 	_free_world()
 
@@ -640,13 +648,13 @@ func test_b2_recheck_cancels() -> void:
 func test_b2_recheck_dead_or_away() -> void:
 	for how: String in ["dead", "away"]:
 		_town_world()
-		ar._book_firms(d.s, town, 0, {})
+		_book()
 		var id: String = d.s["evenings"]["booked"].keys()[0]
 		if how == "dead":
 			fw.people_by_id[me]["deceased"] = true
 		else:
 			fw.people_by_id[me]["where"] = "bld_altrove"
-		ar._firms_today(PackedStringArray(), town)
+		_night()
 		assert_eq(_ev(id)["state"], "cancelled", "annullata: %s" % how)
 		_free_world()
 
@@ -655,11 +663,11 @@ func test_b2_recheck_dead_or_away() -> void:
 ## audience only among who knows of it; played once, then done.
 func test_b2_play_seen() -> void:
 	_town_world()
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	var id: String = d.s["evenings"]["booked"].keys()[0]
 	for i in 12:  # everyone knows of it: a direct link with the performer
 		fw.links[FakeWorld.NpcInteractions.key("v_%d" % i, me)] = {"warmth": {"v_%d" % i: 100}}
-	var out: Dictionary = ar._firms_today(PackedStringArray(), town)
+	var out: Dictionary = _night()
 	assert_true(out["seen"], "la serata vista è quella d'impresa")
 	var g: Dictionary = fw.estate["gig"]
 	assert_eq([g["id"], g["booking"], g["start"], g["end"], g["place"]], [me, id, 1140, 1230, "bar"], "serata vista dalle 19:00 alle 20:30")
@@ -682,12 +690,12 @@ func test_b2_one_evening_a_day_each() -> void:
 	fw.people_by_id["p_2"] = _villager("p_2", "hh_q", {"art": {"id": "guitar"}, "gear": ["obj_guitar"], "skills": {"guitar": 60.0, "music": 60.0}})
 	town.people["p_2"] = {"account": "hh_q", "age": 40, "skills": {}, "busy": 0.0, "fame": 50.0}
 	d.s["firms"][fid]["crew"].append({"who": "p_2", "role": "helper", "hours": 10.0, "since": 0})
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	assert_eq(d.s["evenings"]["booked"].size(), 2, "due serate lo stesso giorno")
 	for i in 12:
 		fw.links[FakeWorld.NpcInteractions.key("v_%d" % i, me)] = {"warmth": {"v_%d" % i: 100}}
 	fw.economy = {}
-	var out: Dictionary = ar._firms_today(PackedStringArray(), town)
+	var out: Dictionary = _night()
 	var aud: Dictionary = d.s["evenings"]["audience"]["0"]
 	var seen := {}
 	for p: Dictionary in out["there"]:
@@ -722,7 +730,7 @@ func test_b2_aware() -> void:
 ## exactly the listeners of today.
 func test_b2_audience() -> void:
 	_town_world()
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	var id: String = d.s["evenings"]["booked"].keys()[0]
 	var e := _ev(id)
 	fw.links[FakeWorld.NpcInteractions.key("v_0", me)] = {"warmth": {}}
@@ -749,7 +757,7 @@ func test_b2_audience() -> void:
 ## missed before anything else, even with no economy.
 func test_b2_settle_from_the_desk_without_economy() -> void:
 	_town_world()
-	ar._book_firms(d.s, town, 0, {})
+	_book()
 	var id: String = d.s["evenings"]["booked"].keys()[0]
 	const Store := preload("res://scripts/core/config_store.gd")
 	var store: Store = (Engine.get_main_loop() as SceneTree).root.get_node("Config").get("store")
@@ -778,3 +786,101 @@ func test_b2_settle_from_the_desk_without_economy() -> void:
 	assert_eq(state, "missed", "persa anche senza economia")
 	assert_true(same, "una seconda volta non cambia niente")
 	_free_world()
+
+
+## Books as the game does: for today, date 0, the evening it then plays.
+func _book(played: Dictionary = {}) -> void:
+	ar._book_firms(d.s, town, int(town.now), played)
+
+
+## The port of a town where one night of play is `span` days of calendar,
+## as Calendar.weeks() gives it to Hours.advance.
+class SpanTown extends "res://tests/support/fake_town.gd":
+	var span := 7
+	func weeks() -> float:
+		return span / 7.0
+
+
+## The calendar (P5 B2 review): live_week runs the day a night of play lands
+## on, its evening included, and Hours.advance opens the register from that
+## day. So a firm books today's evening only, whatever days_per_played_day
+## is (1, 7, 14, 30, 60): never a later date, never a day jumped over.
+func test_b2_books_today_for_every_span() -> void:
+	for span: int in Calendar.SPANS:
+		before_each()
+		_town_world()
+		var st := SpanTown.new()
+		st.span = span
+		st.now = 0
+		st.people = town.people
+		st.money = town.money
+		town = st
+		d.s["hours"]["weeks"] = {}
+		d.s["hours"]["upto"] = -1
+		Hours.advance(d.s, town)
+		Calendar.span = span
+		ar._book_firms(d.s, town, 0, {})
+		var ev: Dictionary = d.s["evenings"]["booked"]
+		assert_eq(ev.size(), 1, "giorni per notte %d: una serata" % span)
+		var e: Dictionary = ev[ev.keys()[0]]
+		assert_eq([int(e["week"]) + int(e["day"]), int(e["on"])], [0, 0], "giorni per notte %d: per oggi, prenotata oggi" % span)
+		var dates := []
+		for wk: Dictionary in d.s["hours"]["weeks"].values():
+			for b: Dictionary in (wk["books"] as Dictionary).values():
+				dates.append(int(wk["start"]) + int(b["day"]))
+		assert_eq(dates, [0], "giorni per notte %d: nel registro solo oggi, nessuna data futura" % span)
+		_free_world()
+
+
+## Booked before it is played: one call of the day books today's evening and
+## plays it as tonight's evening; the next call does not book or play again.
+func test_b2_book_then_play_same_day() -> void:
+	_town_world()
+	var out: Dictionary = _night()
+	var ev: Dictionary = d.s["evenings"]["booked"]
+	assert_eq(ev.size(), 1, "prenotata")
+	var id: String = ev.keys()[0]
+	assert_true(out["seen"], "e già la serata di stasera")
+	assert_eq(fw.estate["gig"]["booking"], id, "proprio quella")
+	assert_true(out["busy"].has(me), "niente serata personale oggi (D13, regola 1)")
+	var used := _used()
+	var money0: int = town.total()
+	_night()
+	assert_eq(d.s["evenings"]["booked"].size(), 1, "nessuna seconda prenotazione")
+	assert_eq([_used(), town.total()], [used, money0], "né ore né soldi due volte")
+	fw.people_by_id[me]["where"] = Artists.BAR
+	ar._settle()
+	ar._settle()
+	assert_eq(_ev(id)["state"], "done", "suonata una volta")
+	assert_eq(_used(), used, "ore spese una volta")
+	_free_world()
+
+
+## No week of the register holds today: nothing at all is written.
+func test_b2_no_register_week_no_write() -> void:
+	_town_world()
+	d.s["hours"]["weeks"] = {}
+	var before := _state()
+	_book()
+	assert_eq(_state(), before, "nessuna settimana aperta: niente scritto")
+	assert_true(Artists.evening_of(d.s, 0).is_empty(), "nessuna serata possibile")
+	_free_world()
+
+
+## Services off: no booking, no playing, nothing written; artists.week as it
+## was (the personal evenings are not kept from anyone).
+func test_b2_services_off_nothing() -> void:
+	_town_world()
+	fw._firms.on = false
+	var before := _state()
+	var out: Dictionary = _night()
+	assert_eq(out, {"busy": {}, "there": [], "seen": false}, "nessun effetto")
+	assert_eq(_state(), before, "nessuna scrittura")
+	_free_world()
+
+
+## P5 B2 review (V3): one night as the game runs it: the evenings of today
+## booked in the cycle of the services, then played by artists.
+func _night() -> Dictionary:
+	ar.book_firms_today(town)
+	return ar._firms_today(PackedStringArray(), town)

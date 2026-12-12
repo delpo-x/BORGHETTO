@@ -31,52 +31,211 @@ static func ensure(s: Dictionary) -> Dictionary:
 	return s.get_or_add("hours", {"next": 1, "upto": -1, "weeks": {}})
 
 
-## Opens each calendar week of this stretch once, in order, and drops the
-## weeks that are over. A week is 7 dates from the first date of the stretch.
+## P5 B2 review (V3): the weeks of the register are calendar weeks, on a
+## fixed grid (their Monday, date % 7 == 0), so every date is in one week
+## only, whatever the span of the stretch. A week also keeps, by firm and
+## member, the hours of fixed bookings (lessons, evenings) and of ordinary
+## work given to it: "fixed" and "ord" {fid: {who: hours}}.
+static func grid(date: int) -> int:
+	return date - posmod(date, 7)
+
+
+## Days the stretch of this turn covers, from today.
+static func span_days(port: RefCounted) -> int:
+	return maxi(1, roundi(float(port.weeks()) * 7.0))
+
+
+## The date of the next turn: where the stretch of this turn ends.
+static func next_date(port: RefCounted) -> int:
+	return int(port.date()) + span_days(port)
+
+
+static func _new_week(ws: int) -> Dictionary:
+	return {"start": ws, "load": {}, "slots": {}, "books": {}, "unplaced": {}, "fixed": {}, "ord": {}}
+
+
+## Opens every calendar week the stretch of this turn touches, once, and
+## drops the weeks that are over. A register of an older version (weeks
+## from the date of each turn, which could overlap) is moved on the grid
+## first (to_grid).
 static func advance(s: Dictionary, port: RefCounted) -> void:
 	if off:
 		return
 	var h := ensure(s)
+	to_grid(s, port)
 	var start: int = port.date()
 	for k: String in (h["weeks"] as Dictionary).keys():
 		if int(h["weeks"][k]["start"]) + 7 <= start:
 			h["weeks"].erase(k)
-	for i in maxi(1, roundi(float(port.weeks()))):
-		var ws := start + 7 * i
-		if ws > int(h["upto"]):
-			h["weeks"][str(ws)] = {"start": ws, "load": {}, "slots": {}, "books": {}, "unplaced": {}}
-			h["upto"] = ws
+	var ws := grid(start)
+	while ws < start + span_days(port):
+		if not (h["weeks"] as Dictionary).has(str(ws)):
+			h["weeks"][str(ws)] = _new_week(ws)
+		h["upto"] = maxi(int(h["upto"]), ws)
+		ws += 7
 
 
 ## P2 4C M3: the week that will hold the first session of a cycle decided
 ## now. A cycle decided in this turn is booked by Lessons.book in the next
-## turn, after Hours.advance: so this applies advance's rule at the date of
-## the next turn and returns the first open week. The week from the register
-## if there is one, else a temporary one of the same form, never stored.
+## turn, after Hours.advance: the first open week then is the calendar week
+## of the date of the next turn. The week from the register if there is
+## one, else a temporary one of the same form, never stored.
 static func next_open(s: Dictionary, port: RefCounted) -> Dictionary:
 	var h: Dictionary = s.get("hours", {"upto": -1, "weeks": {}})
-	var at: int = int(port.date()) + roundi(float(port.weeks()) * 7.0)
-	var first := -1
-	for k: String in h["weeks"]:
-		var st := int(h["weeks"][k]["start"])
-		if st + 7 > at and (first < 0 or st < first):
-			first = st
-	for i in maxi(1, roundi(float(port.weeks()))):
-		var ws := at + 7 * i  # as advance: from the date of the turn
-		if ws > int(h["upto"]) and (first < 0 or ws < first):
-			first = ws
-	if first < 0:
-		return {}
+	var first := grid(next_date(port))
 	if (h["weeks"] as Dictionary).has(str(first)):
 		return h["weeks"][str(first)]
-	return {"start": first, "load": {}, "slots": {}, "books": {}, "unplaced": {}}
+	return _new_week(first)
+
+
+## The weeks the stretch of this turn touches: {week start: [days of the
+## stretch in it, days of it not yet played]}.
+static func touched(port: RefCounted) -> Dictionary:
+	var t: int = port.date()
+	var out := {}
+	for date in range(t, t + span_days(port)):
+		var ws := grid(date)
+		if not out.has(ws):
+			out[ws] = [0, ws + 7 - maxi(t, ws)]
+		out[ws][0] = int(out[ws][0]) + 1
+	return out
+
+
+static func _of(s: Dictionary, ws: int, what: String, fid: String, who: String) -> float:
+	var wk: Dictionary = s.get("hours", {}).get("weeks", {}).get(str(ws), {})
+	return float(wk.get(what, {}).get(fid, {}).get(who, 0.0))
+
+
+## Hours of fixed bookings of firm `fid` for `who` in the week `ws`.
+static func fixed_of(s: Dictionary, ws: int, fid: String, who: String) -> float:
+	return _of(s, ws, "fixed", fid, who)
+
+
+## Hours of ordinary work of firm `fid` given by `who` to the week `ws`.
+static func ord_of(s: Dictionary, ws: int, fid: String, who: String) -> float:
+	return _of(s, ws, "ord", fid, who)
+
+
+## Adds (or takes, with hours < 0) hours to "fixed" or "ord" of a week that
+## is open; never below 0. False if the week is not open.
+static func add_to(s: Dictionary, ws: int, what: String, fid: String, who: String, hours: float) -> bool:
+	var wk: Dictionary = s.get("hours", {}).get("weeks", {}).get(str(ws), {})
+	if wk.is_empty():
+		return false
+	var m: Dictionary = (wk.get_or_add(what, {}) as Dictionary).get_or_add(fid, {})
+	m[who] = snappedf(maxf(float(m.get(who, 0.0)) + hours, 0.0), 0.01)
+	return true
+
+
+## Splits `x` hours among weeks in proportion to their quotas `q` {ws:
+## hours}, in hundredths of an hour, by largest remainder: each week gets at
+## most its quota and the parts add up to x exactly (x <= the sum of q).
+## Ties go to the earlier week. Hours above the sum of the quotas, if any,
+## go to the last week, so that no hour is lost.
+static func split(q: Dictionary, x: float) -> Dictionary:
+	var ws: Array = q.keys()
+	ws.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) < int(b))
+	var cents := {}
+	var total := 0
+	for w: Variant in ws:
+		cents[w] = maxi(floori(float(q[w]) * 100.0 + 0.0001), 0)
+		total += int(cents[w])
+	var xc := maxi(roundi(x * 100.0), 0)
+	var over := maxi(xc - total, 0)
+	xc -= over
+	var out := {}
+	var rest: Array = []
+	var given := 0
+	for w: Variant in ws:
+		var a := (xc * int(cents[w])) / total if total > 0 else 0
+		out[w] = a
+		given += a
+		rest.append([(xc * int(cents[w])) % total if total > 0 else 0, w])
+	rest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and int(a[1]) < int(b[1])))
+	var r := xc - given
+	for e: Array in rest:
+		if r <= 0:
+			break
+		if int(out[e[1]]) < int(cents[e[1]]):
+			out[e[1]] = int(out[e[1]]) + 1
+			r -= 1
+	if over > 0 and not ws.is_empty():
+		out[ws[-1]] = int(out[ws[-1]]) + over
+	for w: Variant in ws:
+		out[w] = int(out[w]) / 100.0
+	return out
+
+
+## A register of an older version moved on the grid, once: each booking
+## goes to the calendar week of its date, with its slot; the evenings and
+## the sessions of lessons follow it; the fixed evenings of art and phase 1
+## are placed again when a person's load is made in the new week. Weeks
+## already on the grid are left as they are. Idempotent.
+static func to_grid(s: Dictionary, port: RefCounted) -> void:
+	var h: Dictionary = s.get("hours", {})
+	var old: Array = (h.get("weeks", {}) as Dictionary).values().filter(func(w: Dictionary) -> bool: return posmod(int(w["start"]), 7) != 0)
+	if old.is_empty():
+		return
+	old.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["start"]) < int(b["start"]))
+	for w: Dictionary in old:
+		h["weeks"].erase(str(w["start"]))
+	var ev: Dictionary = s.get("evenings", {}).get("booked", {})
+	var cycles: Dictionary = s.get("lessons", {}).get("cycles", {})
+	for w: Dictionary in old:
+		var ids: Array = (w["books"] as Dictionary).keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return int(a.substr(1)) < int(b.substr(1)))
+		for id: String in ids:
+			var b: Dictionary = w["books"][id]
+			if str(b["what"]).begins_with("fixed_"):
+				continue  # placed again with the person's load
+			var date := int(w["start"]) + int(b["day"])
+			var ws := grid(date)
+			if not (h["weeks"] as Dictionary).has(str(ws)):
+				h["weeks"][str(ws)] = _new_week(ws)
+			h["upto"] = maxi(int(h["upto"]), ws)
+			var nw: Dictionary = h["weeks"][str(ws)]
+			var old_key := "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))]
+			b["day"] = date - ws
+			var key := "%d:%d" % [int(b["day"]), slot_of(int(b["from"]))]
+			nw["books"][id] = b
+			for who: String in b["hours"]:
+				if str(w["slots"].get(who, {}).get(old_key, "")) == id and not (nw["slots"].get(who, {}) as Dictionary).has(key):
+					(nw["slots"].get_or_add(who, {}) as Dictionary)[key] = id
+			if ev.has(id):
+				ev[id]["week"] = ws
+				ev[id]["day"] = date - ws
+			if b["what"] == "lesson":
+				for cid: String in b["of"]:
+					var cw: Dictionary = cycles.get(cid, {}).get("weeks", {})
+					if cw.has(str(w["start"])) and str(cw[str(w["start"])].get("book", "")) == id:
+						var rec: Variant = cw[str(w["start"])]
+						cw.erase(str(w["start"]))
+						cw[str(ws) if not cw.has(str(ws)) else "%d:%s" % [ws, id]] = rec
+	for w: Dictionary in old:  # the hours of lessons into the load of the new weeks
+		for id: String in w["books"]:
+			var b: Dictionary = w["books"][id]
+			if str(b["what"]).begins_with("fixed_") or str(b["item"]) == "" or not b["state"] in ["booked", "done"]:
+				continue
+			var nw := _week_with(h, id)  # "day" is already the day of the new week
+			for who: String in b["hours"]:
+				if who in b.get("slot_only", []):
+					continue
+				var l := person(s, nw, who, port)
+				l[b["item"]] = snappedf(float(l[b["item"]]) + float(b["hours"][who]), 0.01)
+
+
+static func _week_with(h: Dictionary, id: String) -> Dictionary:
+	for k: String in h["weeks"]:
+		if (h["weeks"][k]["books"] as Dictionary).has(id):
+			return h["weeks"][k]
+	return {}
 
 
 ## P2 4C M2: find without writing anything. It runs find on a temporary
 ## week holding copies of the load and slots of the people asked only, with
 ## a temporary counter of ids: what find writes (fixed slots of someone not
 ## yet in the week) stays there and is dropped. Same answer as find.
-static func find_peek(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted, slot_only: Array = []) -> Dictionary:
+static func find_peek(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted, slot_only: Array = [], not_before: int = -1) -> Dictionary:
 	var tw := {"start": wk["start"], "load": {}, "slots": {}, "books": {}, "unplaced": {}}
 	for who: String in people:
 		if (wk["load"] as Dictionary).has(who):
@@ -84,7 +243,7 @@ static func find_peek(s: Dictionary, wk: Dictionary, people: Array, minutes: int
 		if (wk["slots"] as Dictionary).has(who):
 			tw["slots"][who] = (wk["slots"][who] as Dictionary).duplicate()
 	var ts := {"firms": s.get("firms", {}), "hours": {"next": 1, "upto": -1, "weeks": {}}}
-	return find(ts, tw, people, minutes, hours, cap, port, slot_only)
+	return find(ts, tw, people, minutes, hours, cap, port, slot_only, not_before)
 
 
 ## The open weeks that are over by today, oldest first: their bookings can
@@ -195,15 +354,17 @@ static func can(wk: Dictionary, who: String, day: int, from: int, to: int, port:
 
 ## The first stretch of `minutes` in which all of `people` are free, day by
 ## day, slot by slot, from the start of the slot in steps of half an hour.
-## {day, slot, from, to}; {} if none.
-static func find(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted, slot_only: Array = []) -> Dictionary:
+## {day, slot, from, to}; {} if none. Only days from `not_before` (a date;
+## -1: today), as a calendar week can be partly played already.
+static func find(s: Dictionary, wk: Dictionary, people: Array, minutes: int, hours: Dictionary, cap: float, port: RefCounted, slot_only: Array = [], not_before: int = -1) -> Dictionary:
+	var first := maxi(0, (int(port.date()) if not_before < 0 else not_before) - int(wk["start"]))
 	for who: String in people:
 		if who in slot_only:  # P2 4C M1: as book, the hours are those given to the firm; the fixed slots are placed
 			person(s, wk, who, port)
 			continue
 		if total_room(s, wk, who, cap, port) < float(hours.get(who, 0.0)):
 			return {}
-	for day in 7:
+	for day in range(first, 7):
 		for i in SLOTS.size():
 			var from := int(SLOTS[i][0])
 			while from + minutes <= int(SLOTS[i][1]):

@@ -30,10 +30,16 @@ func test_proof_c_without_catalogues() -> void:
 	_run(true)
 
 
-## P2 step 2 (R6): the register of hours changes nothing in D-180. The same
-## proof with and without it: every firm and member has the same hours left
-## before every week, and after every week the firms are the same, hirings,
-## orders taken or refused, hours used and outcomes included.
+## P2 step 2 (R6), changed by the P5 B2 review (V3). Before V3 the register
+## changed nothing in D-180 and the two runs were the same week by week.
+## V3 changes that on purpose, with the register only: the weekly hours are
+## shared by calendar week between fixed bookings (lessons, before the
+## ordinary work) and ordinary work, so from the first lessons on the two
+## runs part. What still holds: the first week, before any lesson, is the
+## same; the hours left before each week are the same with and without the
+## register (_same_hours); and in every calendar week of the register no
+## member gives a firm more than their weekly hours, fixed and ordinary
+## together (over).
 func test_hours_register_leaves_d180_as_it_was() -> void:
 	for empty: bool in [false, true]:
 		Hours.off = true
@@ -43,12 +49,34 @@ func test_hours_register_leaves_d180_as_it_was() -> void:
 		Hours.off = false
 		trace = []
 		checked = 0
+		over = []
+		weeks_seen = 0
 		_run(empty)
 		assert_eq(trace.size(), before.size(), "26 settimane in tutti e due i casi")
-		for i in trace.size():
-			assert_true(trace[i] == before[i], "settimana %d uguale con e senza registro (%s)" % [i + 1, "C" if empty else "B"])
+		assert_true(trace[0] == before[0], "prima settimana uguale con e senza registro (%s)" % ["C" if empty else "B"])
 		assert_true(checked > 0, "ore confrontate membro per membro")
-		print("    registro ore: 26 settimane identiche, %d confronti di ore per membro" % checked)
+		assert_true(weeks_seen > 0, "settimane del registro controllate")
+		assert_eq(over, [], "mai oltre le ore settimanali, fisse e ordinarie insieme (%s)" % ["C" if empty else "B"])
+		print("    registro ore V3: %d confronti di ore per membro, %d settimane-membro entro il tetto" % [checked, weeks_seen])
+
+
+var over: Array = []
+var weeks_seen := 0
+
+
+## V3: in every open week, fixed + ordinary of a member for a firm is at
+## most their weekly hours for it (crew "hours", the top of H).
+func _within_weeks(d: RefCounted) -> void:
+	if not Hours.on(d.s):
+		return
+	for k: String in d.s["hours"]["weeks"]:
+		var wk: Dictionary = d.s["hours"]["weeks"][k]
+		for fid: String in d.s["firms"]:
+			for c: Dictionary in d.s["firms"][fid]["crew"]:
+				var used := Hours.fixed_of(d.s, int(wk["start"]), fid, c["who"]) + Hours.ord_of(d.s, int(wk["start"]), fid, c["who"])
+				weeks_seen += 1
+				if used > float(c["hours"]) + 0.001:
+					over.append([k, fid, c["who"], used, c["hours"]])
 
 
 func test_impossible_ones_say_why() -> void:
@@ -94,6 +122,7 @@ func _run(empty: bool) -> void:
 		_same_hours(d, town)
 		d.week()
 		trace.append(_state(d))
+		_within_weeks(d)
 	assert_eq(town.total(), start, "nessun soldo creato o perso")
 	assert_eq(d.faults.size(), 0, ", ".join(d.faults))
 	var lines: Array = []
@@ -119,20 +148,24 @@ func _run(empty: bool) -> void:
 	assert_true(working >= 1, "almeno un'attività lavora")
 
 
-## Before a week: for every firm and member, the hours left from the register
-## and from the old reckoning are the same number.
+## Before a week. Before V3: the hours left from the register and from the
+## old reckoning were the same number. V3 (P5 B2 review): with the register
+## the hours of a stretch are the quotas of the calendar weeks it touches,
+## so they are no longer weekly hours times the weeks of the stretch; what
+## holds is that they are never below 0 and never above the weekly hours of
+## each week touched, added up.
 func _same_hours(d: RefCounted, town: RefCounted) -> void:
 	if not Hours.on(d.s):
 		return
 	var cap := float(caps.data["hours_cap"])
+	var touched := Hours.touched(town).size()
 	for fid: String in d.s["firms"]:
-		var with_reg := Crew.hours_left(d.s, fid, town, cap)
-		Hours.off = true
-		var old := Crew.hours_left(d.s, fid, town, cap)
-		Hours.off = false
-		assert_eq(with_reg, old, "ore rimaste di %s uguali con il registro" % fid)
+		var with_reg := Crew.hours_left_peek(d.s, fid, town, cap)
+		for c: Dictionary in d.s["firms"][fid]["crew"]:
+			if with_reg.has(c["who"]):
+				var h := float(with_reg[c["who"]])
+				assert_true(h >= 0.0 and h <= float(c["hours"]) * touched + 0.001, "ore rimaste di %s per %s entro le settimane toccate: %.2f" % [fid, c["who"], h])
 		checked += with_reg.size()
-
 
 ## The firms' state with the register's own part left out.
 func _state(d: RefCounted) -> String:
@@ -140,4 +173,7 @@ func _state(d: RefCounted) -> String:
 	s.erase("hours")
 	s.erase("v")
 	s.erase("evenings")  # P5 B4a: born empty with the register, like "hours" and "v"
+	for fid: String in s.get("firms", {}):  # P5 B2 review (V3): the counters of the register
+		for k: String in ["fixed", "quota", "recorded"]:
+			(s["firms"][fid] as Dictionary).erase(k)
 	return JSON.stringify([s, d.reg, d.seen, d.closed, d.town.paid], "", true)

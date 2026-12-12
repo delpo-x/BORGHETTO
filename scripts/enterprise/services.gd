@@ -90,7 +90,12 @@ static func to_v3(s: Dictionary) -> void:
 
 
 ## The week of every firm by orders. Returns {closed: [[fid, why]], lines}.
-static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted) -> Dictionary:
+## P5 B2 review (V3): the fixed bookings of the night come before the
+## ordinary work. Each open firm starts its stretch (Crew.reset), then the
+## sessions of lessons are booked, then `commit` (the caller's fixed
+## bookings, as the evenings of artists), then each firm works its orders
+## with what is left, and the ordinary hours are given to their weeks.
+static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCounted, commit: Callable = Callable()) -> Dictionary:
 	if not Hours.off:  # P2 step 2: a save of version 2 gets an empty register
 		migrate(s)
 		Lessons.settle(reg, s, caps, port)  # the weeks that are over, before they go
@@ -104,16 +109,29 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 			if Registry.by_orders(f) and f["state"] == "open":
 				open[f["id"]] = true
 		bought = caps.products.households_week(s, open, port, port.households())
+	var working: Array = []
 	for f: Dictionary in reg["firms"].duplicate():
 		if not Registry.by_orders(f) or f["state"] != "open":
 			continue
 		if not s["firms"].has(f["id"]):
 			Manager.found(s, f, port, {})
+		Crew.reset(s, f["id"])
+		working.append(f)
+	if not Hours.off:
+		Lessons.book(reg, s, caps, port)  # fixed bookings first: lessons, then the caller's
+	if commit.is_valid():
+		commit.call()
+	var cap := float(caps.data["hours_cap"])
+	for f: Dictionary in working:
+		if f["state"] != "open":
+			continue
 		if port.person(f["owner"]).is_empty():
 			Manager.close(s, f, caps, port, "owner_gone")
 			closed.append([f["id"], "owner_gone"])
 			continue
-		var r := Manager.week(s, f, caps, port)
+		var r := Manager.week(s, f, caps, port, false)
+		if not Hours.off:
+			Crew.record(s, f["id"], port, cap)
 		lines[f["id"]] = r["line"]
 		if r["close"]:
 			Manager.close(s, f, caps, port, r["why"])
@@ -122,6 +140,4 @@ static func week(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 	var asks: Dictionary = s.get("asks", {})
 	for k: String in asks:  # an average over about look_weeks weeks
 		asks[k] = snappedf(float(asks[k]) * (1.0 - 1.0 / float(caps.data["founding"]["look_weeks"])), 0.01)
-	if not Hours.off:
-		Lessons.book(reg, s, caps, port)  # after the firms: lessons take the hours left
 	return {"closed": closed, "lines": lines, "bought": bought}

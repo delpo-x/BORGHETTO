@@ -129,7 +129,7 @@ static func ways(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 			if not affordable(int(q["price"]), money, port):
 				seen["dear"] = int(seen.get("dear", 0)) + 1
 				continue  # cannot pay a stretch of it
-			if not can_meet(s, caps, port, t, who, true, float(Crew.hours_left_peek(s, f["id"], port, cap).get(t, 0.0))):  # P2 4C M4
+			if not can_meet(s, caps, port, t, who, true, Crew.fixed_room(s, f["id"], t, int(Hours.next_open(s, port)["start"]), port, cap) if Hours.on(s) else float(Crew.hours_left_peek(s, f["id"], port, cap).get(t, 0.0))):  # P2 4C M4; V3: room of that week
 				seen["firm_time"] = int(seen.get("firm_time", 0)) + 1
 				continue
 			seen["firm"] = int(seen.get("firm", 0)) + 1
@@ -155,7 +155,7 @@ static func can_meet(s: Dictionary, caps: RefCounted, port: RefCounted, tutor_id
 	if firm and tutor_room < hw:
 		return false
 	var need := {tutor_id: 0.0 if firm else hw, who: hw}
-	return not Hours.find_peek(s, wk, [tutor_id, who], roundi(hw * 60.0), need, cap, port, [tutor_id] if firm else []).is_empty()
+	return not Hours.find_peek(s, wk, [tutor_id, who], roundi(hw * 60.0), need, cap, port, [tutor_id] if firm else [], Hours.next_date(port)).is_empty()
 
 
 ## P2 4C P4: the D-180 room a founder will have for a new firm: the hours
@@ -437,11 +437,12 @@ static func book(reg: Dictionary, s: Dictionary, caps: RefCounted, port: RefCoun
 			while i < all.size():
 				var part: Array = all.slice(i, i + size)
 				if not _session(s, caps, port, wk, part, cap):
+					var whole := int(wk["start"]) >= int(port.date())  # V3: a week partly played may have no stretch left; the next one is tried
 					if part.size() > 1:
 						for c: Dictionary in part:
-							if not _session(s, caps, port, wk, [c], cap):
+							if not _session(s, caps, port, wk, [c], cap) and whole:
 								_no_time(s, caps, port, c, wk)
-					else:
+					elif whole:
 						_no_time(s, caps, port, part[0], wk)
 				i += size
 
@@ -477,7 +478,7 @@ static func _no_time(s: Dictionary, caps: RefCounted, port: RefCounted, c: Dicti
 	var hw := float(_d(caps)["hours_week"])
 	var tutor_short := false
 	if c["way"] == "firm":
-		tutor_short = float(Crew.hours_left(s, c["firm"], port, cap).get(c["tutor"], 0.0)) < hw
+		tutor_short = Crew.fixed_room(s, c["firm"], c["tutor"], int(wk["start"]), port, cap) < hw
 	else:
 		tutor_short = Hours.total_room(s, wk, c["tutor"], cap, port) < hw
 	if not tutor_short:  # hours, but no stretch of them free in the week
@@ -490,7 +491,7 @@ static func _session(s: Dictionary, caps: RefCounted, port: RefCounted, wk: Dict
 	var c0: Dictionary = part[0]
 	var t: String = c0["tutor"]
 	if c0["way"] == "firm":
-		if float(Crew.hours_left(s, c0["firm"], port, cap).get(t, 0.0)) < hw:
+		if Crew.fixed_room(s, c0["firm"], t, int(wk["start"]), port, cap) < hw:  # V3: the hours of that week, fixed and ordinary
 			return false
 	var hours := {t: hw}
 	var need := {t: 0.0 if c0["way"] == "firm" else hw}
@@ -512,7 +513,7 @@ static func _session(s: Dictionary, caps: RefCounted, port: RefCounted, wk: Dict
 	if id == "":
 		return false
 	if c0["way"] == "firm":
-		Crew.book(s, c0["firm"], t, hw)
+		Crew.book_fixed(s, c0["firm"], t, hw, int(wk["start"]))
 	for c: Dictionary in part:
 		c["weeks"][str(wk["start"])] = {"book": id, "share": _share(caps, c, part.size()), "n": part.size(), "state": "booked"}
 	return true

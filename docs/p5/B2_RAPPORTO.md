@@ -89,10 +89,18 @@ Test senza scenario integrato: E8, E11 e E25 non hanno ancora un mondo intero co
 
 ## 6. Impronte
 
-In corso al momento del push (12 esecuzioni, OFF 104, ON 104 e ON 260, semi 1–4). Il confronto con i riferimenti di B4a sarà aggiunto con un commit successivo. Finché non c'è, questa verifica è da considerare **non eseguita**.
+Tutte e 12 le impronte sono identiche ai riferimenti di B4a, con 0 problemi e 0 errori di script in ogni esecuzione. Le esecuzioni girano una alla volta con `b2_all.sh` (`b0_run.sh`); i risultati sono in `b2/times.csv`.
 
+| Stato | Seme 1 | Seme 2 | Seme 3 | Seme 4 |
+|---|---|---|---|---|
+| OFF 104 | `9a0d8e12c541` | `3c2223d6444e` | `60cdc969b4a5` | `83181ce6a52c` |
+| ON 104 | `6c3df9a8727c` | `7fa3ae288499` | `efd5ad095114` | `165e062aa61c` |
+| ON 260 | `3e732ec00154` | `6563e76bbdd4` | `84461d61c3c4` | `154e64c717e8` |
 
+Questo è il risultato atteso: il villaggio di prova non ha imprese che offrono musica, quindi non viene prenotata nessuna serata e B2 non cambia la simulazione. Le impronte non provano che le serate funzionino in un villaggio reale: quello lo coprono i test della §5.
+
+Interruzione: la prima esecuzione di ON 260 seme 3 si è fermata a metà (exit code 4). Il suo log è conservato come `b2/m_on_260_3_1.interrotto.log`. Ho rilanciato solo i semi 3 e 4. In `times.csv` c'erano anche due righe vuote, lasciate da un mio rilancio partito con un percorso sbagliato senza avviare Godot: le ho tolte.
 
 ## 7. Stato Git
 
-Ramo `wip/p5-b2`, creato da `fase2/servizi` a `12b66d6`, con un unico commit WIP che contiene B0, B4a, B1 e B2, nessuno dei quali committato prima. B2 è ancora da revisionare. Esclusi i 3 file `art_ref/*.png.import`. `main` e `358ddb4` non sono stati toccati. Nessun merge e nessuna PR.
+Ramo `wip/p5-b2`, creato da `fase2/servizi` a `12b66d6`, con un unico commit WIP che contiene B0, B4a, B1 e B2, nessuno dei quali committato prima. B2 è ancora da revisionare. Le impronte sono state completate dopo il push: il loro esito è in questo rapporto aggiornato, non ancora committato. Esclusi i 3 file `art_ref/*.png.import`. `main` e `358ddb4` non sono stati toccati. Nessun merge e nessuna PR.

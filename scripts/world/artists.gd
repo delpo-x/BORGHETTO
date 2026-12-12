@@ -263,8 +263,9 @@ func _firms_today(news: PackedStringArray, port: RefCounted = null) -> Dictionar
 	if port == null:
 		port = ServicesPort.new(w)
 	var today := int(port.date())
-	_play_firms(s, port, today, out, news)
-	_book_firms(s, port, today, {})  # nobody has played their own evening yet: rule 2 holds by the order
+	# P5 B2 review (V3): the evenings of today were booked earlier in the night,
+	# by book_firms_today in the cycle of the services, before the firms' work
+	_play_firms(s, port, today, out, news)  # the evenings of today, those just booked included
 	out["busy"] = busy_on(s.get("evenings", {}).get("booked", {}), today)
 	return out
 
@@ -278,6 +279,20 @@ static func busy_on(booked: Dictionary, date: int) -> Dictionary:
 		if int(e["week"]) + int(e["day"]) == date and e["state"] in ["booked", "done"]:
 			out[e["who"]] = true
 	return out
+
+
+## The evening of today's date, as Evenings.book takes it ({week, day, from,
+## to}), if a week of the register holds it; else {}. A night of play jumps
+## days_per_played_day days of calendar and live_week then runs the day it
+## lands on, its evening at 19:00 included: today is the only evening of the
+## calendar the game will play, the days jumped over are never played. So a
+## firm books for today only, never a later date. Reads only.
+static func evening_of(s: Dictionary, date: int) -> Dictionary:
+	for k: String in (s.get("hours", {}).get("weeks", {}) as Dictionary):
+		var start := int(s["hours"]["weeks"][k]["start"])
+		if date >= start and date < start + 7:
+			return {"week": start, "day": date - start, "from": Evenings.FROM, "to": Evenings.TO}
+	return {}
 
 
 ## An evening of a firm `at` may be booked for `who` unless it falls today
@@ -396,9 +411,29 @@ func _has_evening(s: Dictionary, who: String) -> bool:
 	return false
 
 
-## Each member who may perform and has no evening waiting gets the first free
-## evening of the open week. The player is left out: their music is their own.
+## P5 B2 review (V3): the bookings of today's evenings of firms, called by
+## enterprise_desk in the night's cycle of the services, after the lessons
+## and before the firms' ordinary work, so that an evening is a fixed booking
+## of the week. Nobody has played their own evening yet: rule 2 holds by the
+## order. With the services off nothing happens.
+func book_firms_today(port: RefCounted = null) -> void:
+	if not w._firms.services_on() or Hours.off:
+		return
+	var s: Dictionary = w._firms._work()
+	if s.is_empty() or not _any_show(s):
+		return
+	if port == null:
+		port = ServicesPort.new(w)
+	_book_firms(s, port, int(port.date()), {})
+
+
+## Each member who may perform and has no evening waiting gets the evening of
+## today, if the open register holds today and it fits; never a later date
+## (see evening_of). The player is left out: their music is their own.
 func _book_firms(s: Dictionary, port: RefCounted, today: int, played: Dictionary) -> void:
+	var at := evening_of(s, int(port.date()))
+	if at.is_empty():
+		return
 	var cap := float(w._firms.caps.data["hours_cap"])
 	var like := int(desk.art.data["tips"]["like"])
 	for f: Dictionary in w.enterprise.get("firms", []):
@@ -409,8 +444,7 @@ func _book_firms(s: Dictionary, port: RefCounted, today: int, played: Dictionary
 		for who: String in Evenings.performers(w.enterprise, s, fid, port, ok):
 			if _has_evening(s, who):
 				continue
-			var at := Evenings.propose(w.enterprise, s, fid, who, cap, port)
-			if at.is_empty() or not may_book(at, who, today, played):
+			if not may_book(at, who, today, played):
 				continue
 			var id := Evenings.book(w.enterprise, s, fid, who, at, like, cap, port)
 			if id != "":
