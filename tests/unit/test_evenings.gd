@@ -41,11 +41,14 @@ func _notification(what: int) -> void:
 		Hours.off = off_was
 
 
-func _show(hours: float = 20.0) -> void:
+## `owner` (E24): someone else owns the firm and `me` is its employee.
+func _show(hours: float = 20.0, owner: String = "") -> void:
 	var def := {"title": "Intrattenimento", "need": "leisure", "steps": [{"do": "travel", "to": "client"}, {"do": "entertain", "skill": "music"}]}
-	var f: Dictionary = d.found([def], [[me, 10000, hours]], 0)
+	var f: Dictionary = d.found([def], [[me if owner == "" else owner, 10000, hours]], 0)
 	assert_false(f.is_empty(), "impresa aperta")
 	fid = f["id"]
+	if owner != "":
+		d.s["firms"][fid]["crew"].append({"who": me, "role": "helper", "hours": hours, "since": 0})
 	Hours.advance(d.s, town)
 
 
@@ -539,9 +542,9 @@ func _villager(id: String, hh: String, extra: Dictionary = {}) -> Dictionary:
 
 
 ## The firm of B1 with `me` a guitarist, in a small town of the fake world.
-func _town_world() -> void:
+func _town_world(owner: String = "") -> void:
 	span0 = Calendar.span
-	_show()
+	_show(20.0, owner)
 	fw = FakeWorld.new()
 	var f := FakeFirms.new()
 	f.w = fw
@@ -899,8 +902,8 @@ var acc := ""  # the firm's account
 
 ## The town of B2 with money: every family 4000 euro, the firm and the bar at
 ## zero, and p_fam in the performer's family. Everyone knows of the evening.
-func _b3() -> String:
-	_town_world()
+func _b3(owner: String = "") -> String:
+	_town_world(owner)
 	fw._purse = Purse.new()
 	fw._purse.load_default()
 	fw.people_by_id["p_fam"] = _villager("p_fam", "hh_p")
@@ -1218,3 +1221,115 @@ func test_b4b_e18_missed_survives_load() -> void:
 	Evenings.settle(d.s, town)
 	assert_eq(_state(), after, "chiudere di nuovo non cambia niente")
 	assert_eq(Evenings.play(d.reg, d.s, id), {}, "una persa non si paga mai")
+
+
+## ---- Before B5: integrated scenarios for E8, E11, E24, E25 ----
+
+## E24: the performer is an employee. The evening pays the firm; the
+## employee gets no row for it, only the existing wage on ordinary hours
+## (the 1.5 fixed hours of the evening are not paid), and no share of the
+## profit, which goes to the owners only.
+func test_pre_b5_e24_employee_performer() -> void:
+	town.people["p_o"] = {"account": "hh_o", "age": 50, "skills": {}, "busy": 0.0, "fame": 0.0}
+	town.money["hh_o"] = 400000
+	var id := _b3("p_o")
+	assert_eq(Crew.members(d.s, fid).filter(func(c: Dictionary) -> bool: return c["who"] == me)[0]["role"], "helper", "me è dipendente")
+	assert_eq(_ev(id)["who"], me, "la serata è del dipendente")
+	var out := _play()
+	assert_true(out["there"].size() > 0, "pubblico")
+	assert_eq(_ev(id)["state"], "done", "suonata")
+	assert_true(_bal(acc) > 0, "l'impresa incassa")
+	assert_eq(_rows(func(r: Dictionary) -> bool: return r["to"] == "hh_p").size(), 0, "nessuna riga di compenso al dipendente per la serata")
+	assert_near(float(d.s["firms"][fid]["fixed"].get(me, 0.0)), 1.5, 0.001, "1,5 ore fisse della serata")
+	var firm := Registry.firm(d.reg, fid)
+	town.money[firm["account"]] = 1000000
+	assert_eq(Manager._wages(d.s, firm, caps, town), 0, "le ore della serata non si pagano")
+	Crew.book(d.s, fid, me, 3.0)
+	assert_eq(Manager._wages(d.s, firm, caps, town), int(3.0 * town.hour_value(Manager._main_skill(d.s, fid, town, me), town.skill(me, Manager._main_skill(d.s, fid, town, me)))), "solo il salario delle ore ordinarie")
+	assert_eq(Registry.split(firm, 10000).map(func(x: Array) -> String: return x[0]), ["p_o"], "gli utili vanno solo ai titolari")
+	_free_world()
+
+
+## E8: who does not know of the evening is not in its audience and pays no
+## ticket, even at the bar; who knows of it may be.
+func test_pre_b5_e8_unaware_not_in_audience() -> void:
+	var id := _b3()
+	for i in range(6, 12):  # v_6..v_11: no link, no family of a member, never at the bar by day
+		fw.links.erase(FakeWorld.NpcInteractions.key("v_%d" % i, me))
+	var out: Dictionary = _night()
+	var aud: Dictionary = d.s["evenings"]["audience"].get("0", {})
+	for i in range(6, 12):
+		assert_false(aud.has("v_%d" % i), "v_%d non al corrente: fuori dal pubblico" % i)
+	assert_true(aud.keys().any(func(k: String) -> bool: return int(k.substr(2)) < 6), "chi è al corrente può esserci")
+	for i in 12:  # everyone at the bar when it is played
+		fw.people_by_id["v_%d" % i]["where"] = Artists.BAR
+	fw.people_by_id[me]["where"] = Artists.BAR
+	ar._settle()
+	for i in range(6, 12):
+		var hh := "hh_v%d" % i
+		assert_eq(_rows(func(r: Dictionary) -> bool: return r["from"] == hh and r["reason"] == "biglietto").size(), 0, "%s: nessun biglietto" % hh)
+	assert_eq(_ev(id)["state"], "done", "suonata")
+	assert_true(out["there"].size() > 0, "pubblico (%d)" % out["there"].size())
+	_free_world()
+
+
+## E11: the seen evening pays only who is really there at its hour
+## (npc_where), once: a listener of the audience gone home pays nothing.
+func test_pre_b5_e11_seen_pays_only_present_once() -> void:
+	var id := _b3()
+	var out: Dictionary = _night()
+	assert_true(out["there"].size() >= 2, "almeno due spettatori (%d)" % out["there"].size())
+	var gone: Dictionary = out["there"][0]
+	fw.people_by_id[me]["where"] = Artists.BAR
+	for o: Dictionary in out["there"]:
+		fw.people_by_id[o["id"]]["where"] = Artists.BAR
+	fw.people_by_id[gone["id"]]["where"] = gone["home"]  # in the audience, but at home at 19:00
+	ar._settle()
+	assert_eq(_rows(func(r: Dictionary) -> bool: return r["from"] == gone["household"]).size(), 0, "assente: nessuna riga")
+	var present: Array = out["there"].slice(1)
+	assert_true(present.all(func(o: Dictionary) -> bool: return _rows(func(r: Dictionary) -> bool: return r["from"] == o["household"] and r["reason"] == "biglietto").size() == 1), "presenti: un biglietto ciascuno")
+	var n: int = (fw.economy["ledger"] as Array).size()
+	ar._settle()
+	assert_eq((fw.economy["ledger"] as Array).size(), n, "una volta sola")
+	assert_eq(_ev(id)["state"], "done", "suonata")
+	_free_world()
+
+
+## E25: who is in the audience of a firm's evening is never chosen for a
+## personal evening of the same date, even where drop_in would choose them;
+## with no firm evening the personal evening has today's audience.
+## The first town seed where drop_in would pick for the personal evening
+## someone of the firm's audience (deterministic order of seeds).
+func test_pre_b5_e25_personal_evening_audience() -> void:
+	var found := false
+	for sd in range(1, 200):
+		before_each()
+		_b3()
+		fw.population["seed"] = sd
+		fw.people_by_id["p_s"] = _villager("p_s", "hh_s", {"art": {"id": "guitar"}, "gear": ["obj_guitar"], "skills": {"guitar": 60.0}})
+		for i in 12:
+			fw.links[FakeWorld.NpcInteractions.key("v_%d" % i, "p_s")] = {"warmth": {"v_%d" % i: 100}}
+		var desk: RefCounted = ar.desk
+		var free: Array = desk.drop_in(fw.people_by_id["p_s"], "bar", 1140)  # today's audience, no firm evening counted
+		var out: Dictionary = _night()
+		var taken: Array = out["there"]
+		if not free.any(func(p: Dictionary) -> bool: return p in taken):
+			_free_world()
+			continue
+		found = true
+		print("E25: seme %d" % sd)
+		var mine: Array = desk.drop_in(fw.people_by_id["p_s"], "bar", 1140, taken)
+		assert_false(mine.any(func(p: Dictionary) -> bool: return p in taken), "nessuno del pubblico d'impresa nella serata personale")
+		assert_eq(mine, free.filter(func(p: Dictionary) -> bool: return not p in taken), "tolti solo loro")
+		_free_world()
+		break
+	assert_true(found, "un seme in cui drop_in avrebbe scelto qualcuno del pubblico d'impresa")
+	before_each()
+	_town_world()  # no firm evening booked today
+	fw.people_by_id["p_s"] = _villager("p_s", "hh_s", {"art": {"id": "guitar"}, "gear": ["obj_guitar"], "skills": {"guitar": 60.0}})
+	for i in 12:
+		fw.links[FakeWorld.NpcInteractions.key("v_%d" % i, "p_s")] = {"warmth": {"v_%d" % i: 100}}
+	var none: Dictionary = ar._firms_today(PackedStringArray(), town)
+	assert_eq(none["there"], [], "nessuna serata d'impresa: nessuno tolto")
+	assert_eq(ar.desk.drop_in(fw.people_by_id["p_s"], "bar", 1140, none["there"]), ar.desk.drop_in(fw.people_by_id["p_s"], "bar", 1140), "stesso pubblico di oggi")
+	_free_world()
