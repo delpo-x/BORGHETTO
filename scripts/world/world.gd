@@ -8049,7 +8049,15 @@ func _bank_stock() -> void:
 
 func _repair_cost(r: Dictionary) -> int:
 	var away := _worker_account(str(r["job"])) == Business.OUTSIDE
-	return int(_wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), away) * (1.0 if away else float(_estate()["trade"].get(r["job"], {}).get("price", 1.0)) * _rate(str(r["job"]))))
+	var price := _wear.repair(r, _vmoney.wage(_job_def(str(r["job"]))), _cpi(), away) * (1.0 if away else float(_estate()["trade"].get(r["job"], {}).get("price", 1.0)) * _rate(str(r["job"])))
+	var on := not away and _firms.services_on()
+	return craft_price(price, on, float(_firms.caps.data["margin"]) if on else 0.0)
+
+
+## With services on, the town's craftsman takes the same margin as the firms
+## that compete with it; the price compared is the price paid.
+static func craft_price(price: float, services_on: bool, margin: float) -> int:
+	return int(price * (1.0 + margin)) if services_on else int(price)
 
 
 ## Craftsmen with a shop are paid through it, the others in hand (D-161).
