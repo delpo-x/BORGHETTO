@@ -262,6 +262,7 @@ var economy: Dictionary = {}
 ## The player's alcohol, tobacco and drugs (D-054), saved with the player.
 var use_state: Dictionary = Substances.empty()
 var _choice_mode := ""
+var _morning_late := {}  # morning message waiting behind an epilogue: {title, text}, not saved
 var _last_use_minutes := -1.0
 var _use_told: Dictionary = {}
 var asleep: Dictionary = {}  # player id -> in bed (D-050); one player for now
@@ -1450,11 +1451,6 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	_last_use_minutes = clock.total_minutes
 	_use_told.clear()
 	var payslip := _payday(ended_holiday)
-	var dream_line := _dream_come_true()
-	if dream_line != "":
-		_diary_note(dream_line)
-	if dream_line == "" and dream_state["id"] != "":
-		dream_line = _dreams.morning(dream_state["id"], _dream_facts())
 	var was_held := jail_until > 0
 	if was_held and jail_until <= clock.total_minutes:
 		jail_until = 0
@@ -1502,14 +1498,27 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	var news := "" if told.is_empty() else "
 " + "
 ".join(life["news"])
+	# No wait from here to the epilogue: a dream is saved as come true only
+	# when the player is about to see it.
+	var come_true := _dream_come_true()
+	if come_true != "":
+		_diary_note(come_true)
+	var dream_line := "" if dream_state["id"] == "" else _dreams.morning(dream_state["id"], _dream_facts())
 	_diary_note(why)
 	for line in told:
 		_diary_note(line)
 	_diary_week()
 	save_world()
-	_hud.show_message(title, "%sÈ passata una settimana: oggi è un giorno %s. Partita salvata.%s%s" % [why, Calendar.day_kind(clock.day()), ("" if town_event.is_empty() else "\n" + _town.notice(town_event)) + ("" if dream_line == "" else "\n" + dream_line), news])
+	var morning := "%sÈ passata una settimana: oggi è un giorno %s. Partita salvata.%s%s" % [why, Calendar.day_kind(clock.day()), ("" if town_event.is_empty() else "\n" + _town.notice(town_event)) + ("" if dream_line == "" else "\n" + dream_line), news]
 	_player.input_enabled = true
 	_transitioning = false
+	_morning_late = {}
+	if come_true == "":
+		_hud.show_message(title, morning)
+		return
+	# The panel would cover the pay and the news: they come after it.
+	_morning_late = {"title": title, "text": morning}
+	_show_epilogue()
 
 
 # --- alcohol, tobacco and drugs (D-054) ------------------------------------------------
@@ -5542,15 +5551,46 @@ func _show_dream() -> void:
 	if done != "":
 		_diary_note(done)
 		save_world()
-		_hud.show_message(_dreams.text("title"), done)
+		_show_epilogue()
 		return
 	_ask("dream_see", _dreams.dream(id)["label"], _dreams.describe(id, _dream_facts()), [{"id": "change", "label": _dreams.text("change")}])
+
+
+## The panel for the dream that has just come true. Closing it changes nothing.
+func _show_epilogue() -> void:
+	var spouse := ""
+	for p: Dictionary in living():
+		if Courtship.stage(relations.get(p["id"], {})) == "married":
+			spouse = NpcCard.title_of(p, true)
+			break
+	var firm := Dreams.told_firm(businesses.filter(func(r: Dictionary) -> bool: return r["owner"] == PLAYER_ID))
+	var e: Dictionary = _dreams.epilogue(dream_state["done"][-1], dream_state, {
+		"date": Calendar.date_text(Calendar.date_of(clock.day())), "homes": owned_units.size(), "spouse": spouse,
+		"firm": "" if firm.is_empty() else str(_biz.type_of(firm["type"]).get("label", "")).to_lower(), "weeks": int(firm.get("weeks", 0)),
+		"known": int(_rep.town(reputation, _alive_ids())["known"])})
+	_ask("epilogue", e["title"], e["text"], e["options"], _dreams.text("go_on"))
+
+
+## The morning message kept back by an epilogue, once its panels are closed.
+func _tell_morning() -> void:
+	if _morning_late.is_empty() or _hud.choice_panel.visible or _transitioning:
+		return
+	var m := _morning_late
+	_morning_late = {}
+	_message_cell = player_cell()
+	_hud.show_message(m["title"], m["text"])
 
 
 func _on_choice(id: String) -> void:
 	var mode := _choice_mode
 	_choice_mode = ""
 	_restore_input()
+	if mode in ["epilogue", "dream", "dream_see"]:
+		_tell_morning.call_deferred()
+	if mode == "epilogue":
+		if id == "another":
+			_choose_dream()
+		return
 	if mode == "brawl":
 		_brawl_choice(id)
 		return

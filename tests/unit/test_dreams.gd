@@ -2,6 +2,7 @@ extends "res://tests/framework/test_case.gd"
 ## D-119: the player's dream.
 
 const Dreams := preload("res://scripts/social/dreams.gd")
+const Diary := preload("res://scripts/social/diary.gd")
 
 var d: RefCounted
 
@@ -68,3 +69,71 @@ func test_the_length_of_a_played_day_does_not_matter() -> void:
 func test_firms_with_unpaid_weeks_do_not_count() -> void:
 	assert_eq(Dreams.firm_weeks([]), 0)
 	assert_eq(Dreams.firm_weeks([{"missed": 1, "days": 200}, {"missed": 0, "days": 21}]), 3)
+
+
+func _epilogue(id: String, done: Array, changes := {}) -> Dictionary:
+	var facts := {"date": "12 marzo, anno 2", "homes": 1, "spouse": "Anna Rossi", "firm": "caffetteria", "weeks": 12, "known": 72}
+	facts.merge(changes, true)
+	return d.epilogue(id, {"id": "", "done": done}, facts)
+
+
+func test_epilogue_tells_each_dream() -> void:
+	var told := {"casa": "Possiedi un appartamento a Borghetto.", "famiglia": "Tu e Anna Rossi siete sposati.",
+		"attivita": "La tua attività, caffetteria, è aperta da 12 settimane.", "stima": "Oggi in paese 72 persone hanno"}
+	for id: String in told:
+		var e := _epilogue(id, [id])
+		assert_eq(e["title"], d.dream(id)["label"])
+		assert_true(e["text"].begins_with("12 marzo, anno 2"), "data di %s" % id)
+		for other: String in told:
+			assert_eq(e["text"].contains(told[other]), other == id, "%s in %s" % [other, id])
+		assert_false(e["text"].contains("{"), "segnaposto in %s" % id)
+		assert_eq(e["options"].size(), 1)
+	assert_true(_epilogue("casa", ["casa"], {"homes": 3})["text"].contains("Possiedi 3 appartamenti"))
+
+
+## The flat may be inherited without a job: no step is told as done.
+func test_epilogue_never_tells_the_steps() -> void:
+	for dream: Dictionary in d.data["dreams"]:
+		var text: String = _epilogue(dream["id"], [dream["id"]])["text"]
+		for s: Dictionary in dream["steps"]:
+			assert_false(text.contains(s["label"]), s["label"])
+		assert_false(text.contains("fatto"))
+		assert_false(text.contains("arretrati"))
+
+
+func test_epilogue_gives_weeks_only_when_certain() -> void:
+	for c: Array in [[84, 12], [699, 99], [700, 0], [99999, 0]]:
+		assert_eq(Dreams.told_firm([{"type": "cafe", "state": "open", "missed": 0, "days": c[0]}]), {"type": "cafe", "weeks": c[1]})
+	var text: String = _epilogue("attivita", ["attivita"], {"weeks": 0})["text"]
+	assert_true(text.contains("caffetteria, è aperta."))
+	assert_false(text.contains("settimane"))
+
+
+func test_epilogue_tells_the_firm_that_made_the_dream() -> void:
+	assert_eq(Dreams.told_firm([{"type": "cafe", "state": "open", "missed": 1, "days": 300}, {"type": "workshop", "state": "open", "missed": 0, "days": 90},
+		{"type": "old", "state": "suspended", "missed": 0, "days": 700}]), {"type": "workshop", "weeks": 12})
+	assert_eq(Dreams.told_firm([{"type": "old", "state": "suspended", "missed": 0, "days": 700}]), {})
+	assert_false(_epilogue("attivita", ["attivita"], {"firm": "", "weeks": 0})["text"].contains("attività"), "attività sospesa: nessuna riga")
+
+
+func test_last_dream_offers_no_other() -> void:
+	var three := _epilogue("stima", ["casa", "famiglia", "stima"])
+	assert_eq(three["options"][0]["id"], "another")
+	assert_false(three["text"].contains("tutti i tuoi sogni"))
+	var four := _epilogue("attivita", ["casa", "famiglia", "stima", "attivita"])
+	assert_eq(four["options"], [])
+	assert_true(four["text"].contains("Hai realizzato tutti i tuoi sogni."))
+
+
+func test_dreams_come_true_stay_after_a_save() -> void:
+	var state := {"id": "", "done": ["stima", "casa"]}
+	assert_eq(d.from_saved(JSON.parse_string(JSON.stringify(state))), state)
+	assert_false(d.text("come_true").contains("altro"), "il diario non invita a sceglierne un altro")
+
+
+## Most wake-ups bring no dream: the line is empty and leaves no trace.
+func test_no_empty_line_in_the_diary() -> void:
+	var diary := Diary.empty()
+	for text: String in ["", " ", d.text("come_true").format({"dream": "una casa tutta mia"})]:
+		Diary.note(diary, 10, text)
+	assert_eq(diary["log"], [{"date": 10, "text": "Il tuo sogno è diventato realtà: una casa tutta mia."}])

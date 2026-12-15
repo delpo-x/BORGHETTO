@@ -4,6 +4,7 @@ extends RefCounted
 
 const PATH := "res://data/definitions/social/dreams.json"
 const FACTS := ["home_down", "income", "homes", "romance", "biz_money", "biz", "biz_weeks", "known", "fame"]
+const UNKNOWN_DAYS := 700  # firms of saves made before D-179 start from here (Registry.migrate): from this age on the days are not certain
 const ROMANCE := {"dating": 1, "couple": 2, "living": 3, "married": 4}
 
 var errors: PackedStringArray = PackedStringArray()
@@ -100,6 +101,43 @@ func morning(id: String, facts: Dictionary) -> String:
 	if (p["next"] as Dictionary).is_empty():
 		return ""
 	return text("morning").format({"dream": str(dream(id)["label"]).to_lower(), "met": p["met"], "of": p["of"], "step": str(p["next"]["label"]).to_lower()})
+
+
+## What to show when dream `id` has come true: {title, text, options}. Only
+## what is true now, never the steps: the last one may come without the others.
+## facts: {date, homes, spouse, firm, weeks (0 if not certain), known}; a name
+## left empty drops its line. `state` already counts the dream as done.
+func epilogue(id: String, state: Dictionary, facts: Dictionary) -> Dictionary:
+	var lines := PackedStringArray([text("epilogue")])
+	match id:
+		"casa":
+			lines.append(text("epilogue_casa" if int(facts["homes"]) == 1 else "epilogue_case"))
+		"famiglia":
+			if facts["spouse"] != "":
+				lines.append(text("epilogue_famiglia"))
+		"attivita":
+			if facts["firm"] != "":
+				lines.append(text("epilogue_attivita_weeks" if int(facts["weeks"]) > 0 else "epilogue_attivita"))
+		"stima":
+			lines.append(text("epilogue_stima"))
+	var left := options(state)
+	if left.is_empty():
+		lines.append(text("all_done"))
+	lines.append(text("epilogue_end"))
+	return {"title": dream(id)["label"], "text": "\n".join(lines).format(facts),
+		"options": [] if left.is_empty() else [{"id": "another", "label": text("another")}]}
+
+
+## The firm the epilogue tells of: {type, weeks}, the oldest open one without
+## unpaid weeks, {} if none. weeks is 0 when its age is not certain.
+static func told_firm(firms: Array) -> Dictionary:
+	var best := {}
+	for f: Dictionary in firms:
+		if f["state"] == "open" and int(f["missed"]) == 0 and (best.is_empty() or int(f["days"]) > int(best["days"])):
+			best = f
+	if best.is_empty():
+		return {}
+	return {"type": best["type"], "weeks": int(best["days"]) / 7 if int(best["days"]) < UNKNOWN_DAYS else 0}
 
 
 ## Full town weeks of the oldest of `firms` without unpaid weeks. A firm counts
