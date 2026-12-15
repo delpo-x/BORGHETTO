@@ -2,6 +2,8 @@ extends "res://tests/framework/test_case.gd"
 ## Couples between villagers (D-092).
 
 const Couples := preload("res://scripts/social/couples.gd")
+const World := preload("res://scripts/world/world.gd")
+const Generator := preload("res://scripts/simulation/population_generator.gd")
 
 var cp: RefCounted
 
@@ -89,3 +91,54 @@ func test_affairs_need_two_willing_adults_and_a_partner() -> void:
 		hits += got.size()
 	assert_true(hits > 0, "con poca onestà capita")
 	assert_eq(cp.affairs_started({"b|c": {"familiarity": 80, "warmth": {"b": 80, "c": 80}}}, {"b": people["b"], "c": {"id": "c", "age": 31, "partner": ""}}, FakeAttraction.new(), 1, 0, {}).size(), 0, "due single fanno coppia, non tradimento")
+
+
+## One week of affairs in a small world: a and b are partners, e is single.
+func _affairs_world(week: int, secret: Array) -> Dictionary:
+	var w: Node = World.new()
+	w._couples = cp
+	w._gen = Generator.new()
+	w._meetings.load_default()
+	w._couple_round = week
+	w.population = {"seed": 1, "people": [], "households": []}
+	for d: Array in [["a", "M", "b"], ["b", "F", "a"], ["e", "F", ""]]:
+		var p := {"id": d[0], "age": 50, "gender": d[1], "partner": d[2], "parents": [], "household": "h_" + str(d[0]), "job": "", "status": "worker", "traits": {"curiosity": 50, "honesty": 50}}
+		w.people_by_id[d[0]] = p
+		w.population["people"].append(p)
+	for k: String in secret:
+		w.lovers[k] = 1
+	var events: Array = []
+	w._affairs_week(events)
+	var out := {"lovers": w.lovers.duplicate(), "links": w.links.duplicate(true), "events": events}
+	w.free()
+	return out
+
+
+func test_lovers_who_become_a_couple_do_not_betray_themselves() -> void:
+	for week in 80:
+		var r := _affairs_world(week, ["a|b"])
+		assert_true((r["lovers"] as Dictionary).is_empty(), "la coppia non e' piu' una relazione segreta")
+		assert_true((r["links"] as Dictionary).is_empty(), "nessun sospetto ne' legame con se' stessi")
+		assert_true((r["events"] as Array).is_empty(), "nessun tradimento scoperto")
+
+
+func test_another_affair_of_the_couple_is_still_found_out() -> void:
+	var found := 0
+	var kept := 0
+	for week in 80:
+		var r := _affairs_world(week, ["a|b", "a|e"])
+		assert_false(r["lovers"].has("a|b"), "si chiude solo a|b")
+		assert_false(r["links"].has("a|a") or r["links"].has("b|b"), "nessuno tradisce se' stesso")
+		kept += int(r["lovers"].has("a|e"))
+		for e: Dictionary in r["events"]:
+			assert_eq([e["kind"], e["who"], e["extra"]], ["tradimento scoperto", ["b", "a"], ["e"]])
+			found += 1
+	assert_true(found > 0, "il tradimento vero si scopre")
+	assert_true(kept > 0, "e finche' non si scopre resta")
+
+
+func test_together_needs_both_sides() -> void:
+	var people := {"a": {"id": "a", "partner": "b"}, "b": {"id": "b", "partner": "a"}, "e": {"id": "e", "partner": "a"}}
+	assert_true(Couples.together("a|b", people))
+	assert_false(Couples.together("a|e", people), "solo da una parte")
+	assert_false(Couples.together("a|player", people), "il giocatore non e' tra gli abitanti")

@@ -141,6 +141,12 @@ func single_partner(p: Dictionary, people: Dictionary) -> bool:
 	return q == "" or not people.has(q) or people[q].get("deceased", false)
 
 
+## Are the two of "a|b" each other's partner? Then it is no secret affair.
+static func together(k: String, people: Dictionary) -> bool:
+	var ids := k.split("|")
+	return ids.size() == 2 and str(people.get(ids[0], {}).get("partner", "")) == ids[1] and str(people.get(ids[1], {}).get("partner", "")) == ids[0]
+
+
 ## Affairs that end by themselves this week.
 func affairs_ended(lovers: Dictionary, seed: int, week: int) -> Array:
 	var f: Dictionary = data.get("affairs", {})

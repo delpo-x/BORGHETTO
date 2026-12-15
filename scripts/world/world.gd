@@ -2643,7 +2643,7 @@ func _affairs_week(events: Array) -> void:
 		for id: String in ids:
 			if id != PLAYER_ID and (not people_by_id.has(id) or not Lifecycle.is_alive(people_by_id[id])):
 				gone = true
-		if gone:
+		if gone or Couples.together(k, people_by_id):
 			lovers.erase(k)
 	for pair: Array in _couples.affairs_started(links, people_by_id, _gen.attraction, seed, week, lovers):
 		lovers[NpcInteractions.key(pair[0], pair[1])] = clock.day()
