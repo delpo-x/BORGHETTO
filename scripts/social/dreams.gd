@@ -100,3 +100,13 @@ func morning(id: String, facts: Dictionary) -> String:
 	if (p["next"] as Dictionary).is_empty():
 		return ""
 	return text("morning").format({"dream": str(dream(id)["label"]).to_lower(), "met": p["met"], "of": p["of"], "step": str(p["next"]["label"]).to_lower()})
+
+
+## Full town weeks of the oldest of `firms` without unpaid weeks. A firm counts
+## its days of the town, so the length of a played day does not matter.
+static func firm_weeks(firms: Array) -> int:
+	var days := 0
+	for f: Dictionary in firms:
+		if int(f["missed"]) == 0:
+			days = maxi(days, int(f["days"]))
+	return days / 7

@@ -5497,10 +5497,6 @@ func _dream_facts() -> Dictionary:
 	for p: Dictionary in living():
 		romance = maxi(romance, int(Dreams.ROMANCE.get(Courtship.stage(relations.get(p["id"], {})), 0)))
 	var mine := businesses.filter(func(r: Dictionary) -> bool: return r["owner"] == PLAYER_ID)
-	var weeks := 0
-	for r: Dictionary in mine:
-		if int(r["missed"]) == 0:
-			weeks = maxi(weeks, clock.day() - int(r["opened"]))
 	var cheapest := 0
 	for t: Dictionary in _biz.data.get("types", []):
 		var cost := _opening_cost(t)
@@ -5510,7 +5506,7 @@ func _dream_facts() -> Dictionary:
 	var t := _rep.town(reputation, _alive_ids())
 	return {"income": 1 if str(work_state.get("job", "")) != "" or not mine.is_empty() else 0,
 		"home_down": 100 if not owned_units.is_empty() else (money * 100 / down if down > 0 else 0), "homes": owned_units.size(),
-		"romance": romance, "biz": mine.size(), "biz_weeks": weeks,
+		"romance": romance, "biz": mine.size(), "biz_weeks": Dreams.firm_weeks(mine),
 		"biz_money": 100 if not mine.is_empty() else money * 100 / maxi(cheapest, 1),
 		"known": int(t["known"]), "fame": int(t["score"])}
 
