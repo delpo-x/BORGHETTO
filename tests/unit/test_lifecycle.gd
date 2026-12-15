@@ -56,6 +56,32 @@ func test_status_changes() -> void:
 	assert_true(" ".join(out["news"]).contains("pensione"))
 
 
+## Who is still at work past the age (the generator gives jobs to them too)
+## retires at the next birthday.
+func test_workers_past_the_age_retire_at_their_birthday() -> void:
+	for c: Array in [[65, "worker", "worker"], [66, "worker", "retired"], [67, "worker", "retired"], [72, "worker", "retired"], [70, "commuter", "retired"], [70, "unemployed", "unemployed"], [70, "homemaker", "homemaker"]]:
+		var p := {"id": "o", "age": c[0], "status": c[1], "job": "baker" if c[1] in ["worker", "commuter"] else "", "first_name": "C", "surname": "D", "gender": "M"}
+		var birthday: int = Lifecycle.birthday_week(1, "o")
+		lc.week([p], {"o": p}, [], birthday % 52 + 1, 1, null)
+		assert_eq([p["age"], p["status"]], [c[0], c[1]], "prima del compleanno non cambia nulla")
+		var out: Dictionary = lc.week([p], {"o": p}, [], birthday, 1, null)
+		if p.get("deceased", false):
+			continue
+		assert_eq(p["status"], c[2], "%s di %d anni" % [c[1], c[0]])
+		assert_eq(p["job"], "baker" if c[2] == "worker" else "", "il posto resta libero")
+		assert_eq((out["events"] as Array).filter(func(e: Dictionary) -> bool: return e["kind"] == "pensione").size(), 1 if c[2] == "retired" else 0)
+
+
+func test_retirement_happens_once() -> void:
+	var p := {"id": "o", "age": 70, "status": "worker", "job": "baker", "first_name": "C", "surname": "D", "gender": "M"}
+	var birthday: int = Lifecycle.birthday_week(1, "o")
+	var times := 0
+	for year in 3:
+		for e: Dictionary in lc.week([p], {"o": p}, [], birthday + 52 * year, 1, null)["events"]:
+			times += int(e["kind"] == "pensione")
+	assert_eq(times, 1)
+
+
 func test_births_for_couples_living_apart_too() -> void:
 	var m := {"id": "m", "gender": "F", "age": 30, "partner": "f", "household": "h1"}
 	var f := {"id": "f", "gender": "M", "age": 32, "partner": "m", "household": "h1"}

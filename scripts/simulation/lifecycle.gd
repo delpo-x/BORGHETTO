@@ -132,7 +132,7 @@ func week(people: Array, by_id: Dictionary, households: Array, day: int, world_s
 			p["status"] = "unemployed"
 			news.append("%s %s ha finito la scuola e cerca lavoro." % [p["first_name"], p["surname"]])
 			events.append({"kind": "scuola", "who": [p["id"]], "extra": []})
-		elif age == int(data["retire_age"]) and p["status"] in ["worker", "commuter"]:
+		elif age >= int(data["retire_age"]) and p["status"] in ["worker", "commuter"]:
 			p["status"] = "retired"
 			p["job"] = ""
 			events.append({"kind": "pensione", "who": [p["id"]], "extra": []})
