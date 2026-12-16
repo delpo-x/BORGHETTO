@@ -1032,19 +1032,22 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - corse del taxi.
 
 ## D-092 — Coppie tra abitanti (Fase 5)
-- **Data:** 2026-12-06 · **Stato:** in vigore
+- **Data:** 2026-12-06 · **Stato:** in vigore, aggiornata il 2026-12-16 (separazioni e figli, approvate dal committente)
 - **Contesto:** le coppie esistevano solo dalla generazione del paese: chi restava solo restava solo per sempre, e le nascite si fermavano.
 - **Decisione (`couples.json`, `scripts/social/couples.gd`):**
   - **Chi può formare una coppia:** solo adulti (mai sotto i 18 anni, anche se il dato cambiasse), che vivono in paese, non turisti, senza un partner vivo e mai tra parenti stretti.
   - **Quando nasce la coppia:** ogni settimana, per ogni legame tra due persone così, se la confidenza è almeno 45, la simpatia di ciascuno verso l'altro è almeno 35 e l'attrazione di ciascuno verso l'altro (aspetto e orientamento, D-032) è almeno 45, si mettono insieme con probabilità 25%.
   - **Convivenza:** dopo 8 settimane chi vive con meno persone va a casa dell'altro, con i suoi figli minorenni. Se la sua vecchia famiglia resta vuota, i soldi passano alla nuova.
-  - **Separazione:** se la simpatia di uno dei due scende sotto -10 si lasciano. Chi si era trasferito prende un appartamento libero in affitto con un terzo dei soldi di famiglia; se non ci sono case libere resta dov'è.
+  - **Separazione:** se la simpatia di uno dei due scende sotto -10 si lasciano. Uno dei due prende un appartamento libero in affitto con un terzo dei soldi di famiglia: chi si era trasferito oppure, se nessuno dei due si era trasferito, uno scelto dal seme del mondo e dai due identificativi, sempre lo stesso per quella coppia. Se non ci sono case libere riprova ogni settimana (2026-12-16).
+  - **Figli minorenni:** seguono la parentela. I figli comuni restano con chi resta; quelli di uno solo dei due vanno con il loro genitore. Chi cambia casa non lascia mai dei minori senza un adulto (2026-12-16).
+  - **Partenza dal paese:** se una famiglia parte e il partner abita altrove, la coppia finisce (2026-12-16).
   - **Notizie:** fidanzamento, convivenza e separazione diventano voci di paese tra parenti e conviventi (D-049).
   - Il contenuto resta solo sentimentale: niente contenuti sessuali.
 - **Prova:**
   - Test 358 su 358 (3 nuovi: coppia che si forma, mai con minorenni, turisti o parenti, separazione e trasloco), autotest OK.
   - La simulazione a settimane intere non fa avvenire gli incontri tra abitanti, quindi non vi nascono legami nuovi né coppie. Il funzionamento nel gioco vero non è stato osservato.
 - **Cosa manca:** matrimoni, gelosia e tradimenti con conseguenze, coppie con il giocatore che seguono le stesse regole.
+- **Aperto (2026-12-16):** la migrazione delle coppie già separate che nei salvataggi esistenti vivono ancora insieme; le regole di residenza dei figli maggiorenni, che oggi non si spostano; l'accoglienza dei minori rimasti soli dopo la morte dei genitori.
 
 ## D-093 — Il medico a domicilio
 - **Data:** 2026-12-06 · **Stato:** in vigore per gli abitanti

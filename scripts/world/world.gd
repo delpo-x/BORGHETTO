@@ -2871,17 +2871,14 @@ func _couples_week() -> void:
 	for pair: Array in _couples.broken(links, people_by_id):
 		var a: Dictionary = people_by_id[pair[0]]
 		var b: Dictionary = people_by_id[pair[1]]
-		a["partner"] = ""
-		b["partner"] = ""
-		a.erase("wed")
-		b.erase("wed")
-		couple_since.erase(NpcInteractions.key(a["id"], b["id"]))
+		_end_couple(a, b)
 		events.append({"kind": "separazione", "who": [a["id"], b["id"]], "extra": []})
-		for p: Dictionary in [a, b]:
-			if p.get("moved_in", false):
-				p.erase("moved_in")
-				_leave_home(p)
-				break
+		if a.get("household", "") != "" and a["household"] == b.get("household", ""):
+			var out := _couples.leaver(a, b, int(population.get("seed", 0)))
+			people_by_id[out]["leaving"] = b["id"] if out == a["id"] else a["id"]
+		a.erase("moved_in")
+		b.erase("moved_in")
+	_leave_homes()
 	var with_player := {}  # the same rule as the dream of love (_goal_ctx)
 	for id: String in relations:
 		if Dreams.ROMANCE.has(Courtship.stage(relations[id])):
@@ -2904,6 +2901,10 @@ func _couples_week() -> void:
 		var mv := _couples.move_in(people_by_id[ids[0]], people_by_id[ids[1]], 0, int((clock.day() - int(couple_since[k])) * Calendar.weeks()), sizes, int(population.get("seed", 0)))
 		if mv.is_empty():
 			continue
+		if people_by_id[mv[1]].has("leaving"):  # nobody is taken in at an ex's home
+			if people_by_id[mv[0]].has("leaving"):
+				continue
+			mv.reverse()
 		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
 		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
 	_affairs_week(events)
@@ -2911,6 +2912,25 @@ func _couples_week() -> void:
 	if not events.is_empty():
 		_family_news(events)
 		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
+
+
+## Two villagers are no longer a couple.
+func _end_couple(a: Dictionary, b: Dictionary) -> void:
+	for p: Dictionary in [a, b]:
+		p["partner"] = ""
+		p.erase("wed")
+	couple_since.erase(NpcInteractions.key(a["id"], b["id"]))
+
+
+## Who broke up and still has to leave the ex's home ("leaving": the ex) tries
+## every week, until a dwelling is free or they no longer live together.
+func _leave_homes() -> void:
+	for p: Dictionary in living():
+		if not p.has("leaving"):
+			continue
+		var ex: Dictionary = people_by_id.get(str(p["leaving"]), {})
+		if ex.is_empty() or not Lifecycle.is_alive(ex) or ex.get("household", "") != p.get("household", "") or p["partner"] == ex["id"] or _leave_home(p):
+			p.erase("leaving")
 
 
 ## D-097: secret affairs between consenting adults: they start, end, get
@@ -3020,8 +3040,8 @@ func _household(id: String) -> Dictionary:
 	return {}
 
 
-## `p` (with their children under 18 in the same home) moves into `host`'s
-## household; an emptied household hands its money over.
+## `p` moves into `host`'s household with the minors who follow them; an
+## emptied household hands its money over.
 func _join_home(p: Dictionary, host: Dictionary) -> void:
 	var old := _household(str(p.get("household", "")))
 	var new := _household(str(host.get("household", "")))
@@ -3029,10 +3049,8 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 		return
 	var movers := [p]
 	if not old.is_empty():
-		for m: String in old["members"]:
-			var c: Dictionary = people_by_id.get(m, {})
-			if not c.is_empty() and Lifecycle.is_alive(c) and int(c.get("age", 0)) < 18 and (c.get("parents", []) as Array).has(p["id"]):
-				movers.append(c)
+		for m: String in _couples.followers(p, old["members"], people_by_id):
+			movers.append(people_by_id[m])
 	for m: Dictionary in movers:
 		if not old.is_empty():
 			(old["members"] as Array).erase(m["id"])
@@ -3041,6 +3059,7 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 		m["home"] = new["home"]
 		m["unit"] = new.get("unit", -1)
 	p["moved_in"] = true
+	host.erase("moved_in")
 	if not old.is_empty() and not (old["members"] as Array).any(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m])):
 		var money := Purse.balance(economy, old["id"])
 		if money > 0 and not economy.is_empty():
@@ -3048,28 +3067,31 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 		old["moved_away"] = true
 
 
-## After a break-up `p` takes a free dwelling as a tenant with a third of the
-## household's money; with no free dwelling they stay.
-func _leave_home(p: Dictionary) -> void:
+## After a break-up `p` takes a free dwelling as a tenant, with the minors who
+## follow them and a third of the household's money. False: none is free.
+func _leave_home(p: Dictionary) -> bool:
 	var live := _live_households()
 	var free := _free_homes(live)
 	var old := _household(str(p.get("household", "")))
 	if free.is_empty() or old.is_empty():
-		return
+		return false
+	var movers: Array = [p["id"]] + _couples.followers(p, old["members"], people_by_id)
 	var hid := "hh_%03d" % ((population["households"] as Array).size() + 1)
 	while _hh_exists(hid):
 		hid += "b"
-	var h := {"id": hid, "kind": "single", "members": [p["id"]], "home": str(free[0]).get_slice("#", 0), "unit": int(str(free[0]).get_slice("#", 1)), "renter": true}
-	(old["members"] as Array).erase(p["id"])
+	var h := {"id": hid, "kind": "family" if movers.size() > 1 else "single", "members": movers, "home": str(free[0]).get_slice("#", 0), "unit": int(str(free[0]).get_slice("#", 1)), "renter": true}
 	(population["households"] as Array).append(h)
-	p["household"] = hid
-	p["home"] = h["home"]
-	p["unit"] = h["unit"]
+	for m: String in movers:
+		(old["members"] as Array).erase(m)
+		people_by_id[m]["household"] = hid
+		people_by_id[m]["home"] = h["home"]
+		people_by_id[m]["unit"] = h["unit"]
 	if not economy.is_empty():
 		economy = Purse.endow(economy, hid, 0, clock.day())
 		var share := maxi(0, Purse.balance(economy, old["id"])) / 3
 		if share > 0:
 			economy = _purse.pay(economy, old["id"], hid, share, "separazione", clock.day(), 0)["state"]
+	return true
 
 
 ## People leave and come (D-090).
@@ -3134,6 +3156,10 @@ func _job_def(id: String) -> Dictionary:
 
 ## A household leaves town with its money; its people stay in the save.
 func _move_away(h: Dictionary, ppl: Array) -> void:
+	for p: Dictionary in ppl:
+		var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
+		if mate.get("partner", "") == p["id"] and mate.get("household", "") != h["id"]:
+			_end_couple(p, mate)  # the partner lives elsewhere and stays in town
 	for p: Dictionary in ppl:
 		p["deceased"] = true
 		p["moved_away"] = true

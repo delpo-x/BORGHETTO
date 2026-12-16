@@ -95,6 +95,30 @@ func move_in(a: Dictionary, b: Dictionary, since: int, day: int, sizes: Dictiona
 	return [a["id"], b["id"]] if sa < sb or (sa == sb and str(a["id"]) < str(b["id"])) else [b["id"], a["id"]]
 
 
+## Who leaves the home two people shared when they break up: the one who had
+## moved in; if neither had, one of them, fixed per world and pair.
+func leaver(a: Dictionary, b: Dictionary, seed: int) -> String:
+	if bool(a.get("moved_in", false)) != bool(b.get("moved_in", false)):
+		return str(a["id"] if a.get("moved_in", false) else b["id"])
+	var ids := [str(a["id"]), str(b["id"])]
+	ids.sort()
+	return ids[absi(hash([seed, NpcInteractions.key(ids[0], ids[1]), "chi esce"])) % 2]
+
+
+## The children who go with `p` when they leave the home of `members`: their
+## own under 18, unless the other parent stays there. If no adult would be
+## left, every minor goes: none stays alone.
+func followers(p: Dictionary, members: Array, people: Dictionary) -> Array:
+	var home: Array = members.filter(func(m: String) -> bool:
+		return m != p["id"] and people.has(m) and not people[m].get("deceased", false))
+	var minors: Array = home.filter(func(m: String) -> bool: return int(people[m].get("age", 0)) < 18)
+	if minors.size() == home.size():
+		return minors
+	return minors.filter(func(m: String) -> bool:
+		var parents: Array = people[m].get("parents", [])
+		return parents.has(p["id"]) and not parents.any(func(o: String) -> bool: return home.has(o)))
+
+
 ## D-097: is `p` an adult who may take part in an affair (both consent: the
 ## checks below ask the same of both sides).
 func _adult(p: Dictionary) -> bool:
