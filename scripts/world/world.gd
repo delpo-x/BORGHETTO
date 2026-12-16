@@ -2613,7 +2613,11 @@ func _couples_week() -> void:
 				p.erase("moved_in")
 				_leave_home(p)
 				break
-	for pair: Array in _couples.formed(links, people_by_id, _gen.attraction, int(population.get("seed", 0)), _couple_round, _dreamers("amore", int(_goals.data.get("boost", 1)))):
+	var with_player := {}  # the same rule as the dream of love (_goal_ctx)
+	for id: String in relations:
+		if Dreams.ROMANCE.has(Courtship.stage(relations[id])):
+			with_player[id] = true
+	for pair: Array in _couples.formed(links, people_by_id, _gen.attraction, int(population.get("seed", 0)), _couple_round, _dreamers("amore", int(_goals.data.get("boost", 1))), with_player):
 		var a: Dictionary = people_by_id[pair[0]]
 		var b: Dictionary = people_by_id[pair[1]]
 		a["partner"] = b["id"]

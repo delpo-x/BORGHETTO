@@ -30,9 +30,10 @@ func single(p: Dictionary, people: Dictionary) -> bool:
 
 ## Pairs that become couples this week: [[a_id, b_id]]. attraction: attraction.gd.
 ## `love`: id -> how many times as easily they form one (D-121).
-func formed(links: Dictionary, people: Dictionary, attraction: RefCounted, seed: int, week: int, love: Dictionary = {}) -> Array:
+## `with_player`: ids bound to the player, who are not free.
+func formed(links: Dictionary, people: Dictionary, attraction: RefCounted, seed: int, week: int, love: Dictionary = {}, with_player: Dictionary = {}) -> Array:
 	var out: Array = []
-	var taken := {}
+	var taken := with_player.duplicate()
 	var keys := links.keys()
 	keys.sort()
 	for k: String in keys:

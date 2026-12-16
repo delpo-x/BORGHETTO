@@ -142,3 +142,63 @@ func test_together_needs_both_sides() -> void:
 	assert_true(Couples.together("a|b", people))
 	assert_false(Couples.together("a|e", people), "solo da una parte")
 	assert_false(Couples.together("a|player", people), "il giocatore non e' tra gli abitanti")
+
+
+## A town of singles: a and b, c and d are close enough to become couples.
+## stages: person id -> the stage of their bond with the player.
+## Lives 60 weeks of couples and returns who is whose partner at the end.
+func _town_couples(stages: Dictionary) -> Dictionary:
+	var w: Node = World.new()
+	w._couples = cp
+	w._gen = Generator.new()
+	w._gen.attraction = FakeAttraction.new()
+	w.population = {"seed": 1, "people": [], "households": []}
+	for d: Array in [["a", "F", 30], ["b", "M", 63], ["c", "F", 40], ["d", "M", 41]]:
+		var p := {"id": d[0], "age": d[2], "gender": d[1], "partner": "", "parents": [], "household": "h_" + str(d[0]), "job": "", "status": "worker", "traits": {"curiosity": 50, "honesty": 50}}
+		w.people_by_id[d[0]] = p
+		w.population["people"].append(p)
+	w.links = {"a|b": {"familiarity": 45, "warmth": {"a": 35, "b": 39}}, "c|d": {"familiarity": 60, "warmth": {"c": 50, "d": 50}}}
+	for id: String in stages:
+		w.relations[id] = {"warmth": 60, "familiarity": 60, "romance": stages[id]}
+	for week in 60:
+		w._couple_round = week
+		w._couples_week()
+	var out := {}
+	for id: String in w.people_by_id:
+		out[id] = w.people_by_id[id]["partner"]
+	w.free()
+	return out
+
+
+func test_nobody_bound_to_the_player_is_paired_by_the_town() -> void:
+	for stage: String in ["dating", "couple", "living", "married"]:
+		for id: String in ["a", "b"]:
+			var got := _town_couples({id: stage})
+			assert_eq([got["a"], got["b"]], ["", ""], "%s con il giocatore: %s" % [id, stage])
+			assert_eq([got["c"], got["d"]], ["d", "c"], "gli altri si mettono insieme lo stesso")
+
+
+func test_who_has_no_bond_or_broke_up_with_the_player_is_free() -> void:
+	var all := {"a": "b", "b": "a", "c": "d", "d": "c"}
+	assert_eq(_town_couples({}), all, "nessun legame")
+	assert_eq(_town_couples({"a": "", "b": ""}), all, "solo conoscenti")
+	assert_eq(_town_couples({"a": "ex"}), all, "dopo la rottura")
+
+
+func test_bonds_with_the_player_change_no_other_pair() -> void:
+	var people := {}
+	var links := {}
+	for i in 12:
+		people["p%02d" % i] = {"id": "p%02d" % i, "age": 30, "partner": "", "parents": []}
+	for i in 12:
+		for j in range(i + 1, 12):
+			links["p%02d|p%02d" % [i, j]] = {"familiarity": 60, "warmth": {"p%02d" % i: 50, "p%02d" % j: 50}}
+	var out := false
+	for week in 40:
+		var plain: Array = cp.formed(links, people, FakeAttraction.new(), 1, week)
+		assert_eq(cp.formed(links, people, FakeAttraction.new(), 1, week, {}, {}), plain, "senza legami tutto come prima")
+		assert_eq(cp.formed(links, people, FakeAttraction.new(), 1, week, {}, {"altro": true}), plain, "chi non c'entra non conta")
+		for pair: Array in cp.formed(links, people, FakeAttraction.new(), 1, week, {}, {"p00": true}):
+			assert_false("p00" in pair, "chi e' del giocatore resta fuori")
+			out = true
+	assert_true(out, "le altre coppie nascono")
