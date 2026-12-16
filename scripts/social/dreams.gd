@@ -3,7 +3,7 @@ extends RefCounted
 ## facts. State: {id: current dream or "", done: ids that came true}.
 
 const PATH := "res://data/definitions/social/dreams.json"
-const FACTS := ["home_down", "income", "homes", "romance", "biz_money", "biz", "biz_weeks", "known", "fame"]
+const FACTS := ["home_down", "income", "homes", "residence", "romance", "biz_money", "biz", "biz_weeks", "known", "fame"]
 const UNKNOWN_DAYS := 700  # firms of saves made before D-179 start from here (Registry.migrate): from this age on the days are not certain
 const ROMANCE := {"dating": 1, "couple": 2, "living": 3, "married": 4}
 

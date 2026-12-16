@@ -301,6 +301,8 @@ func check_homes() -> void:
 		if f["owner"] == PLAYER:
 			if k != PLAYER and not w.owned_units.has(k):
 				gone.append(f["id"])
+			elif k == PLAYER:
+				f["sites"][0]["building"] = w._home_building(where, PLAYER)
 			continue
 		var p: Dictionary = w.people_by_id.get(f["owner"], {})
 		if p.is_empty() or not Lifecycle.is_alive(p) or (p.get("job", "") != Registry.job(f) and not f["hours"].has(p["id"])) or not w._owns_home(p):

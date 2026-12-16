@@ -23,15 +23,15 @@ func test_progress_counts_steps() -> void:
 	assert_eq(p["next"]["fact"], "home_down")
 	assert_true(not p["true"])
 	assert_true(d.describe("casa", {"income": 1, "home_down": 40}).contains("40 su 100%"))
-	assert_true(d.morning("casa", {}).contains("0 passi su 3"))
+	assert_true(d.morning("casa", {}).contains("0 passi su 4"))
 
 
 func test_last_step_is_the_dream() -> void:
-	# A flat inherited without a job is still a home of one's own.
-	var p: Dictionary = d.progress("casa", {"homes": 1})
+	# Living in an inherited flat without a job is still a home of one's own.
+	var p: Dictionary = d.progress("casa", {"residence": 1})
 	assert_true(p["true"])
-	assert_eq(p["met"], 3)
-	assert_eq(d.morning("casa", {"homes": 1}), "")
+	assert_eq(p["met"], 4)
+	assert_eq(d.morning("casa", {"residence": 1}), "")
 	assert_true(not d.progress("", {})["true"])
 
 

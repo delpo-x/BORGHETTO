@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"_doc": "The player's dream (D-119): a direction for the game, never a duty. Nothing is lost by changing it or leaving it out. Each dream has steps, read from facts the world passes in: a step is met when its fact reaches `at`. The last step is the dream itself: once it is met the dream has come true, and the earlier steps count as met too. `help` says what to do for the step. Facts: home_down (% of the down payment for a flat, 100 if the player owns one), income (1 with a job or a business), homes (flats owned), romance (0 none, 1 dating, 2 couple, 3 living together, 4 married), biz_money (% of the cheapest opening cost, 100 with a business), biz (businesses owned), biz_weeks (weeks of the oldest business that has no unpaid week), known (villagers with an opinion of the player), fame (town reputation, 0 when too few know the player). Values are defaults to tune.",
+	"_doc": "The player's dream (D-119): a direction for the game, never a duty. Nothing is lost by changing it or leaving it out. Each dream has steps, read from facts the world passes in: a step is met when its fact reaches `at`. The last step is the dream itself: once it is met the dream has come true, and the earlier steps count as met too. `help` says what to do for the step. Facts: home_down (% of the down payment for a flat, 100 if the player owns one), income (1 with a job or a business), homes (flats owned), residence (1 if the player lives in a flat they own, D-182), romance (0 none, 1 dating, 2 couple, 3 living together, 4 married), biz_money (% of the cheapest opening cost, 100 with a business), biz (businesses owned), biz_weeks (weeks of the oldest business that has no unpaid week), known (villagers with an opinion of the player), fame (town reputation, 0 when too few know the player). Values are defaults to tune.",
 	"dreams": [
 		{
 			"id": "casa",
@@ -8,7 +8,8 @@
 			"steps": [
 				{"fact": "income", "at": 1, "label": "Avere un'entrata", "help": "Cerca un lavoro o apri un'attività."},
 				{"fact": "home_down", "at": 100, "unit": "%", "label": "Mettere da parte l'acconto", "help": "Risparmia: in banca vedi quanto serve oggi per il mutuo."},
-				{"fact": "homes", "at": 1, "label": "Comprare un appartamento", "help": "In banca, alla voce case e mutui, quando c'è un appartamento libero."}
+				{"fact": "homes", "at": 1, "label": "Comprare un appartamento", "help": "In banca, alla voce case e mutui, quando c'è un appartamento libero."},
+				{"fact": "residence", "at": 1, "label": "Andarci ad abitare", "help": "Cerca la tua casa sulla mappa e scegli alla porta: ti trasferisci al risveglio."}
 			]
 		},
 		{

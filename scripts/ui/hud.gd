@@ -33,6 +33,8 @@ var _attack: Button
 var _msg_panel: PanelContainer
 var _msg_title: Label
 var _msg_text: Label
+var _msg_scroll: ScrollContainer
+var _msg_press := Vector2.INF
 var _errors: Label
 var _errors_panel: PanelContainer
 var _fade: ColorRect
@@ -86,15 +88,21 @@ func _ready() -> void:
 	_msg_text = _label(22)
 	_msg_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_msg_title)
-	box.add_child(_msg_text)
+	# 1.4.4: a message taller than the free space scrolls (wheel, finger,
+	# Page Up / Page Down) instead of running off screen.
+	_msg_scroll = ScrollContainer.new()
+	_msg_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_msg_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	_msg_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_msg_scroll.add_child(_msg_text)
+	box.add_child(_msg_scroll)
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	_msg_panel.add_child(box)
 	_msg_panel.visible = false
 	# WCAG 2.2.1: no time limit. The message stays until the player taps it,
 	# interacts again or walks away (world.gd).
 	_msg_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_msg_panel.gui_input.connect(func(e: InputEvent) -> void:
-		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
-			hide_message())
+	_msg_panel.gui_input.connect(_on_message_input)
 	root.add_child(_msg_panel)
 
 	_button = Button.new()
@@ -103,6 +111,8 @@ func _ready() -> void:
 	_button.offset_top = -124
 	_button.offset_right = -24
 	_button.offset_bottom = -24
+	_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_button.focus_mode = Control.FOCUS_NONE
 	A11y.style_button(_button, 24)
 	_button.visible = false
@@ -117,7 +127,8 @@ func _ready() -> void:
 	_attack.offset_right = -24
 	_attack.offset_bottom = -140
 	_attack.focus_mode = Control.FOCUS_NONE
-	_attack.clip_text = true
+	_attack.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_attack.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	A11y.style_button(_attack, 22)
 	_attack.visible = false
 	_attack.pressed.connect(func() -> void: attack_pressed.emit())
@@ -240,11 +251,13 @@ func _ready() -> void:
 	_fade.color = Color(0, 0, 0, 0)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_fade)
+	root.resized.connect(_arrange)
 
 
 ## Re-applies the text size chosen in the settings to the whole HUD.
 func refresh_fonts() -> void:
 	A11y.refresh_fonts(_root)
+	_arrange.call_deferred()
 
 
 func set_place(text: String) -> void:
@@ -272,6 +285,7 @@ func joystick_vector() -> Vector2:
 func set_attack(on: bool, target: String) -> void:
 	_attack.visible = on and target != ""
 	_attack.text = "Attacca\n" + target
+	_arrange()
 
 
 ## `target` is an interactable dictionary, or empty to hide the button.
@@ -281,6 +295,7 @@ func set_prompt(target: Dictionary) -> void:
 		return
 	_button.text = "%s\n%s" % [target["verb"], target["title"]]
 	_button.visible = true
+	_arrange()
 
 
 func show_message(title: String, text: String) -> void:
@@ -288,28 +303,115 @@ func show_message(title: String, text: String) -> void:
 	_msg_text.text = text
 	_msg_panel.visible = true
 	last_message = text
+	_msg_scroll.scroll_vertical = 0
 	message_shown.emit(title, text)
+	_arrange()
+	_arrange.call_deferred()
+
+
+func _screen() -> Vector2:
+	return _root.size if _root.size.x > 0.0 else Vector2(1280, 720)
+
+
+## Buttons and message share the screen: first the buttons, then the message
+## in the space they leave.
+func _arrange() -> void:
+	_place_actions()
 	_place_message()
-	_place_message.call_deferred()
 
 
-## The message sits top centre; when large text makes the place box or the
-## corner buttons reach into its column, it moves below them (WCAG 1.4.4).
+## Interact and Attack sit bottom right and grow with their text to the left
+## and up; when large text brings them under the corner column, they move to
+## its left (WCAG 1.4.4). A text wider than the free space wraps.
+func _place_actions() -> void:
+	var screen := _screen()
+	var corner := _corner.get_global_rect()
+	var right := screen.x - 24.0
+	var bottom := screen.y - 24.0
+	var hold := _fit_button(_button, 260.0, 100.0, right)
+	var hit := _fit_button(_attack, 290.0, 84.0, right)
+	var tall := hold.y + (hit.y + 16.0 if _attack.visible else 0.0)
+	if bottom - tall < corner.end.y + 8.0:
+		right = corner.position.x - 12.0
+		hold = _fit_button(_button, 260.0, 100.0, right)
+		hit = _fit_button(_attack, 290.0, 84.0, right)
+	_set_box(_button, screen, right, bottom, hold)
+	_set_box(_attack, screen, right, bottom - hold.y - 16.0, hit)
+
+
+## Size `b` needs for its whole text, at least `w` x `h`, leaving the joystick free.
+func _fit_button(b: Button, w: float, h: float, right: float) -> Vector2:
+	var font := b.get_theme_font("font")
+	var font_size := b.get_theme_font_size("font_size")
+	var room := right - 256.0
+	b.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var need := b.get_minimum_size()
+	if need.x > room:
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		need = Vector2(room, font.get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_CENTER, room - 20.0, font_size).y + 20.0)
+	return Vector2(maxf(w, need.x), maxf(h, need.y))
+
+
+static func _set_box(b: Control, screen: Vector2, right: float, bottom: float, box: Vector2) -> void:
+	b.offset_left = right - box.x - screen.x
+	b.offset_right = right - screen.x
+	b.offset_top = bottom - box.y - screen.y
+	b.offset_bottom = bottom - screen.y
+
+
+## The message sits top centre. When large text makes the corner buttons reach
+## into its column it moves left of them, and below the place box (WCAG 1.4.4).
+## It ends above what lies under it: what does not fit scrolls.
 func _place_message() -> void:
-	var vw := _root.size.x if _root.size.x > 0.0 else 1280.0
-	var width := minf(660.0, vw - 48.0)
-	var left := (vw - width) / 2.0
+	var screen := _screen()
+	var width := minf(660.0, screen.x - 48.0)
+	var left := (screen.x - width) / 2.0
+	var corner := _corner.get_global_rect()
+	if corner.position.x < left + width:
+		width = minf(width, corner.position.x - 36.0)
+		left = corner.position.x - 12.0 - width
 	var top := 16.0
-	for c: Control in [_place_panel, _corner]:
-		if c == null:
-			continue
+	var place := _place_panel.get_global_rect()
+	if place.end.x > left:
+		top = maxf(top, place.end.y + 8.0)
+	var bottom := screen.y - 16.0
+	for c: Control in [_button, _attack, _joystick]:
 		var r := c.get_global_rect()
-		if r.position.x < left + width and r.end.x > left:
-			top = maxf(top, r.end.y + 8.0)
-	_msg_panel.offset_left = -width / 2.0
-	_msg_panel.offset_right = width / 2.0
+		if c.visible and r.position.x < left + width and r.end.x > left:
+			bottom = minf(bottom, r.position.y - 12.0)
+	# Text height at this width, then at the width the scroll bar leaves.
+	var head := 24.0 + _msg_title.get_minimum_size().y + 4.0
+	var lines := _msg_text.get_line_height() * 2.0
+	if bottom - top - head < lines:
+		top = 16.0  # over the place box, never over a button
+	var room := maxf(bottom - top - head, lines)
+	_msg_text.size.x = width - 24.0
+	var need := _msg_text.get_minimum_size().y
+	_msg_scroll.custom_minimum_size.y = minf(need, room)
+	_msg_panel.offset_left = left - screen.x / 2.0
+	_msg_panel.offset_right = left + width - screen.x / 2.0
 	_msg_panel.offset_top = top
 	_msg_panel.offset_bottom = top + 20.0
+
+
+## A tap closes the message; dragging it scrolls.
+func _on_message_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_msg_press = e.position
+		elif _msg_press.distance_to(e.position) < 12.0:
+			hide_message()
+
+
+## Page Up / Page Down scroll a long message (2.1.1).
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not _msg_panel.visible or not e.is_pressed():
+		return
+	var page := int(_msg_scroll.size.y * 0.8)
+	if e.keycode == KEY_PAGEDOWN:
+		_msg_scroll.scroll_vertical += page
+	elif e.keycode == KEY_PAGEUP:
+		_msg_scroll.scroll_vertical -= page
 
 
 func hide_message() -> void:

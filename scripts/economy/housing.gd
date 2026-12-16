@@ -3,6 +3,7 @@ extends RefCounted
 
 const Market := preload("res://scripts/economy/market.gd")
 const PATH := "res://data/definitions/economy/housing.json"
+const FIRST := "first"  # the player's first home, as a place to move to (D-182)
 
 var errors: PackedStringArray = PackedStringArray()
 var data: Dictionary = {}
@@ -81,3 +82,47 @@ static func free_units(homes: Array, households: Array) -> Array:
 			if not used.has(k):
 				out.append(k)
 	return out
+
+
+# --- the home the player lives in (D-182) ---
+
+## Why the player cannot move into the flat `key` now: "lost" (not theirs),
+## "shop" (their business is there), "wait" (a family lives there), "" if they can.
+static func cannot_live(key: String, owned: Dictionary, tenants: bool, shop: bool) -> String:
+	if not owned.has(key):
+		return "lost"
+	if shop:
+		return "shop"
+	return "wait" if tenants else ""
+
+
+## {home, next, here}: the flat the player lives in ("" = the first home), the
+## one they asked to move to (FIRST = back to the first home, "" = none) and
+## the home their room is now. Missing or broken: the first home.
+static func saved_residence(v: Variant, owned: Dictionary) -> Dictionary:
+	var out := {"home": "", "next": "", "here": ""}
+	if typeof(v) != TYPE_DICTIONARY:
+		return out
+	var home := str(v.get("home", ""))
+	var next := str(v.get("next", ""))
+	if owned.has(home):
+		out["home"] = home
+		if str(v.get("here", "")) == home:
+			out["here"] = home
+	if next != home and (owned.has(next) or (next == FIRST and out["home"] != "")):
+		out["next"] = next
+	return out
+
+
+## Which part of a town of `size` the `cell` is in, in words.
+static func area(cell: Vector2i, size: Vector2i) -> String:
+	var words := PackedStringArray()
+	if cell.y * 3 < size.y:
+		words.append("nord")
+	elif cell.y * 3 >= size.y * 2:
+		words.append("sud")
+	if cell.x * 3 < size.x:
+		words.append("ovest")
+	elif cell.x * 3 >= size.x * 2:
+		words.append("est")
+	return "al centro del paese" if words.is_empty() else "nella parte %s del paese" % "-".join(words)

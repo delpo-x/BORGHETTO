@@ -197,6 +197,8 @@ var fines_due: Array = []  # the player's unpaid fines (D-114)
 var _bank_profit := 0  # what the bank earned since the last week's close
 var bad_credit: Dictionary = {}  # households the bank no longer lends to
 var owned_units: Dictionary = {}  # "home#unit" the player owns (D-084)
+var residence: Dictionary = Housing.saved_residence(null, {})  # where the player lives (D-182): {home, next, here}
+const HOME_ZONE := "int_casa_giocatore"  # the player's room, in any of their homes
 const BANK := "banca"  # the bank's account (D-084)
 var enterprise: Dictionary = Registry.empty()  # firms, services, professions (D-179)
 var businesses: Array:  # the firms opened in the game (D-078); those working by orders apart (phase 2)
@@ -654,7 +656,7 @@ func enter_zone(zone_id: String, spawn_name: String) -> bool:
 	_door_armed = zone.door_at(player_cell()).is_empty()
 	_focus = {}
 	_hud.set_prompt(_focus)
-	_hud.set_place(str(visit.get("title", zone.display_name)))
+	_hud.set_place(str(visit.get("title", "La tua prima casa" if zone_id == HOME_ZONE and residence["here"] != residence["home"] else zone.display_name)))
 	_update_camera(true)
 	Log.info("World", "zona %s, ingresso %s" % [zone_id, spawn_name])
 	zone_changed.emit(zone_id)
@@ -748,7 +750,7 @@ func _physics_process(_delta: float) -> void:
 	if target.is_empty():
 		target = _npc_focus(cell)
 	if target.is_empty():
-		target = current_zone.find_interactable(cell, _player.facing)
+		target = _door_named(current_zone.find_interactable(cell, _player.facing))
 	if target != _focus:
 		_focus = target
 		_hud.set_prompt(_focus)
@@ -831,7 +833,8 @@ func toggle_map(from_pointer := false) -> void:
 		return
 	_player.input_enabled = false
 	_player.velocity = Vector2.ZERO
-	_hud.map_panel.show_map(current_zone, data.catalog, data.buildings, player_cell(), from_pointer)
+	var town := current_zone.id == WorldData.START_ZONE
+	_hud.map_panel.show_map(current_zone, data.catalog, data.buildings, player_cell(), from_pointer, _own_places() if town else [], _renamed() if town else {})
 
 
 func use_door(door: Dictionary) -> void:
@@ -847,6 +850,11 @@ func use_door(door: Dictionary) -> void:
 			_hud.show_message(str(building.get("name", "")), verdict["reason"])
 			Log.info("World", "accesso negato: %s" % building_id)
 			return
+	if door["to_zone"] == HOME_ZONE:
+		residence["here"] = ""
+	elif current_zone.id == HOME_ZONE and residence["here"] != "":
+		_transition(door["to_zone"], door["to_spawn"], _door_cell(_flat_building(residence["here"])))
+		return
 	_transition(door["to_zone"], door["to_spawn"])
 
 
@@ -880,8 +888,8 @@ func try_interact() -> void:
 		open_job_board()
 		interacted.emit(_focus["id"])
 		return
-	if _focus.get("id", "") == "casa_table" and not _my_shop_at("bld_casa_giocatore").is_empty():
-		_work_at_home(str(_my_shop_at("bld_casa_giocatore")["id"]))
+	if _focus.get("id", "") == "casa_table" and residence["here"] == residence["home"] and not _home_shop().is_empty():
+		_work_at_home(str(_home_shop()["id"]))
 		interacted.emit(_focus["id"])
 		return
 	if _focus.get("id", "") == "casa_fridge":
@@ -948,8 +956,9 @@ func _knock(home: String) -> void:
 	var mine := _my_shop_at(home)
 	if not mine.is_empty():
 		bells.push_front({"id": "work:" + mine["id"], "label": "Lavora: " + str(_biz.type_of(mine["type"])["label"])})
-	if bells.size() > 1 or not mine.is_empty():
-		_ask("bell", _visits.text("bells_title"), _visits.text("bells"), bells)
+	var flats := _flat_options(home)
+	if bells.size() > 1 or not mine.is_empty() or not flats.is_empty():
+		_ask("bell", _visits.text("bells_title"), _visits.text("bells"), flats + bells)
 	elif bells.size() == 1:
 		_ring(bells[0]["id"])
 	else:
@@ -990,9 +999,14 @@ func _end_visit() -> void:
 
 
 func _visit_exit() -> Vector2i:
+	return _door_cell(str(visit["home"]))
+
+
+## In the street, in front of the door of `home`; the first home's door if it has none.
+func _door_cell(home: String) -> Vector2i:
 	var town: ZoneData = data.zones[WorldData.START_ZONE]
 	for it: Dictionary in town.interactables:
-		if it["id"] == visit["home"] or it["id"] == "bells_" + str(visit["home"]).trim_prefix("bld_"):
+		if it["id"] == home or it["id"] == "bells_" + home.trim_prefix("bld_"):
 			for d: Vector2i in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]:
 				if town.is_walkable(it["cell"] + d) and town.door_at(it["cell"] + d).is_empty():
 					return it["cell"] + d
@@ -1164,6 +1178,7 @@ func _generate_population() -> void:
 		fines_due = Credit.fines_from_saved(saved.get("fines_due", []))
 		bad_credit = saved.get("bad_credit", {}) if typeof(saved.get("bad_credit")) == TYPE_DICTIONARY else {}
 		owned_units = saved.get("owned_units", {}) if typeof(saved.get("owned_units")) == TYPE_DICTIONARY else {}
+		residence = Housing.saved_residence(saved.get("player", {}).get("residence") if typeof(saved.get("player")) == TYPE_DICTIONARY else null, owned_units)
 		hard_weeks = saved.get("hard_weeks", {}) if typeof(saved.get("hard_weeks")) == TYPE_DICTIONARY else {}
 		couple_since = saved.get("couple_since", {}) if typeof(saved.get("couple_since")) == TYPE_DICTIONARY else {}
 		lovers = saved.get("lovers", {}) if typeof(saved.get("lovers")) == TYPE_DICTIONARY else {}
@@ -1275,7 +1290,7 @@ func save_world() -> void:
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
 		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "estate": estate, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "enterprise": enterprise, "vacancies": vacancies, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "escaped": escaped, "bonds": bonds, "rel_morning": rel_morning, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
-		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "worn": worn, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle},
+		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "worn": worn, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle, "residence": residence},
 		"households": population["households"]})
 	if not ok:
 		Log.error("World", "; ".join(saver.errors))
@@ -1392,9 +1407,15 @@ func routine_where(p: Dictionary, minute: int, day: int) -> String:
 
 ## The player lies down (D-050). Too early: a message. Otherwise the night
 ## is skipped as soon as every player is in bed.
-func go_to_bed() -> void:
+## In the first home, when the player lives elsewhere, the bed also takes them
+## back to live there (D-182); `asked`: they have already chosen to sleep.
+func go_to_bed(asked: bool = false) -> void:
 	var m := clock.minute_of_day()
 	_message_cell = player_cell()
+	if not asked and residence["here"] != residence["home"]:
+		_ask("bed", "La tua prima casa", "Ora abiti in %s." % _unit_name(residence["home"]), [{"id": "sleep", "label": "Dormi qui"},
+			{"id": "cancel", "label": "Annulla il ritorno in questa casa"} if residence["next"] == Housing.FIRST else {"id": "back", "label": "Torna ad abitare qui\nDal prossimo risveglio"}])
+		return
 	if not _calendar.can_sleep(m):
 		_hud.show_message("Il tuo letto", "È presto per dormire: a letto si va dalle %d:00." % (int(_calendar.data["sleep_from"]) / 60))
 		return
@@ -1420,6 +1441,8 @@ func _night_tick() -> void:
 ## (needs, encounters), the player wakes at home, the game saves.
 func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	var ended_holiday := holiday()
+	var lived: String = residence["home"]
+	var first_bed: bool = not collapsed and jail_until == 0 and current_zone.id == HOME_ZONE and residence["here"] == ""
 	_transitioning = true
 	_player.input_enabled = false
 	_player.velocity = Vector2.ZERO
@@ -1429,7 +1452,12 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	asleep.clear()
 	_span_passed = Calendar.advance(clock.day(), Config.get_int("time.days_per_played_day", 7))
 	_relations_grow()
+	# Before the week: the new home is nobody else's from this moment.
+	var moved := _move_home()
+	var home_now: String = residence["home"]
 	var life := live_week()
+	if residence["home"] != home_now:
+		moved = ""  # lost this very night: the week's news tell it
 	var dream_news := _goals_week()
 	_plan_event()
 	_end_fight()
@@ -1464,7 +1492,8 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	if jail_until > 0:
 		_to_cell()
 	else:
-		enter_zone("int_casa_giocatore", "bed")
+		residence["here"] = "" if first_bed and residence["home"] == lived else residence["home"]
+		enter_zone(HOME_ZONE, "bed")
 	save_world()
 	Log.info("World", "risveglio: %s" % Calendar.label(clock.day(), clock.minute_of_day()))
 	await _hud.fade(0.0, FADE_SECONDS)
@@ -1479,6 +1508,10 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 		why += "All'alba i carabinieri ti hanno portato via per la denuncia. "
 	if jail_until > 0:
 		why += "Esci %s. " % _jail_end()
+	elif residence["here"] != residence["home"]:
+		why += "Hai dormito nella tua prima casa. "
+	if moved != "":
+		why += moved + " "
 	why += bail_news
 	if hung:
 		why += str(_subst.data["texts"]["hangover"]) + " "
@@ -1659,8 +1692,8 @@ func _taxi_driver() -> Dictionary:
 ## Fare to `stop` from where the player is.
 func taxi_fare(stop: String) -> int:
 	var town: ZoneData = data.zones.get("ext_borghetto")
-	var from: Vector2i = player_cell() if current_zone == town else town.spawns.get("casa_out", Vector2i.ZERO)
-	var to: Vector2i = town.spawns.get(stop, from)
+	var from := _ride_from(town)
+	var to := _stop_cell(stop, from)
 	var tiles := Vector2(to - from).length()
 	return _trade.taxi_fare(tiles, _market.cpi(market))
 
@@ -1773,7 +1806,7 @@ func _taxi_ride(stop: String) -> void:
 	if not _charge(str(drv.get("household", Business.OUTSIDE)), taxi_fare(stop), "corsa in taxi"):
 		return
 	var wait := _taxi_wait()
-	enter_zone("ext_borghetto", stop)
+	_ride_to(stop)
 	clock.total_minutes += wait + 10
 	_taxi_until = clock.total_minutes
 	_message_cell = player_cell()
@@ -1950,9 +1983,11 @@ func _home_business(household: String) -> Dictionary:
 	return {}
 
 
-## Dwellings nobody lives in and no business uses.
+## Dwellings nobody lives in and no business uses; never the player's home,
+## nor the one they are about to move to (D-182).
 func _free_homes(live: Dictionary) -> Array:
-	return Housing.free_units(_gen.pop_cat["homes"], _housed(live)).filter(func(k: String) -> bool: return Registry.at(enterprise, Business.HOME + k).is_empty())
+	return Housing.free_units(_gen.pop_cat["homes"], _housed(live)).filter(func(k: String) -> bool:
+		return k != residence["home"] and k != residence["next"] and Registry.at(enterprise, Business.HOME + k).is_empty())
 
 
 ## Where the player can open one: their house and the empty flats they own.
@@ -1972,15 +2007,237 @@ func _premises_label(id: String) -> String:
 	var k := id.trim_prefix(Business.HOME)
 	if k == PLAYER_ID:
 		return "Casa tua"
-	var home := k.get_slice("#", 0)
-	var where: String = home.replace("house_", "casa ") if home.begins_with("house_") else str(data.buildings.get_building(home).get("name", home))
-	return "Il tuo appartamento: %s, interno %d" % [where, int(k.get_slice("#", 1)) + 1]
+	return "Il tuo appartamento: %s" % _unit_name(k)
 
 
 func _home_building(id: String, owner: String) -> String:
 	if owner != PLAYER_ID:
 		return str(people_by_id[owner]["home"])
-	return "bld_casa_giocatore" if id == Business.HOME + PLAYER_ID else id.trim_prefix(Business.HOME).get_slice("#", 0)
+	if id == Business.HOME + PLAYER_ID:
+		return "bld_casa_giocatore" if residence["home"] == "" else _flat_building(residence["home"])
+	return _flat_building(id.trim_prefix(Business.HOME))
+
+
+# --- the home the player lives in (D-182) ---
+
+func _flat_building(key: String) -> String:
+	return key.get_slice("#", 0)
+
+
+func _building_name(home: String) -> String:
+	if home.begins_with("house_"):
+		return "Casa n. %d" % (int(home.trim_prefix("house_")) + 1)
+	return str(data.buildings.get_building(home).get("name", home))
+
+
+func _unit_name(key: String) -> String:
+	return "%s, interno %d" % [_building_name(_flat_building(key)), int(key.get_slice("#", 1)) + 1]
+
+
+## Where a flat is, so that the player can find it.
+func _address(key: String) -> String:
+	var town: ZoneData = data.zones[WorldData.START_ZONE]
+	return "%s, %s" % [_unit_name(key), Housing.area(_door_cell(_flat_building(key)), Vector2i(town.width, town.height))]
+
+
+## The name on a house's door, and whether the player owns a flat behind it.
+func _door_named(it: Dictionary) -> Dictionary:
+	var id := str(it.get("id", ""))
+	var house := id.begins_with("house_")
+	if not house and not id.begins_with("bells_"):
+		return it
+	var home := id if house else "bld_" + id.trim_prefix("bells_")
+	var out := it.duplicate()
+	if house:
+		out["title"] = _building_name(home)
+	for k: String in owned_units:
+		if _flat_building(k) == home:
+			out["title"] += " (tua)" if house else " (c'è il tuo)"
+			break
+	return out
+
+
+## The player's flats for the town map, one place per building, their home first.
+func _own_places() -> Array:
+	var town: ZoneData = data.zones[WorldData.START_ZONE]
+	var units := {}
+	for k: String in ([residence["home"]] if residence["home"] != "" else []) + owned_units.keys():
+		var b := _flat_building(k)
+		var n := str(int(k.get_slice("#", 1)) + 1)
+		if not units.has(b):
+			units[b] = PackedStringArray()
+		if not units[b].has(n):
+			units[b].append(n)
+	var out: Array = []
+	for it: Dictionary in town.interactables:
+		for b: String in units:
+			if it["id"] == b or it["id"] == "bells_" + b.trim_prefix("bld_"):
+				var lives: bool = residence["home"] != "" and b == _flat_building(residence["home"])
+				var place := {"cell": it["cell"], "name": "%s: %s, %s %s" % ["Casa tua" if lives else "Tuo", _building_name(b), "interno" if units[b].size() == 1 else "interni", ", ".join(units[b])]}
+				if lives:
+					out.push_front(place)
+				else:
+					out.append(place)
+	return out
+
+
+func _renamed() -> Dictionary:
+	return {} if residence["home"] == "" else {"bld_casa_giocatore": "La tua prima casa"}
+
+
+## The town map from anywhere: indoors the player is marked at the door outside.
+func _show_town_map() -> void:
+	var town: ZoneData = data.zones[WorldData.START_ZONE]
+	var cell := player_cell()
+	if not visit.is_empty():
+		cell = _visit_exit()
+	elif current_zone.id == HOME_ZONE:
+		cell = _door_cell(_flat_building(residence["here"]))
+	elif current_zone != town:
+		for d: Dictionary in current_zone.doors:
+			if d["to_zone"] == WorldData.START_ZONE:
+				cell = town.spawns[d["to_spawn"]]
+	_player.input_enabled = false
+	_player.velocity = Vector2.ZERO
+	_hud.map_panel.show_map(town, data.catalog, data.buildings, cell, true, _own_places(), _renamed())
+
+
+## Where a ride leaves from: indoors, the first home's door as ever, or the
+## door of the flat the player is in.
+func _ride_from(town: ZoneData) -> Vector2i:
+	if current_zone == town:
+		return player_cell()
+	return _door_cell(_flat_building(residence["here"]) if current_zone.id == HOME_ZONE else "")
+
+
+## Where a stop is; the stop "casa_out" is the home the player lives in.
+func _stop_cell(stop: String, otherwise: Vector2i = Vector2i.ZERO) -> Vector2i:
+	if stop == "casa_out":
+		return _door_cell(_flat_building(residence["home"]))
+	return (data.zones[WorldData.START_ZONE] as ZoneData).spawns.get(stop, otherwise)
+
+
+func _ride_to(stop: String) -> void:
+	enter_zone(WorldData.START_ZONE, stop)
+	if stop == "casa_out" and residence["home"] != "":
+		place_player(_stop_cell(stop))
+		_update_camera(true)
+
+
+## Does a family live in the player's flat `key`? Tourists leave by themselves.
+func _has_tenants(key: String) -> bool:
+	return living().any(func(p: Dictionary) -> bool:
+		return not p.get("tourist", false) and "%s#%d" % [p.get("home", ""), int(p.get("unit", -1))] == key)
+
+
+func _cannot_live(key: String) -> String:
+	return Housing.cannot_live(key, owned_units, _has_tenants(key), not Registry.at(enterprise, Business.HOME + key).is_empty())
+
+
+## What the player can do at the door of `home` with their own flats there.
+func _flat_options(home: String) -> Array:
+	var out: Array = []
+	for k: String in owned_units:
+		if _flat_building(k) != home:
+			continue
+		var what := "enter" if k == residence["home"] else ("cancel" if k == residence["next"] else _cannot_live(k))
+		var label: String = {"enter": "Entra in casa (interno %d)", "cancel": "Annulla il trasferimento (interno %d)",
+			"shop": "Interno %d: c'è la tua attività\nPer abitarci devi prima chiuderla",
+			"wait": "Vieni ad abitare qui appena si libera (interno %d)\nOra ci abita una famiglia in affitto",
+			"": "Vieni ad abitare qui (interno %d)\nDal prossimo risveglio"}[what]
+		out.append({"id": "flat:%s:%s" % ["move" if what == "" else what, k], "label": label % (int(k.get_slice("#", 1)) + 1)})
+	return out
+
+
+func _flat_choice(what: String, key: String) -> void:
+	if what == "enter":
+		residence["here"] = key
+		_transition(HOME_ZONE, "entrance")
+		return
+	var text := ""
+	match what:
+		"move":
+			text = "Dal prossimo risveglio abiti qui. Fino ad allora la tua casa resta quella di adesso, e puoi cambiare idea."
+		"wait":
+			text = "Nessuno viene mandato via: ti trasferisci al primo risveglio dopo che la famiglia se ne sarà andata. Può volerci molto tempo. Puoi cambiare idea quando vuoi."
+		"cancel":
+			text = "Trasferimento annullato: continui ad abitare dove abiti adesso."
+		"shop":
+			text = "Qui lavori: per abitarci chiudi prima l'attività, in Municipio."
+	if what != "shop":
+		_ask_move("" if what == "cancel" else key)
+	_hud.show_message(_unit_name(key), text)
+
+
+## The player asks to move to `next` (Housing.FIRST: back to the first home),
+## or changes their mind (""). It happens at a wake-up, never now.
+func _ask_move(next: String) -> void:
+	residence["next"] = next
+	save_world()
+
+
+## At the wake-up: the move the player asked for, if the flat is free by now.
+## Returns what to tell them. Nobody is ever sent away.
+func _move_home() -> String:
+	var next: String = residence["next"]
+	if next == "":
+		return ""
+	if next == Housing.FIRST:
+		residence = {"home": "", "next": "", "here": ""}
+		_firms.check_homes()
+		return "Da oggi abiti di nuovo nella tua prima casa."
+	match _cannot_live(next):
+		"":
+			residence = {"home": next, "next": "", "here": ""}
+			_firms.check_homes()
+			return "Da oggi abiti in un appartamento tuo: %s." % _address(next)
+		"lost":
+			residence["next"] = ""
+			return "L'appartamento in cui volevi andare ad abitare non è più tuo: il trasferimento è annullato."
+	return ""
+
+
+## The flat `key` is no longer the player's. Returns what changes for them.
+func _lose_flat(key: String) -> String:
+	owned_units.erase(key)
+	if residence["next"] == key:
+		residence["next"] = ""
+		return " Il trasferimento che avevi chiesto è annullato."
+	if residence["home"] != key:
+		return ""
+	residence["home"] = ""
+	residence["here"] = ""
+	if residence["next"] == Housing.FIRST:
+		residence["next"] = ""
+	_firms.check_homes()
+	return " Torni ad abitare nella tua prima casa."
+
+
+## The player's flats in the order they go: the one they live in is the last.
+func _flats_to_lose() -> Array:
+	var out := owned_units.keys()
+	for k: String in [residence["next"], residence["home"]]:
+		if k in out:
+			out.erase(k)
+			out.append(k)
+	return out
+
+
+## The flat the bank would buy: one without a mortgage, if there is.
+func _flat_to_sell() -> String:
+	var all := _flats_to_lose()
+	for k: String in all:
+		if not mortgages.has(k):
+			return k
+	return all[0]
+
+
+## A flat has just become the player's: where it is, and what happens now.
+func _bought(key: String, more: String = "") -> void:
+	_diary_note("Hai comprato un appartamento: %s." % _address(key))
+	var now := "Ora ci abita una famiglia in affitto: l'affitto è tuo." if _has_tenants(key) else "Finché non chiedi di andarci ad abitare può essere affittato, e l'affitto è tuo."
+	_ask("home_map", "L'appartamento è tuo", "%s.\n%s Per andarci ad abitare, scegli alla sua porta.%s" % [_address(key), now, "" if more == "" else "\n" + more],
+		[{"id": "map", "label": "Mostra sulla mappa"}])
 
 
 func _owns_home(p: Dictionary) -> bool:
@@ -1990,10 +2247,18 @@ func _owns_home(p: Dictionary) -> bool:
 	return false
 
 
-## The player's own business in `building`, {} if none.
+## The player's business in the home they live in, {} if none.
+func _home_shop() -> Dictionary:
+	for r: Dictionary in businesses:
+		if Registry.place(r) == Business.HOME + PLAYER_ID and r["owner"] == PLAYER_ID:
+			return r
+	return {}
+
+
+## The player's own business in a flat of `building`, {} if none.
 func _my_shop_at(building: String) -> Dictionary:
 	for r: Dictionary in businesses:
-		if Business.is_home(Registry.place(r)) and r["owner"] == PLAYER_ID and Registry.building(r) == building:
+		if Business.is_home(Registry.place(r)) and Registry.place(r) != Business.HOME + PLAYER_ID and r["owner"] == PLAYER_ID and Registry.building(r) == building:
 			return r
 	return {}
 
@@ -2458,8 +2723,7 @@ func _mortgage_week() -> PackedStringArray:
 			_player_deed("rata_non_pagata", "bld_palazzo_uffici")
 			if _credit.blocked(mortgages[key]):
 				var left := _repossess(Purse.PLAYER, key)
-				owned_units.erase(key)
-				out.append("Non paghi il mutuo da settimane: la banca si riprende l'appartamento. Tolto il debito ti restano %s." % Purse.money(left))
+				out.append("Non paghi il mutuo da settimane: la banca si riprende l'appartamento. Tolto il debito ti restano %s.%s" % [Purse.money(left), _lose_flat(key)])
 			else:
 				out.append("Non avevi i soldi per la rata del mutuo.")
 	var live := _live_households()
@@ -3229,6 +3493,8 @@ Rata %s a settimana" % [Purse.money(int(a)), Purse.money(Credit.instalment(int(a
 func _bank_homes() -> void:
 	var hp := _housing.price(home_rent, _loan_rate())
 	var text := "Affitto: %s a settimana. Case tue: %d." % [Purse.money(int(home_rent)), owned_units.size()]
+	for k: String in owned_units:
+		text += "\n%s%s" % [_address(k), " (ci abiti)" if k == residence["home"] else ""]
 	var options: Array = []
 	var mine := _player_mortgage()
 	if mine != "":
@@ -3236,6 +3502,7 @@ func _bank_homes() -> void:
 Mutuo: rata %s, mancano %d settimane." % [Purse.money(int(mortgages[mine]["instalment"])), int(mortgages[mine]["left"])]
 		options.append({"id": "mpay", "label": "Estingui il mutuo: %s" % Purse.money(Credit.payoff(mortgages[mine]))})
 	if _for_sale() != "":
+		text += "\nIn vendita: %s." % _address(_for_sale())
 		if mine == "":
 			var mt := _credit.mortgage_terms(hp, _mortgage_rate())
 			text += "
@@ -3244,7 +3511,7 @@ Mutuo al %.1f%% l'anno, %d anni." % [_mortgage_rate() * 100.0, int(_credit.data[
 Acconto %s, rata %s" % [Purse.money(int(mt["down"])), Purse.money(int(mt["instalment"]))]})
 		options.append({"id": "buy", "label": "Compra in contanti: %s" % Purse.money(hp)})
 	if not owned_units.is_empty():
-		options.append({"id": "sell", "label": "Vendi un appartamento: %s" % Purse.money(int(hp * float(_housing.data["market"]["sell_share"])))})
+		options.append({"id": "sell", "label": "Vendi %s: %s" % [_unit_name(_flat_to_sell()), Purse.money(int(hp * float(_housing.data["market"]["sell_share"])))]})
 	if options.is_empty():
 		_hud.show_message("Case e mutui", "Oggi non ci sono appartamenti liberi.")
 		return
@@ -3280,8 +3547,8 @@ func _take_mortgage() -> void:
 		return
 	owned_units[k] = true
 	mortgages[k] = _credit.open(int(t["amount"]), y, clock.day(), int(_credit.data["mortgage"]["weeks"]))
-	_hud.show_message("Banca", "L'appartamento (%s) è tuo. Rata %s a settimana, presa al risveglio: dopo %d rate saltate la banca se lo riprende." % [
-		k.get_slice("#", 0), Purse.money(int(t["instalment"])), int(_credit.data["max_missed"])])
+	_bought(k, "Rata %s a settimana, presa al risveglio: dopo %d rate saltate la banca se lo riprende." % [
+		Purse.money(int(t["instalment"])), int(_credit.data["max_missed"])])
 
 
 func _bank_choice(id: String) -> void:
@@ -3291,7 +3558,7 @@ func _bank_choice(id: String) -> void:
 		var hp := _housing.price(home_rent, _loan_rate())
 		if k != "" and _charge(Business.OUTSIDE, hp, "acquisto appartamento"):
 			owned_units[k] = true
-			_hud.show_message("Banca", "Hai comprato un appartamento (%s). Se qualcuno ci va in affitto, l'affitto è tuo." % k.get_slice("#", 0))
+			_bought(k)
 		return
 	if id == "loans":
 		_bank_loans()
@@ -3314,22 +3581,21 @@ func _bank_choice(id: String) -> void:
 			mortgages.erase(mk)
 			_hud.show_message("Banca", "Mutuo estinto: l'appartamento è tutto tuo.")
 		return
-	if id == "sell":
-		var k2: String = owned_units.keys()[0]
-		for k3: String in owned_units:
-			if not mortgages.has(k3):
-				k2 = k3
-				break
+	if id in ["sell", "sell_home"]:
+		var k2 := _flat_to_sell()
 		if mortgages.has(k2):
 			_hud.show_message("Banca", "Su quell'appartamento c'è un mutuo: prima va estinto.")
+			return
+		if k2 == residence["home"] and id == "sell":
+			_ask("bank", "Vendi la casa in cui abiti?", "È l'unico appartamento che puoi vendere: %s. Se lo vendi, torni ad abitare nella tua prima casa." % _unit_name(k2), [{"id": "sell_home", "label": "Vendi la casa"}], "No")
 			return
 		var got := int(_housing.price(home_rent, _loan_rate()) * float(_housing.data["market"]["sell_share"]))
 		var rs := _purse.pay(economy, Business.OUTSIDE, Purse.PLAYER, got, "vendita appartamento", clock.day(), clock.minute_of_day())
 		if rs["ok"]:
 			economy = rs["state"]
-			owned_units.erase(k2)
+			var after := _lose_flat(k2)
 			_firms.check_homes()
-			_hud.show_message("Banca", "Appartamento venduto: ti accreditano %s." % Purse.money(got))
+			_hud.show_message("Banca", "Appartamento venduto: ti accreditano %s.%s" % [Purse.money(got), after])
 		return
 	if id == "payoff":
 		var cents := _payoff()
@@ -5340,7 +5606,7 @@ func _smuggle_caught() -> String:
 func _crate_here() -> Dictionary:
 	if current_zone == null or _smuggling.data.is_empty():
 		return {}
-	for k: Array in [["home", smuggle["animal"] if smuggle["stage"] == "hold" else ""], ["shelter", smuggle["rescued"]]]:
+	for k: Array in [["home", smuggle["animal"] if smuggle["stage"] == "hold" and residence["here"] == residence["home"] else ""], ["shelter", smuggle["rescued"]]]:
 		var at: Dictionary = _smuggling.data[k[0]]
 		if k[1] != "" and at["zone"] == current_zone.id:
 			return {"id": k[0], "animal": k[1], "cell": Vector2i(int(at["cell"][0]), int(at["cell"][1]))}
@@ -5518,7 +5784,7 @@ func _dream_facts() -> Dictionary:
 	var down := int(_credit.mortgage_terms(_housing.price(home_rent, _loan_rate()), _mortgage_rate())["down"])
 	var t := _rep.town(reputation, _alive_ids())
 	return {"income": 1 if str(work_state.get("job", "")) != "" or not mine.is_empty() else 0,
-		"home_down": 100 if not owned_units.is_empty() else (money * 100 / down if down > 0 else 0), "homes": owned_units.size(),
+		"home_down": 100 if not owned_units.is_empty() else (money * 100 / down if down > 0 else 0), "homes": owned_units.size(), "residence": 1 if owned_units.has(residence["home"]) else 0,
 		"romance": romance, "biz": mine.size(), "biz_weeks": Dreams.firm_weeks(mine),
 		"biz_money": 100 if not mine.is_empty() else money * 100 / maxi(cheapest, 1),
 		"known": int(t["known"]), "fame": int(t["score"])}
@@ -5652,8 +5918,20 @@ func _on_choice(id: String) -> void:
 		if id != "none":
 			_show_dream()
 		return
+	if mode == "home_map":
+		_show_town_map()
+		return
+	if mode == "bed":
+		if id == "sleep":
+			go_to_bed(true)
+		else:
+			_ask_move(Housing.FIRST if id == "back" else "")
+			_hud.show_message("La tua prima casa", "Dal prossimo risveglio torni ad abitare qui." if id == "back" else "Va bene: continui ad abitare in %s." % _unit_name(residence["home"]))
+		return
 	if mode == "bell":
-		if id.begins_with("work:"):
+		if id.begins_with("flat:"):
+			_flat_choice(id.get_slice(":", 1), id.get_slice(":", 2))
+		elif id.begins_with("work:"):
 			_work_at_home(id.substr(5))
 		else:
 			_ring(id)
@@ -6380,10 +6658,8 @@ func open_npc_card(npc_id: String) -> void:
 func home_title(p: Dictionary) -> String:
 	var home: String = p["home"]
 	if home.begins_with("house_"):
-		return "Casa n. %d" % (int(home.trim_prefix("house_")) + 1)
-	var b := data.buildings.get_building(home)
-	var title := str(b.get("name", home))
-	return "%s, appartamento %d" % [title, int(p["unit"]) + 1]
+		return _building_name(home)
+	return _unit_name("%s#%d" % [home, int(p["unit"])])
 
 
 func knows(npc_id: String, fact: String) -> bool:
@@ -7991,9 +8267,10 @@ func _seize_player() -> String:
 			lost.append("l'attività «%s»" % _biz.type_of(r["type"]).get("label", ""))
 			got += _seize_business(r)
 			got += _take_cash(Purse.PLAYER, owed - got)
-	for k: String in owned_units.keys():
+	var after := ""
+	for k: String in _flats_to_lose():
 		if got < owed and not mortgages.has(k):
-			owned_units.erase(k)
+			after += _lose_flat(k)
 			got += _to_bank("home", _home_value(), k)
 			lost.append("un appartamento")
 	_firms.check_homes()
@@ -8001,8 +8278,8 @@ func _seize_player() -> String:
 	var left := maxi(0, debt + mini(fee, got) - got)  # nothing found, no fee added
 	loan = _credit.open(left, _credit.personal_rate(_loan_rate()), clock.day()) if left > 0 else {}
 	Log.info("World", "pignoramento al giocatore: debito %s, recuperati %s" % [Purse.money(owed), Purse.money(got)])
-	return "Non paghi il prestito da settimane. %s%s%s" % ["La banca pignora: %s." % ", ".join(lost) if not lost.is_empty() else "La banca non trova niente da pignorare.",
-		" L'avvocato prende %s." % Purse.money(mini(fee, got)) if mini(fee, got) > 0 else "", " Restano da pagare %s." % Purse.money(left) if left > 0 else " Il debito è saldato."]
+	return "Non paghi il prestito da settimane. %s%s%s%s" % ["La banca pignora: %s." % ", ".join(lost) if not lost.is_empty() else "La banca non trova niente da pignorare.",
+		" L'avvocato prende %s." % Purse.money(mini(fee, got)) if mini(fee, got) > 0 else "", " Restano da pagare %s." % Purse.money(left) if left > 0 else " Il debito è saldato.", after]
 
 
 func _seize_household(h: Dictionary, l: Dictionary) -> void:
@@ -8081,7 +8358,7 @@ func _bank_stock() -> void:
 	for i in _estate()["stock"].size():
 		var s: Dictionary = estate["stock"][i]
 		if s["kind"] == "home":
-			options.append({"id": str(i), "label": "%s: %s" % [str(s["key"]).get_slice("#", 0), Purse.money(int(s["value"]))]})
+			options.append({"id": str(i), "label": "%s: %s" % [_address(str(s["key"])), Purse.money(int(s["value"]))]})
 	_ask("stock", "Case pignorate", "Se dentro abita qualcuno, pagherà l'affitto a te.", options)
 
 
@@ -8358,7 +8635,7 @@ func _estate_choice(mode: String, id: String) -> void:
 			estate["stock"].remove_at(int(id))
 			owned_units[s["key"]] = true
 			_bank_profit += int(s["value"]) - int(int(s["value"]) * float(_wear.data["seizure"]["bank_share"]))
-			_hud.show_message("Banca", "L'appartamento è tuo.")
+			_bought(s["key"])
 	elif mode == "repair" and id == "sleep":
 		go_to_bed()
 		return
@@ -8408,13 +8685,13 @@ func _estate_choice(mode: String, id: String) -> void:
 		id = id.trim_prefix("van:")
 		var mine: Dictionary = _estate()["vans" if van else "cars"]
 		var town: ZoneData = data.zones.get("ext_borghetto")
-		var from: Vector2i = player_cell() if current_zone == town else town.spawns.get("casa_out", Vector2i.ZERO)
-		var to: Vector2i = town.spawns.get(id, from)
+		var from := _ride_from(town)
+		var to := _stop_cell(id, from)
 		var tiles := Vector2(to - from).length()
 		var minutes := 2.0 + tiles * float(c["trip_minutes"])
 		var times := float(c["trips"]) * Calendar.weeks()
 		visit = {}
-		enter_zone("ext_borghetto", id)
+		_ride_to(id)
 		clock.total_minutes += minutes
 		mine[PLAYER_ID] = minf(1.0, float(mine.get(PLAYER_ID, 0.0)) + _wear.driven(tiles * float(c["trip_km"]) * times, minutes / 60.0 * times))
 		_message_cell = player_cell()

@@ -115,12 +115,14 @@ static func build_image(zone: RefCounted, catalog: RefCounted) -> Image:
 ## closed doors or lots that carry their own title, open-air places (D-042,
 ## named after the `place` of an interactable); plain houses are skipped.
 ## Order is priority: when space runs out, later places lose their label first.
-static func collect_places(zone: RefCounted, buildings: RefCounted) -> Array[Dictionary]:
+## `own`: the player's flats, first of all; `names`: other names by building (D-182).
+static func collect_places(zone: RefCounted, buildings: RefCounted, own: Array = [], names: Dictionary = {}) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	out.append_array(own)
 	for d in zone.doors:
 		var b: Dictionary = buildings.get_building(str(d.get("building", "")))
 		if not b.is_empty():
-			out.append({"cell": d["cell"], "name": str(b.get("name", ""))})
+			out.append({"cell": d["cell"], "name": str(names.get(d["building"], b.get("name", "")))})
 	for it in zone.interactables:
 		if str(it["kind"]) in LABEL_KINDS and not str(it["id"]).begins_with("house_"):
 			out.append({"cell": it["cell"], "name": str(it["title"])})
@@ -182,15 +184,46 @@ static func place_labels(items: Array, bounds: Rect2, keep_clear: Array = [], an
 		if chosen.has_area():
 			placed.append(chosen)
 		out.append(chosen)
+	# Large text (WCAG 1.4.4): who found no room near its place takes the
+	# nearest free spot; the leader line ties it to its dot.
+	for i in items.size():
+		if not out[i].has_area():
+			out[i] = _nearest_free(items[i], i, bounds, placed + keep_clear, anchor_rects if anchor_radius > 0.0 else ([] as Array[Rect2]))
+			if out[i].has_area():
+				placed.append(out[i])
 	return out
 
 
+## The free rect of the item's size nearest to its anchor, searched on a grid
+## of half a label height; an empty Rect2 when `bounds` is really full.
+static func _nearest_free(item: Dictionary, index: int, bounds: Rect2, taken: Array, anchors: Array[Rect2]) -> Rect2:
+	var a: Vector2 = item["anchor"]
+	var s: Vector2 = item["size"]
+	var best := Rect2()
+	var best_d := INF
+	var step := maxf(s.y / 2.0, 4.0)
+	var y := bounds.position.y
+	while y + s.y <= bounds.end.y:
+		var x := bounds.position.x
+		while x + s.x <= bounds.end.x:
+			var r := Rect2(Vector2(x, y), s)
+			var d := a.distance_squared_to(a.clamp(r.position, r.end))
+			if d < best_d \
+					and not taken.any(func(o: Rect2) -> bool: return o.has_area() and r.grow(LABEL_GAP / 2.0).intersects(o.grow(LABEL_GAP / 2.0))) \
+					and not range(anchors.size()).any(func(j: int) -> bool: return j != index and r.intersects(anchors[j])):
+				best = r
+				best_d = d
+			x += step
+		y += step
+	return best
+
+
 ## from_pointer: true when opened by mouse or touch (animated), false from the keyboard.
-func show_map(zone: RefCounted, catalog: RefCounted, buildings: RefCounted, player_cell: Vector2i, from_pointer := false) -> void:
+func show_map(zone: RefCounted, catalog: RefCounted, buildings: RefCounted, player_cell: Vector2i, from_pointer := false, own: Array = [], names: Dictionary = {}) -> void:
 	_zone_size = Vector2i(zone.width, zone.height)
 	_player_cell = player_cell
 	_texture_rect.texture = ImageTexture.create_from_image(build_image(zone, catalog))
-	_places = collect_places(zone, buildings)
+	_places = collect_places(zone, buildings, own, names)
 	_title.text = "Mappa di %s" % zone.display_name
 	_time = 0.0
 	visible = true

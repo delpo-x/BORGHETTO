@@ -1815,3 +1815,15 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Chiusura:** un'impresa che produce non chiude per «otto settimane senza clienti». Ha uno stato (vende, magazzino, ferma, senza cassa) e chiude in due casi: non ha soldi per fare un pezzo, né merce da vendere, né prenotazioni (`no_money`); oppure nelle ultime 26 settimane le vendite non hanno pagato nemmeno materiali e attrezzi (`not_sustainable`). I servizi tengono la loro regola.
 - **Effetti (tre semi, cinque anni, paese di prova):** le imprese produttrici durano 25 settimane di mediana invece di 7-9, chiudono per `not_sustainable` o `no_money` e mai per mancanza di clienti, e alla fine ne restano aperte 4-5 per seme. Il cibo scaduto scende da 90-170 € a 28-40 € per seme. Le sedie si vendono a 37-44 € contro 12 € di materiali e 18-27 € di lavoro; prima uscivano anche sotto il costo del lavoro. Gli armadi, a 78-222 €, non li compra nessuno: la domanda resta rara.
 - **Prove:** sei test nuovi in `test_products.gd`, uno per criterio: un mobile mai sotto il lavoro; perdita di liquidazione registrata; cibo senza ordini che non accumula; produttore con cassa e magazzino aperto dopo dodici settimane senza vendite; produttore senza soldi che chiude; produttore che non si paga i materiali che chiude. Le prove A, B e C passano, compresa quella a cataloghi vuoti.
+
+## D-182 — La casa in cui si abita: indirizzo, trasferimento, sogno
+
+- **Richiesta del committente:** dopo la partita guidata, dove si comprava un appartamento senza sapere dov'era e senza poterci vivere. Proposta tecnica approvata nella versione 2. Nessun altro difetto della partita guidata è compreso.
+- **Indirizzo:** un solo nome ovunque («Casa n. 1, interno 3»). La banca lo dice, con la zona del paese, prima del pagamento. Dopo l'acquisto un pannello lo ripete e può aprire la mappa del paese, che segna le case del giocatore. Le porte delle case portano il numero. L'appartamento lo sceglie ancora il gioco.
+- **Trasferimento:** si chiede alla porta, con una scelta esplicita. Avviene sempre al primo risveglio utile, mai subito e mai per un caricamento. Si può annullare. Se c'è una famiglia in affitto la richiesta aspetta, senza sfratto. Da quel momento l'appartamento è riservato: quando si libera non va a nessun altro.
+- **Prima casa:** resta sempre aperta e non si può perdere. Dormirci non cambia la residenza. Dal suo letto si chiede di tornare ad abitarci.
+- **La residenza** non si affitta, è la destinazione «Casa tua» di taxi, auto e furgone, ospita l'attività in casa ed è l'ultima a essere venduta o pignorata. Se la si perde si torna alla prima casa.
+- **Stanza:** le due case usano la stessa stanza, con gli stessi mobili e quadri.
+- **Sogno «Una casa tutta mia»:** quarto passo, andarci ad abitare. Chi lo ha già realizzato lo conserva. Chi ha già comprato lo conclude trasferendosi.
+- **Salvataggi:** un dato in più nella parte del giocatore, `residence`. Se manca o è rovinato vale la prima casa. Nessuna conversione.
+- **Fuori:** scelta fra gli appartamenti, arredamento, convivenza del partner, possibile doppio acquisto delle case pignorate.
