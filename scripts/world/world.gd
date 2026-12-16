@@ -1338,7 +1338,12 @@ func _spawn_npcs(zone: ZoneData, walk: bool) -> void:
 			if NpcPlacement.is_indoors(where[p["id"]]):
 				indoors[p["id"]] = true
 				shown[p["id"]] = ""
-	var cells := NpcPlacement.place(zone, alive, shown)
+	var kept := {}
+	for id: String in _views if walk else {}:
+		var v: Node2D = _views[id]
+		if is_instance_valid(v) and not v.is_walking() and shown.get(id, "") != "" and v.place_id == shown[id]:
+			kept[id] = _cell_of(v)
+	var cells := NpcPlacement.place(zone, alive, shown, kept, [player_cell()] if walk else [])
 	for p: Dictionary in alive:
 		var npc_id: String = p["id"]
 		if _taxi.get("who", "") == npc_id and _taxi["riding"]:
@@ -6540,7 +6545,7 @@ func _crowd_tick() -> void:
 	for v in _views.values():
 		if is_instance_valid(v):
 			walkers.append({"id": v.npc_id, "pos": v.position, "dir": v.heading()})
-	var s: Dictionary = _crowd.steer(walkers)
+	var s: Dictionary = _crowd.steer(walkers, [{"id": PLAYER_ID, "pos": _player.position}])
 	for v in _views.values():
 		if not is_instance_valid(v):
 			continue
@@ -6569,19 +6574,21 @@ func _cell_of(view: Node2D) -> Vector2i:
 	return Vector2i((view.position / _tile_size).floor())
 
 
-## A villager on the player's cell or the one in front becomes the focus.
+## The villager in front of the player, or on the same cell, is the focus.
+## Something to use in front comes before who is on the same cell, so a crowd
+## cannot keep the player from a counter.
 func _npc_focus(cell: Vector2i) -> Dictionary:
 	var front: Vector2i = cell + _player.facing
-	for npc_id: String in _views:
-		var view: Node2D = _views[npc_id]
-		if not is_instance_valid(view):
-			continue
-		var c := _cell_of(view)
-		if c == front or c == cell:
-			var p: Dictionary = people_by_id[npc_id]
-			return {"id": npc_id, "kind": "npc", "verb": "Parla",
-				"title": NpcCard.title_of(p, knows(npc_id, "name")), "text": ""}
-	return {}
+	var thing := not current_zone.interactable_at(front).is_empty()
+	var at := {}
+	for id: String in _views:
+		if is_instance_valid(_views[id]) and not (thing and _cell_of(_views[id]) != front):
+			at[id] = _views[id].position
+	var npc_id := NpcPlacement.addressed(_player.position, cell, front, at, _tile_size)
+	if npc_id == "":
+		return {}
+	return {"id": npc_id, "kind": "npc", "verb": "Parla",
+		"title": NpcCard.title_of(people_by_id[npc_id], knows(npc_id, "name")), "text": ""}
 
 
 func open_npc_card(npc_id: String) -> void:

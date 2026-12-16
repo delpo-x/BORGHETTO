@@ -72,7 +72,9 @@ static func is_indoors(place_id: String) -> bool:
 ## `where` maps npc id -> place id; missing ids stand by their home, ""
 ## means out of sight. Without it everyone stands by their home. Inside a
 ## building, who is there without a workstation takes a free seat (D-123).
-static func place(zone: ZoneData, people: Array, where: Dictionary = {}) -> Dictionary:
+## `kept` {npc id: cell}: who is already standing there and stays; `taken`:
+## cells in use by somebody else, the players. Nobody new is sent to either.
+static func place(zone: ZoneData, people: Array, where: Dictionary = {}, kept: Dictionary = {}, taken: Array = []) -> Dictionary:
 	var anchors := home_anchors(zone)
 	var blocked: Dictionary = {}
 	for it: Dictionary in zone.interactables:
@@ -81,8 +83,12 @@ static func place(zone: ZoneData, people: Array, where: Dictionary = {}) -> Dict
 		blocked[d["cell"]] = true
 	for s: String in zone.spawns:
 		blocked[zone.spawns[s]] = true
-	var out: Dictionary = {}
+	for c: Vector2i in taken + kept.values():
+		blocked[c] = true
+	var out: Dictionary = kept.duplicate()
 	for p: Dictionary in people:
+		if kept.has(p["id"]):
+			continue
 		var place_id: String = where.get(p["id"], p["home"])
 		if not anchors.has(place_id):
 			continue
@@ -94,6 +100,20 @@ static func place(zone: ZoneData, people: Array, where: Dictionary = {}) -> Dict
 		blocked[cell] = true
 		out[p["id"]] = cell
 	return out
+
+
+## Who somebody standing at `from` (cell `here`) and looking at the cell
+## `front` means to talk to: first who is in front, then who is on the same
+## cell; the nearest of each. `at` is {npc id: position}, "" is nobody.
+static func addressed(from: Vector2, here: Vector2i, front: Vector2i, at: Dictionary, tile: int) -> String:
+	for cell: Vector2i in [front, here]:
+		var best := ""
+		for id: String in at:
+			if Vector2i((at[id] / tile).floor()) == cell and (best == "" or from.distance_squared_to(at[id]) < from.distance_squared_to(at[best])):
+				best = id
+		if best != "":
+			return best
+	return ""
 
 
 static func _free_seat(zone: ZoneData, start: Vector2i, blocked: Dictionary) -> Variant:

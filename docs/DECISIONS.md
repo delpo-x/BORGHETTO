@@ -367,11 +367,16 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
 
 ## D-044 — I PNG si scansano per strada
 
-- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("PNG si evitano"). Chiude una parte della Fase 2 nell'ordine della beta (D-040).
+- **Data:** 2026-12-04 · **Stato:** accettata dal committente il 2026-12-04 ("PNG si evitano"). Chiude una parte della Fase 2 nell'ordine della beta (D-040). Aggiornata il 2026-12-16 con posti, selezione e scansamento del giocatore, approvati dal committente.
 - **Decisione:** chi cammina guarda 24 px avanti nella propria corsia. Se c'è qualcuno che arriva contro o sta fermo, sposta il corpo di 6 px alla propria destra, come si fa in Italia, e torna in linea dopo averlo superato. Se raggiunge qualcuno che va nello stesso verso a meno di 12 px, aspetta un attimo. Il percorso sulla griglia non cambia: si sposta solo il disegno, quindi nessuno blocca porte o giocatore (D-008). Valori in `data/definitions/simulation/crowd.json`.
-- **Codice:** `scripts/npc/crowd.gd` (logica pura), `npc_view.gd` (spostamento laterale e attesa), `world.gd` `_crowd_tick()` ogni frame. Test in `test_crowd.gd`.
-- **Completo:** scansarsi su strada tra PNG nella zona del giocatore.
-- **Parziale:** i PNG non scansano il giocatore; nei vicoli larghi una tile due persone si sfiorano ancora un poco.
+- **Posti:** chi è fermo mantiene il proprio posto finché resta in quel luogo. Chi arriva ne riceve uno libero, mai quello di un'altra persona ferma né la casella del giocatore. Due persone ferme sulla stessa casella sono un difetto, non un comportamento voluto.
+- **Selezione:** il tasto sceglie prima la persona davanti al giocatore, poi l'oggetto davanti, infine la persona sulla sua stessa casella. A parità vince la più vicina. Così la folla non impedisce di usare un bancone. Persona e oggetto possono trovarsi insieme davanti solo dove la casella dell'oggetto è calpestabile: in quel caso vale la persona.
+- **Scansamento del giocatore:** chi cammina si sposta anche per il giocatore, dal lato più libero, e non si mette mai in attesa dietro di lui. Nessuna collisione rigida: giocatore e PNG possono ancora attraversarsi e nessuno resta bloccato.
+- **Vincoli:** le regole non dipendono dai menu. Posti e selezione sono predisposti per più giocatori: i posti ricevono un elenco di caselle occupate, la selezione solo posizione e direzione di chi guarda. Lo scansamento riceve un elenco di giocatori, ma è verificato e accettabile solo con uno, come nel gioco attuale. Quando il giocatore è lontano, selezione e scansamento non cambiano il movimento dei PNG. I percorsi e i salvataggi restano quelli di prima.
+- **Codice:** `scripts/npc/crowd.gd` (logica pura), `npc_view.gd` (spostamento laterale e attesa), `npc_placement.gd` `place()` e `addressed()`, `world.gd` `_spawn_npcs()`, `_npc_focus()` e `_crowd_tick()` ogni frame. Test in `test_crowd.gd`, `test_npc_places.gd`, `test_npc_focus.gd` e `test_crowd_player.gd`.
+- **Completo:** scansarsi su strada tra PNG e con il giocatore, nella zona del giocatore.
+- **Parziale:** nei vicoli larghi una tile due persone si sfiorano ancora un poco; qualche contatto visivo con il giocatore resta. Se il giocatore si ferma sul posto verso cui un PNG sta già camminando, il posto si ricalcola solo al quarto d'ora successivo.
+- **Da risolvere prima del multiplayer LAN:** con due giocatori vicini allo stesso PNG, nello scansamento può prevalere l'ultimo giocatore elaborato e il PNG può passare sopra l'altro. Il lato andrà scelto una volta sola, considerando tutti i presenti. Con un solo giocatore non accade.
 - **Mancante:** code davanti alle porte e ricerca di percorsi alternativi.
 
 ## D-045 — Interni dei luoghi di lavoro

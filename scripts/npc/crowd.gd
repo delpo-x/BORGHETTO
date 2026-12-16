@@ -6,6 +6,8 @@ extends RefCounted
 ## with someone going the same way waits. Input, one entry per villager:
 ##   {id, pos: Vector2, dir: Vector2 (zero when standing)}
 ## Output: {id: {side: Vector2, wait: bool}} for walkers only.
+## `players`, same entries: villagers step aside for them on the freer side
+## and never queue behind one, so a player cannot hold anybody up.
 
 const PATH := "res://data/definitions/simulation/crowd.json"
 
@@ -37,7 +39,7 @@ static func right_of(dir: Vector2) -> Vector2:
 	return Vector2(-dir.y, dir.x)
 
 
-func steer(walkers: Array) -> Dictionary:
+func steer(walkers: Array, players: Array = []) -> Dictionary:
 	var look := float(data["look_px"])
 	var lane := float(data["lane_px"])
 	var side := float(data["side_px"])
@@ -63,5 +65,10 @@ func steer(walkers: Array) -> Dictionary:
 					r["wait"] = true
 			else:
 				r["side"] = right_of(dir) * side
+		for b: Dictionary in players:
+			var rel: Vector2 = b["pos"] - a["pos"]
+			var ahead := rel.dot(dir)
+			if ahead > 0.0 and ahead <= look and absf(rel.cross(dir)) <= lane:
+				r["side"] = right_of(dir) * (side if rel.dot(right_of(dir)) <= 0.0 else -side)
 		out[a["id"]] = r
 	return out
