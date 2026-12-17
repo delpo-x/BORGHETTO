@@ -1871,3 +1871,20 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
   - **A schermo:** provate le funzioni che producono frasi e schede, non ancora una conversazione giocata.
   - **Cognomi uguali:** se la madre ha lasciato chi riconobbe il bambino senza avere altri figli da lui e ora sta con un altro uomo dello stesso cognome, un vecchio salvataggio indicherebbe il secondo: il dato per distinguerli non esiste. Mai visto in 12.487 prove.
 - **Prova:** test 811 su 811 (11 nuovi). Quattro mondi per 260 settimane: tre identici; nel primo un bambino resta con il padre riconosciuto e i fratelli quando la madre se ne va, invece di seguirla.
+
+## D-185 — La casa di chi va a convivere resta sua, con il suo mutuo
+
+- **Data:** 2026-12-17 · **Stato:** in vigore per gli abitanti (scelte A, rate dal conto familiare, e B, nessun segno, del committente); completa D-084, D-092 e D-114
+- **Contesto:** quando un proprietario andava a convivere e la sua casa si svuotava, casa e mutuo sparivano. I soldi invece lo seguivano.
+- **Decisione:**
+  - **Proprietà:** la famiglia svuotata resta nel salvataggio e ricorda il proprietario (`owner`). Vale finché vive in paese, anche se si separa o va a convivere con altri.
+  - **Casa vuota:** non è libera. Niente turisti, inquilini o vendita, e nessun incasso.
+  - **Mutuo:** resta legato a quella casa. La rata si paga una volta a settimana dal conto della famiglia in cui vive il proprietario: i conti sono familiari, quindi può usare anche i soldi di chi convive con lui. Il debito resta solo suo.
+  - **Rate non pagate:** il pignoramento di D-114. Il resto va alla famiglia che pagava.
+  - **Nessun segno di cattivo pagatore** (scelta B del committente): la conseguenza è la perdita della casa. Il segno è della famiglia e non scade: avrebbe colpito chi convive senza avere firmato, e il proprietario se ne sarebbe liberato separandosi. Per i prestiti e per il mutuo della casa in cui si vive la regola non cambia.
+  - **Il pignoramento non si evita:** le rate saltate sono contate sul mutuo. Separarsi o cambiare convivenza non azzera il conteggio, e alla terza di fila la casa è persa.
+  - **Banca:** quando concede un prestito o un mutuo a una famiglia conta anche queste rate.
+- **Morte e partenza:** come prima, la casa torna libera e il mutuo si chiude. Le eredità non cambiano.
+- **Vecchi salvataggi:** si caricano come sono; le case già perdute non si ricostruiscono.
+- **Aperto:** chi si separa va in affitto anche se la sua casa è vuota, e paga affitto e rata; l'eredità della casa; i prestiti personali di chi va a convivere, che spariscono ancora; il pignoramento per un prestito personale, che non tocca la casa vuota; il merito creditizio personale.
+- **Prova:** test 821 su 821 (10 nuovi). Quattro mondi per 260 settimane: identici fino alla prima casa conservata, poi 14 case e 127 rate, nessuna saltata.

@@ -1991,9 +1991,10 @@ func _home_business(household: String) -> Dictionary:
 
 
 ## Dwellings nobody lives in and no business uses; never the player's home,
-## nor the one they are about to move to (D-182).
+## nor the one they are about to move to (D-182), nor one a villager still owns
+## after moving in with someone (D-185).
 func _free_homes(live: Dictionary) -> Array:
-	return Housing.free_units(_gen.pop_cat["homes"], _housed(live)).filter(func(k: String) -> bool:
+	return Housing.free_units(_gen.pop_cat["homes"], _housed(live) + _kept_homes()).filter(func(k: String) -> bool:
 		return k != residence["home"] and k != residence["next"] and Registry.at(enterprise, Business.HOME + k).is_empty())
 
 
@@ -2718,6 +2719,19 @@ func _repossess(owner: String, key: String) -> int:
 	return left
 
 
+## D-185: the instalment of a kept home comes from the household its owner
+## lives in now; the debt stays on the home and its owner. Losing the home is
+## the whole penalty: the household that paid did not sign, so no bad credit.
+func _kept_mortgage(h: Dictionary) -> void:
+	var id: String = h["id"]
+	var payer := str(people_by_id[h["owner"]]["household"])
+	if not mortgages.has(id) or _mortgage_pay(payer, id) or not _credit.blocked(mortgages[id]):
+		return
+	_repossess(payer, id)
+	Log.info("World", "mutuo: %s perde la casa lasciata vuota, pagava la famiglia %s" % [h["owner"], payer])
+	h.erase("owner")
+
+
 ## Mortgages of households and of the player. Returns lines for the news.
 func _mortgage_week() -> PackedStringArray:
 	var out := PackedStringArray()
@@ -2743,7 +2757,11 @@ func _mortgage_week() -> PackedStringArray:
 	for h: Dictionary in population["households"]:
 		var id: String = h["id"]
 		if not live.has(id):
-			mortgages.erase(id)
+			if _is_kept(h):
+				_kept_mortgage(h)
+			else:
+				mortgages.erase(id)
+				h.erase("owner")
 			continue
 		if mortgages.has(id):
 			if not _mortgage_pay(id, id) and _credit.blocked(mortgages[id]):
@@ -2756,7 +2774,7 @@ func _mortgage_week() -> PackedStringArray:
 			continue
 		if absi(hash([int(population.get("seed", 0)), id, clock.day(), "mutuo"])) % 100 >= int(md["npc_pct"]) * int(keen.get(id, 1)):
 			continue
-		if Purse.balance(economy, id) < int(t["down"]) + int(md["npc_buffer"]) or not _credit.mortgage_fits(int(t["instalment"]), 0, _household_income(h)):
+		if Purse.balance(economy, id) < int(t["down"]) + int(md["npc_buffer"]) or not _credit.mortgage_fits(int(t["instalment"]), _instalments(id), _household_income(h)):
 			continue
 		economy = _purse.pay(economy, id, Business.OUTSIDE, int(t["down"]), "acconto della casa", clock.day(), 0)["state"]
 		mortgages[id] = _credit.open(int(t["amount"]), y, clock.day(), int(md["weeks"]))
@@ -3062,6 +3080,29 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 		if money > 0 and not economy.is_empty():
 			economy = _purse.pay(economy, old["id"], new["id"], money, "si va a vivere insieme", clock.day(), 0)["state"]
 		old["moved_away"] = true
+		if not _housing.data.is_empty() and str(old.get("guest_of", "")) == "" and int(old.get("unit", -1)) >= 0 and not _pays_rent(old) and not owned_units.has("%s#%d" % [old["home"], int(old["unit"])]):
+			old["owner"] = p["id"]
+
+
+## D-185: does the empty household `h` stand for a home whose owner went to
+## live with someone and is still in town? Its mortgage stays under its id.
+func _is_kept(h: Dictionary) -> bool:
+	var o: Dictionary = people_by_id.get(str(h.get("owner", "")), {})
+	return not o.is_empty() and Lifecycle.is_alive(o)
+
+
+func _kept_homes() -> Array:
+	return (population["households"] as Array).filter(_is_kept)
+
+
+## Instalments a week of household `id`: its own mortgage and those of the
+## kept homes whose owner lives there.
+func _instalments(id: String) -> int:
+	var out := int(mortgages.get(id, {}).get("instalment", 0))
+	for h: Dictionary in _kept_homes():
+		if str(people_by_id[h["owner"]]["household"]) == id:
+			out += int(mortgages.get(h["id"], {}).get("instalment", 0))
+	return out
 
 
 func _move_in(movers: Array, old: Dictionary, new: Dictionary) -> void:
@@ -3509,7 +3550,7 @@ func _npc_credit_week() -> void:
 			continue
 		if bad_credit.has(id):
 			continue
-		var costs := int(_credit.data["npc"]["bills_ref"]) + (int(home_rent) if _pays_rent(h) else 0) + int(mortgages.get(id, {}).get("instalment", 0))
+		var costs := int(_credit.data["npc"]["bills_ref"]) + (int(home_rent) if _pays_rent(h) else 0) + _instalments(id)
 		if not _credit.npc_needs(Purse.balance(economy, id), costs):
 			continue
 		var amount := _credit.npc_amount(_household_income(h), y)
