@@ -3,6 +3,7 @@ extends RefCounted
 ## bring, births and deaths with mourning. One call per week (one played day, D-050). Works in place on
 ## the people array; returns what happened, in Italian, for the player.
 
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 const PATH := "res://data/definitions/simulation/lifecycle.json"
 const WEEKS := 52
 
@@ -64,16 +65,13 @@ static func close_family(id: String, by_id: Dictionary) -> Array:
 	var out := {}
 	if str(p.get("partner", "")) != "":
 		out[p["partner"]] = true
-	for par: String in p.get("parents", []):
+	var mine := Kinship.official_parents(p)
+	for par: String in mine:
 		out[par] = true
 	for o: Dictionary in by_id.values():
-		var op: Array = o.get("parents", [])
-		if op.has(id):
+		var op := Kinship.official_parents(o)
+		if op.has(id) or _share(op, mine):
 			out[o["id"]] = true
-		elif not op.is_empty() and not (p.get("parents", []) as Array).is_empty():
-			for par: String in op:
-				if (p["parents"] as Array).has(par):
-					out[o["id"]] = true
 	out.erase(id)
 	return out.keys().filter(func(k: String) -> bool: return by_id.has(k) and is_alive(by_id[k]))
 
@@ -92,7 +90,8 @@ func birth_chance(mother: Dictionary, by_id: Dictionary) -> float:
 			pct = float(band[2])
 	var kids := 0
 	for p: Dictionary in by_id.values():
-		if (p.get("parents", []) as Array).has(mother["id"]) and (p.get("parents", []) as Array).has(father["id"]):
+		var of := Kinship.official_parents(p)
+		if of.has(mother["id"]) and of.has(father["id"]):
 			kids += 1
 	var f: Array = data["children_factor"]
 	var chosen := 1.0 if wants_child(mother, father) else float(data.get("accident_share", 1.0))
@@ -203,7 +202,7 @@ static func sibling_groups(kids: Array, by_id: Dictionary) -> Array:
 		var group := [k]
 		var rest: Array = []
 		for g: Array in out:
-			if g.any(func(o: String) -> bool: return _share(by_id[o].get("parents", []), by_id[k].get("parents", []))):
+			if g.any(func(o: String) -> bool: return _share(Kinship.official_parents(by_id[o]), Kinship.official_parents(by_id[k]))):
 				group = g + group
 			else:
 				rest.append(g)
@@ -211,20 +210,23 @@ static func sibling_groups(kids: Array, by_id: Dictionary) -> Array:
 	return out
 
 
-## D-183: who takes in the brothers and sisters `kids`: a parent, else a grown
-## sibling, a grandparent, an uncle or aunt; the eldest of the closest ones.
+## D-183: who takes in the brothers and sisters `kids`: an official parent,
+## else a blood father who is known (D-184), a grown sibling, a grandparent, an
+## uncle or aunt; the eldest of the closest ones.
 ## `can` tells whether a person is able to. "" when there is nobody.
 static func guardian(kids: Array, by_id: Dictionary, can: Callable) -> String:
 	var parents: Array = []
+	var natural: Array = []
 	for k: String in kids:
-		parents.append_array(by_id[k].get("parents", []))
+		parents.append_array(Kinship.official_parents(by_id[k]))
+		natural.append(Kinship.natural_father(by_id[k]))
 	var grand: Array = []
 	for k: String in parents:
-		grand.append_array(by_id.get(k, {}).get("parents", []))
+		grand.append_array(Kinship.official_parents(by_id.get(k, {})))
 	var ranked: Array = []
 	for p: Dictionary in by_id.values():
-		var mine: Array = p.get("parents", [])
-		var degree := 0 if parents.has(p["id"]) else 1 if _share(mine, parents) else 2 if grand.has(p["id"]) else 3 if _share(mine, grand) else -1
+		var mine := Kinship.official_parents(p)
+		var degree := 0 if parents.has(p["id"]) else 1 if natural.has(p["id"]) else 2 if _share(mine, parents) else 3 if grand.has(p["id"]) else 4 if _share(mine, grand) else -1
 		if degree >= 0 and not kids.has(p["id"]) and can.call(p):
 			ranked.append([degree, -int(p["age"]), p["id"]])
 	ranked.sort()

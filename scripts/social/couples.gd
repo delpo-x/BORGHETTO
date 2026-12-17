@@ -4,6 +4,7 @@ extends RefCounted
 
 const Feelings := preload("res://scripts/social/feelings.gd")
 const NpcInteractions := preload("res://scripts/social/npc_interactions.gd")
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 const PATH := "res://data/definitions/social/couples.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -115,7 +116,7 @@ func followers(p: Dictionary, members: Array, people: Dictionary) -> Array:
 	if minors.size() == home.size():
 		return minors
 	return minors.filter(func(m: String) -> bool:
-		var parents: Array = people[m].get("parents", [])
+		var parents := Kinship.official_parents(people[m])
 		return parents.has(p["id"]) and not parents.any(func(o: String) -> bool: return home.has(o)))
 
 

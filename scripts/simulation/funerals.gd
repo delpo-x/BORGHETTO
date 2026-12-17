@@ -3,6 +3,7 @@ extends RefCounted
 ##   funeral = {who, day, start, end, place, mourners: [ids]}
 
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 const PATH := "res://data/definitions/simulation/funerals.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -73,20 +74,19 @@ static func heirs(id: String, by_id: Dictionary, households: Array, spouse := ""
 	for h: Dictionary in households:
 		if h["id"] == p.get("household", "") and not (h["members"] as Array).is_empty():
 			return []
+	var mine := Kinship.official_parents(p)
 	var children: Array = []
 	var siblings: Array = []
 	for o: Dictionary in by_id.values():
 		if not Lifecycle.is_alive(o) or o["id"] == id:
 			continue
-		if (o.get("parents", []) as Array).has(id):
+		var of := Kinship.official_parents(o)
+		if of.has(id):
 			children.append(o)
-		elif not (p.get("parents", []) as Array).is_empty():
-			for par: String in o.get("parents", []):
-				if (p["parents"] as Array).has(par):
-					siblings.append(o)
-					break
+		elif of.any(func(x: String) -> bool: return mine.has(x)):
+			siblings.append(o)
 	var parents: Array = []
-	for par: String in p.get("parents", []):
+	for par: String in mine:
 		if by_id.has(par) and Lifecycle.is_alive(by_id[par]):
 			parents.append(by_id[par])
 		elif par == player_id:

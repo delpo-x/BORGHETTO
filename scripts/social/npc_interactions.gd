@@ -13,6 +13,7 @@ extends RefCounted
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Feelings := preload("res://scripts/social/feelings.gd")
 const Brawls := preload("res://scripts/social/brawls.gd")
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 const CLASHES := ["argue", "feud", "snub", "spite", "provoke"]
 const PATH := "res://data/definitions/social/npc_interactions.json"
 
@@ -47,17 +48,26 @@ static func key(a: String, b: String) -> String:
 
 ## Parent, child, sibling, grandparent or grandchild.
 static func close_family(a: Dictionary, b: Dictionary, people: Dictionary) -> bool:
-	var pa: Array = a.get("parents", [])
-	var pb: Array = b.get("parents", [])
+	return _related(a, b, people, Kinship.all_parents)
+
+
+## The same, as far as the town knows (D-184): how they treat each other.
+static func known_family(a: Dictionary, b: Dictionary, people: Dictionary) -> bool:
+	return _related(a, b, people, Kinship.official_parents)
+
+
+static func _related(a: Dictionary, b: Dictionary, people: Dictionary, parents_of: Callable) -> bool:
+	var pa: Array = parents_of.call(a)
+	var pb: Array = parents_of.call(b)
 	if b["id"] in pa or a["id"] in pb:
 		return true
 	for x in pa:
 		if x in pb:
 			return true
-		if b["id"] in (people.get(x, {}).get("parents", []) as Array):
+		if b["id"] in parents_of.call(people.get(x, {})):
 			return true
 	for x in pb:
-		if a["id"] in (people.get(x, {}).get("parents", []) as Array):
+		if a["id"] in parents_of.call(people.get(x, {})):
 			return true
 	return false
 
@@ -76,7 +86,7 @@ func link(links: Dictionary, a: Dictionary, b: Dictionary, people: Dictionary, w
 	var base: Dictionary = data["baseline"]["none"]
 	if str(a.get("partner", "")) == b["id"]:
 		base = data["baseline"]["partner"]
-	elif close_family(a, b, people):
+	elif known_family(a, b, people):
 		base = data["baseline"]["family"]
 	elif str(a.get("household", "")) != "" and a.get("household", "") == b.get("household", ""):
 		base = data["baseline"]["household"]

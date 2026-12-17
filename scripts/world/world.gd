@@ -66,6 +66,7 @@ const Legal := preload("res://scripts/economy/legal.gd")
 const Credit := preload("res://scripts/economy/credit.gd")
 const Calendar := preload("res://scripts/simulation/calendar.gd")
 const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 const Migration := preload("res://scripts/simulation/migration.gd")
 const Couples := preload("res://scripts/social/couples.gd")
 const Substances := preload("res://scripts/social/substances.gd")
@@ -1250,6 +1251,7 @@ func _generate_population() -> void:
 		return
 	for p: Dictionary in population["people"]:
 		people_by_id[p["id"]] = p
+	Kinship.recall(population["people"], people_by_id)
 	if not living().any(func(p: Dictionary) -> bool: return p.has("goal")):
 		_goals_week()  # a new world, or a save from before D-121
 	if politics["next"] < 0 and not _politics.data.is_empty():
@@ -2973,6 +2975,7 @@ func _affairs_week(events: Array) -> void:
 		if not mate.is_empty() and mate["id"] != dad["id"]:
 			baby["surname"] = mate["surname"]
 			baby["secret_father"] = dad["id"]
+			baby["recognized_by"] = mate["id"]  # D-184
 		population["people"].append(baby)
 		people_by_id[baby["id"]] = baby
 		var h := _household(str(baby["household"]))
@@ -6934,7 +6937,7 @@ func _tempers(ev: Dictionary, quarter: int, where: Dictionary, now: bool) -> voi
 	var scene := {"event": ev["kind"], "witnesses": near.size(), "kids": kids, "quiet": place in _brawls.data["quiet_places"],
 		"police": near.any(func(i: String) -> bool: return people_by_id.get(i, {}).get("job", "") == "police_officer"),
 		"drunk": _villager_drunk(a, place, minute) or _villager_drunk(b, place, minute),
-		"family": a["household"] == b["household"] or NpcInteractions.close_family(a, b, people_by_id),
+		"family": a["household"] == b["household"] or NpcInteractions.known_family(a, b, people_by_id),
 		"boss": place == str(_workplaces.get(a.get("job", ""), "-")) and place == str(_workplaces.get(b.get("job", ""), "-"))}
 	var seen := l.duplicate()
 	if l.has("was_cool"):  # this clash has already set the next weeks apart
@@ -8034,11 +8037,11 @@ func _on_line_sent(topic: String, text: String) -> void:
 	knowledge[npc_id] = facts
 	# Hearing about the family, the player learns the relatives' names.
 	if "family" in r["learned"]:
-		var kin: Array = p["parents"].duplicate()
+		var kin := Kinship.official_parents(p).duplicate()
 		if p["partner"] != "":
 			kin.append(p["partner"])
 		for o: Dictionary in population["people"]:
-			if npc_id in (o["parents"] as Array):
+			if npc_id in Kinship.official_parents(o):
 				kin.append(o["id"])
 		for k: String in kin:
 			var kf: Array = knowledge.get(k, [])

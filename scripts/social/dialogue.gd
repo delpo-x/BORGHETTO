@@ -9,6 +9,7 @@ extends RefCounted
 ## what the villager says.
 ## A reply also lists what the player learns, for the villager card.
 
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 const PATH := "res://data/definitions/dialogue/lines.json"
 
 var errors: PackedStringArray = PackedStringArray()
@@ -143,12 +144,14 @@ static func relation(npc: Dictionary, other: Dictionary, by_id: Dictionary, work
 	var f: bool = other["gender"] == "F"
 	if npc["partner"] == other["id"]:
 		return "la mia compagna" if f else "il mio compagno"
-	if other["id"] in (npc["parents"] as Array):
+	var mine := Kinship.official_parents(npc)
+	var theirs := Kinship.official_parents(other)
+	if other["id"] in mine:
 		return "mia madre" if f else "mio padre"
-	if npc["id"] in (other["parents"] as Array):
+	if npc["id"] in theirs:
 		return "mia figlia" if f else "mio figlio"
-	for pid: String in npc["parents"]:
-		if pid in (other["parents"] as Array):
+	for pid: String in mine:
+		if pid in theirs:
 			return "mia sorella" if f else "mio fratello"
 	if npc["household"] == other["household"]:
 		return "una persona che vive con me"
@@ -174,14 +177,14 @@ static func family_text(npc: Dictionary, by_id: Dictionary) -> String:
 	var ids: Array = by_id.keys()
 	ids.sort()
 	for pid: String in ids:
-		if npc["id"] in (by_id[pid]["parents"] as Array):
+		if npc["id"] in Kinship.official_parents(by_id[pid]):
 			kids.append(by_id[pid]["first_name"])
 			only_daughters = only_daughters and by_id[pid]["gender"] == "F"
 	if kids.size() == 1:
 		parts.append(("Ho una figlia, %s." if only_daughters else "Ho un figlio, %s.") % kids[0])
 	elif kids.size() > 1:
 		parts.append("Ho %d %s: %s e %s." % [kids.size(), "figlie" if only_daughters else "figli", ", ".join(kids.slice(0, kids.size() - 1)), kids[-1]])
-	for pid: String in npc["parents"]:
+	for pid: String in Kinship.official_parents(npc):
 		var par: Dictionary = by_id.get(pid, {})
 		if not par.is_empty():
 			parts.append(("Mia madre è %s." if par["gender"] == "F" else "Mio padre è %s.") % par["first_name"])

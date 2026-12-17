@@ -9,6 +9,7 @@ signal closed
 
 const A11y := preload("res://scripts/ui/a11y.gd")
 const Routine := preload("res://scripts/npc/routine.gd")
+const Kinship := preload("res://scripts/simulation/kinship.gd")
 
 const STATUS := {
 	"child": ["Bambino", "Bambina"], "student": ["Studente", "Studentessa"],
@@ -119,15 +120,19 @@ static func describe(p: Dictionary, people_by_id: Dictionary, gen: RefCounted, h
 	if p["partner"] != "":
 		family.append("Partner: " + _full(people_by_id.get(p["partner"], {})))
 	# D-103: a secret father (D-097) stays hidden unless it is the player.
-	var secret := str(p.get("secret_father", ""))
-	for pid: String in p["parents"]:
+	for pid: String in Kinship.official_parents(p):
 		if pid == "player":
-			family.append("Genitore: tu" + (" (in segreto)" if secret == "player" else ""))
-		elif pid != secret:
+			family.append("Genitore: tu" + (" (in segreto)" if str(p.get("secret_father", "")) == "player" else ""))
+		else:
 			family.append("Genitore: " + _full(people_by_id.get(pid, {})))
+	var natural := Kinship.natural_father(p)  # D-184: known, but not the official one
+	if people_by_id.has(natural):
+		family.append("Padre naturale: " + _full(people_by_id.get(natural, {})))
 	for other: Dictionary in people_by_id.values():
-		if p["id"] in (other["parents"] as Array) and str(other.get("secret_father", "")) != p["id"]:
+		if p["id"] in Kinship.official_parents(other):
 			family.append(("Figlia: " if other["gender"] == "F" else "Figlio: ") + _full(other))
+		elif p["id"] == Kinship.natural_father(other):
+			family.append(("Figlia naturale: " if other["gender"] == "F" else "Figlio naturale: ") + _full(other))
 	if str(p.get("late_partner", "")) != "":
 		family.append("Vedov%s di %s" % ["a" if p["gender"] == "F" else "o", _full(people_by_id.get(p["late_partner"], {}))])
 	if p.has("mourning_until"):

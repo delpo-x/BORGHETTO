@@ -1850,3 +1850,24 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Fuori:** i figli del giocatore, e i loro fratelli, restano come prima; i minori già soli nei vecchi salvataggi non si spostano; amici, parrocchia e assistenti sociali non accolgono nessuno.
 - **Prova:** test 800 su 800 (10 nuovi). Quattro mondi per 260 settimane: un solo lutto naturale di questo tipo, tre fratelli partiti insieme. 377 lutti provocati su copie di salvataggi: nessun minore abitante rimasto solo.
 - **Aperto (2026-12-17):** un genitore che vive in paese ma è ospite di altri, per esempio dopo uno sfratto, oggi non può accogliere i figli, che quindi partono; la migrazione dei vecchi salvataggi con minori già soli.
+
+## D-184 — Padre biologico, padre riconosciuto, padre effettivo
+
+- **Data:** 2026-12-17 · **Stato:** in vigore per gli abitanti (scelte A1 e B1 del committente); completa D-097, D-103, D-110 e D-183
+- **Contesto:** i dati conoscevano un solo padre, quello biologico. Il figlio nato da un tradimento lo nominava nei dialoghi, ne ereditava, lo piangeva e gli veniva affidato. Chi lo aveva riconosciuto non risultava da nessuna parte.
+- **Decisione (`kinship.gd`):**
+  - **Biologico:** `parents`, che non cambia mai. Decide aspetto, genetica e talenti. `secret_father` dice che il legame non è noto.
+  - **Riconosciuto:** `recognized_by`, scritto alla nascita solo per questi bambini: il compagno della madre.
+  - **Effettivo:** chi vive con il bambino; nessun dato.
+  - **Genitori ufficiali:** la madre e il padre riconosciuto; per tutti gli altri abitanti sono `parents`. Una sola funzione, `official_parents`, per dialoghi, scheda, nomi imparati dal giocatore, lutto, funerale, ospitalità, affidamento, separazioni, eredità, liti in famiglia e conteggio dei figli di una coppia.
+  - **Coppie:** il divieto vale per i genitori biologici e per quelli ufficiali, anche se il legame è segreto.
+  - **Tradimento scoperto:** la paternità ufficiale non cambia. Il legame di sangue diventa noto e la scheda lo mostra come «padre naturale».
+  - **Affidamento:** dopo i genitori ufficiali viene il padre naturale, se il legame è noto; poi gli altri parenti di D-183. Accoglie anche i fratelli e non diventa padre ufficiale.
+- **Vecchi salvataggi:** al caricamento il padre riconosciuto è l'unico uomo legato alla madre (compagno, marito morto, padre di un altro figlio di lei) con il cognome del bambino e almeno 18 anni più di lui. Se non ce n'è uno solo resta vuoto: il padre segreto rimane nascosto e nessun legame viene inventato.
+- **Fuori:** i figli del giocatore restano come prima. Se il tradimento era già stato scoperto prima di questa versione, il segno non c'è più: il padre biologico resta l'unico registrato.
+- **Limiti noti (D-184):**
+  - **Conoscenza della paternità:** il gioco non registra che cosa sappia il padre biologico. Il legame diventa noto quando il compagno della madre scopre il tradimento; se lo scopre la compagna di lui, resta segreto.
+  - **Partite in corso:** i nomi già imparati dal giocatore e i rapporti già salvati non vengono corretti.
+  - **A schermo:** provate le funzioni che producono frasi e schede, non ancora una conversazione giocata.
+  - **Cognomi uguali:** se la madre ha lasciato chi riconobbe il bambino senza avere altri figli da lui e ora sta con un altro uomo dello stesso cognome, un vecchio salvataggio indicherebbe il secondo: il dato per distinguerli non esiste. Mai visto in 12.487 prove.
+- **Prova:** test 811 su 811 (11 nuovi). Quattro mondi per 260 settimane: tre identici; nel primo un bambino resta con il padre riconosciuto e i fratelli quando la madre se ne va, invece di seguirla.
