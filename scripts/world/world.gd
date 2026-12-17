@@ -3051,13 +3051,7 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 	if not old.is_empty():
 		for m: String in _couples.followers(p, old["members"], people_by_id):
 			movers.append(people_by_id[m])
-	for m: Dictionary in movers:
-		if not old.is_empty():
-			(old["members"] as Array).erase(m["id"])
-		(new["members"] as Array).append(m["id"])
-		m["household"] = new["id"]
-		m["home"] = new["home"]
-		m["unit"] = new.get("unit", -1)
+	_move_in(movers, old, new)
 	p["moved_in"] = true
 	host.erase("moved_in")
 	if not old.is_empty() and not (old["members"] as Array).any(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m])):
@@ -3065,6 +3059,64 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 		if money > 0 and not economy.is_empty():
 			economy = _purse.pay(economy, old["id"], new["id"], money, "si va a vivere insieme", clock.day(), 0)["state"]
 		old["moved_away"] = true
+
+
+func _move_in(movers: Array, old: Dictionary, new: Dictionary) -> void:
+	for m: Dictionary in movers:
+		if not old.is_empty():
+			(old["members"] as Array).erase(m["id"])
+		(new["members"] as Array).append(m["id"])
+		m["household"] = new["id"]
+		m["home"] = new["home"]
+		m["unit"] = new.get("unit", -1)
+
+
+## D-183: the minors left without an adult by these `deaths` go at once, with
+## their brothers, sisters and share of the money, to the closest relative who
+## has a home in town; with none, to relatives out of town. The player's
+## children, and their brothers and sisters, are left as they are.
+func _place_orphans(deaths: Array) -> void:
+	var homes := {}
+	for id: String in deaths:
+		homes[str(people_by_id[id].get("household", ""))] = true
+	for hid: String in homes:
+		var old := _household(hid)
+		var left: Array = (old.get("members", []) as Array).filter(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]))
+		if left.is_empty() or left.any(func(m: String) -> bool: return int(people_by_id[m]["age"]) >= 18):
+			continue
+		var away: Array = []
+		var count := left.size()
+		for kids: Array in Lifecycle.sibling_groups(left, people_by_id):
+			if kids.any(func(k: String) -> bool: return (people_by_id[k].get("parents", []) as Array).has(PLAYER_ID)):
+				continue
+			var host: Dictionary = people_by_id.get(Lifecycle.guardian(kids, people_by_id, _can_host), {})
+			if host.is_empty():
+				away.append_array(kids)
+				continue
+			var share := Purse.balance(economy, hid) * kids.size() / count if not economy.is_empty() else 0
+			count -= kids.size()
+			_move_in(kids.map(func(k: String) -> Dictionary: return people_by_id[k]), old, _household(host["household"]))
+			if share > 0:
+				economy = _purse.pay(economy, hid, host["household"], share, "affidamento dei minori", clock.day(), 0)["state"]
+			Log.info("World", "affidamento: %s da %s, famiglia %s" % [", ".join(kids), host["id"], host["household"]])
+		if count == 0:
+			old["moved_away"] = true
+			arrears.erase(hid)
+		elif not away.is_empty():
+			Log.info("World", "affidamento: %s da parenti fuori paese" % ", ".join(away))
+			var from := old
+			if away.size() < count:  # a child of the player stays
+				from = {"id": "%s, in parte" % hid}
+				old["members"] = (old["members"] as Array).filter(func(m: String) -> bool: return not away.has(m))
+				var share := Purse.balance(economy, hid) * away.size() / count if not economy.is_empty() else 0
+				if share > 0:
+					economy = _purse.pay(economy, hid, Business.OUTSIDE, share, "trasloco", clock.day(), 0)["state"]
+			_move_away(from, away.map(func(k: String) -> Dictionary: return people_by_id[k]))
+
+
+func _can_host(p: Dictionary) -> bool:
+	var h := _household(str(p.get("household", "")))
+	return Lifecycle.is_alive(p) and int(p["age"]) >= 18 and not p.get("tourist", false) and not h.is_empty() and not h.get("moved_away", false) and str(h.get("guest_of", "")) == ""
 
 
 ## After a break-up `p` takes a free dwelling as a tenant, with the minors who
@@ -6454,6 +6506,7 @@ func live_week() -> Dictionary:
 				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day(), Purse.PLAYER if wed else "")
 				economy = res["state"]
 				Log.info("World", "funerale di %s: pagati %s, eredità %s" % [id, Purse.money(int(res["paid"])), str(res["inherited"])])
+	_place_orphans(out["deaths"])  # once the funeral is paid, before the week of money
 	if not _rep.data.is_empty():
 		reputation = _rep.fade(reputation, _span_passed / 7.0)
 	if not economy.is_empty() and not _vmoney.data.is_empty():

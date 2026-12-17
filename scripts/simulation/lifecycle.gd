@@ -193,3 +193,43 @@ func die(p: Dictionary, by_id: Dictionary, households: Array, day: int) -> Strin
 	for k: String in family:
 		by_id[k]["mourning_until"] = day + (_mourn if _mourn > 0 else int(data["mourning_weeks"]))
 	return "È mort%s %s %s, a %d anni." % ["o" if p.get("gender", "") == "M" else "a", p["first_name"], p["surname"], int(p["age"])]
+
+
+## D-183: `kids` (minors of one home) split into groups of brothers and
+## sisters: whoever shares a parent, also through a third child, stays together.
+static func sibling_groups(kids: Array, by_id: Dictionary) -> Array:
+	var out: Array = []
+	for k: String in kids:
+		var group := [k]
+		var rest: Array = []
+		for g: Array in out:
+			if g.any(func(o: String) -> bool: return _share(by_id[o].get("parents", []), by_id[k].get("parents", []))):
+				group = g + group
+			else:
+				rest.append(g)
+		out = rest + [group]
+	return out
+
+
+## D-183: who takes in the brothers and sisters `kids`: a parent, else a grown
+## sibling, a grandparent, an uncle or aunt; the eldest of the closest ones.
+## `can` tells whether a person is able to. "" when there is nobody.
+static func guardian(kids: Array, by_id: Dictionary, can: Callable) -> String:
+	var parents: Array = []
+	for k: String in kids:
+		parents.append_array(by_id[k].get("parents", []))
+	var grand: Array = []
+	for k: String in parents:
+		grand.append_array(by_id.get(k, {}).get("parents", []))
+	var ranked: Array = []
+	for p: Dictionary in by_id.values():
+		var mine: Array = p.get("parents", [])
+		var degree := 0 if parents.has(p["id"]) else 1 if _share(mine, parents) else 2 if grand.has(p["id"]) else 3 if _share(mine, grand) else -1
+		if degree >= 0 and not kids.has(p["id"]) and can.call(p):
+			ranked.append([degree, -int(p["age"]), p["id"]])
+	ranked.sort()
+	return "" if ranked.is_empty() else ranked[0][2]
+
+
+static func _share(a: Array, b: Array) -> bool:
+	return a.any(func(x: String) -> bool: return b.has(x))

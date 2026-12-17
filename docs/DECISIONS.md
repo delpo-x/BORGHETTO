@@ -1047,7 +1047,7 @@ Formato: ID, data, stato (**provvisoria** = da confermare con il committente; **
   - Test 358 su 358 (3 nuovi: coppia che si forma, mai con minorenni, turisti o parenti, separazione e trasloco), autotest OK.
   - La simulazione a settimane intere non fa avvenire gli incontri tra abitanti, quindi non vi nascono legami nuovi né coppie. Il funzionamento nel gioco vero non è stato osservato.
 - **Cosa manca:** matrimoni, gelosia e tradimenti con conseguenze, coppie con il giocatore che seguono le stesse regole.
-- **Aperto (2026-12-16):** la migrazione delle coppie già separate che nei salvataggi esistenti vivono ancora insieme; le regole di residenza dei figli maggiorenni, che oggi non si spostano; l'accoglienza dei minori rimasti soli dopo la morte dei genitori.
+- **Aperto (2026-12-16):** la migrazione delle coppie già separate che nei salvataggi esistenti vivono ancora insieme; le regole di residenza dei figli maggiorenni, che oggi non si spostano. L'accoglienza dei minori dopo un lutto è in D-183.
 
 ## D-093 — Il medico a domicilio
 - **Data:** 2026-12-06 · **Stato:** in vigore per gli abitanti
@@ -1835,3 +1835,18 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Sogno «Una casa tutta mia»:** quarto passo, andarci ad abitare. Chi lo ha già realizzato lo conserva. Chi ha già comprato lo conclude trasferendosi.
 - **Salvataggi:** un dato in più nella parte del giocatore, `residence`. Se manca o è rovinato vale la prima casa. Nessuna conversione.
 - **Fuori:** scelta fra gli appartamenti, arredamento, convivenza del partner, possibile doppio acquisto delle case pignorate.
+
+## D-183 — I minori rimasti soli dopo un lutto
+
+- **Data:** 2026-12-17 · **Stato:** in vigore per gli abitanti (gerarchia e ultima soluzione scelte dal committente)
+- **Contesto:** quando moriva l'ultimo adulto di casa i bambini restavano una famiglia a sé, per mesi o per anni.
+- **Decisione (`lifecycle.gd`, `world.gd` → `_place_orphans`):**
+  - **Quando:** la settimana stessa della morte, dopo il funerale e prima dei conti della settimana.
+  - **Chi li accoglie:** l'altro genitore; altrimenti un fratello o una sorella maggiorenne, poi un nonno, poi uno zio. A parità, il più anziano. Deve essere un adulto vivo, che abita in paese in una casa propria, quindi non ospite di altri.
+  - **Nessun parente disponibile:** partono per parenti fuori paese.
+  - **Fratelli:** restano insieme, anche quelli legati solo da un fratello in comune. Minori senza legami di sangue seguono ognuno i propri parenti.
+  - **Soldi:** quelli rimasti in casa dopo il funerale seguono i bambini, una parte a testa. I debiti e la casa no, come già quando una casa resta vuota.
+  - **Capienza:** nessun limite nuovo. I 6 posti di `unit_capacity` valgono solo quando si genera il paese; nascite e traslochi già non li guardano.
+- **Fuori:** i figli del giocatore, e i loro fratelli, restano come prima; i minori già soli nei vecchi salvataggi non si spostano; amici, parrocchia e assistenti sociali non accolgono nessuno.
+- **Prova:** test 800 su 800 (10 nuovi). Quattro mondi per 260 settimane: un solo lutto naturale di questo tipo, tre fratelli partiti insieme. 377 lutti provocati su copie di salvataggi: nessun minore abitante rimasto solo.
+- **Aperto (2026-12-17):** un genitore che vive in paese ma è ospite di altri, per esempio dopo uno sfratto, oggi non può accogliere i figli, che quindi partono; la migrazione dei vecchi salvataggi con minori già soli.
