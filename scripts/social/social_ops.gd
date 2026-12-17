@@ -39,7 +39,7 @@ func load_text(text: String) -> bool:
 	if not errors.is_empty():
 		return false
 	for key in ["ask_about_ok", "ask_about_no", "ask_about_stranger", "good_word_ok", "good_word_no",
-			"good_word_stranger", "caught", "already", "self", "ask_about_ok_threat", "ask_about_no_threat",
+			"good_word_stranger", "caught", "already", "self", "dead", "away", "ask_about_ok_threat", "ask_about_no_threat",
 			"good_word_ok_threat", "good_word_no_threat", "ask_about_ok_bribe", "ask_about_no_bribe",
 			"good_word_ok_bribe", "good_word_no_bribe", "offended", "inform_ok", "inform_no", "inform_nothing",
 			"inform_known", "inform_stranger", "ask_about_ok_promise", "ask_about_no_promise", "good_word_ok_promise",
@@ -99,6 +99,11 @@ func resolve(op: String, npc: Dictionary, target: Dictionary, levers: Array, ctx
 		return res
 	if Dialogue.relation(npc, target, ctx["people_by_id"], ctx.get("workplaces", {})).is_empty():
 		res["text"] = _line(op + "_stranger", npc, tname, "", ctx)
+		return res
+	# D-186: nothing to ask of who died or left, so no roll and no payment.
+	var end := Dialogue.fate(npc, target)
+	if end != "" and op != "inform":
+		res["text"] = _line(end, npc, tname, "", ctx)
 		return res
 	if op == "inform":
 		if (ctx.get("story", {}) as Dictionary).is_empty():

@@ -35,6 +35,7 @@ var _levers: HFlowContainer
 var _do: Button
 var _composer_ops: Array = []
 var _composer_targets: Array = []
+var _shown_targets: Array = []  # those the chosen operation allows
 var _court_head: Label
 var _composer_scroll: ScrollContainer
 var _court: HFlowContainer
@@ -169,7 +170,8 @@ func show_dialogue(id: String, title: String, topics: Array) -> void:
 	_focus_input()
 
 
-## Fills the composer: `ops` and `targets` are {id, label}; `levers` are
+## Fills the composer: `ops` and `targets` are {id, label}; a target with
+## `gone` (dead or away) can only be told about (D-186); `levers` are
 ## {id, label} (true facts the player can use, plus the lie as the last).
 func set_actions(ops: Array, targets: Array, levers: Array) -> void:
 	_composer_ops = ops
@@ -177,9 +179,8 @@ func set_actions(ops: Array, targets: Array, levers: Array) -> void:
 	_op.clear()
 	for o: Dictionary in ops:
 		_op.add_item(str(o["label"]))
-	_target.clear()
-	for t: Dictionary in targets:
-		_target.add_item(str(t["label"]))
+	_shown_targets = []  # a new list starts from its first name
+	_fill_targets()
 	for c in _levers.get_children():
 		_levers.remove_child(c)
 		c.queue_free()
@@ -194,7 +195,19 @@ func set_actions(ops: Array, targets: Array, levers: Array) -> void:
 		cb.set_meta("lever", l["id"])
 		cb.toggled.connect(func(on: bool) -> void: cb.text = ("☑  " if on else "☐  ") + label)
 		_levers.add_child(cb)
-	_do.disabled = targets.is_empty()
+
+
+## The people the chosen operation allows; the one picked stays picked.
+func _fill_targets(_index := 0) -> void:
+	var was := str(_shown_targets[_target.selected]["id"]) if _target.selected >= 0 and _target.selected < _shown_targets.size() else ""
+	var telling: bool = _op.selected >= 0 and _composer_ops[_op.selected]["id"] == "inform"
+	_shown_targets = _composer_targets.filter(func(t: Dictionary) -> bool: return telling or not t.get("gone", false))
+	_target.clear()
+	for t: Dictionary in _shown_targets:
+		_target.add_item(str(t["label"]))
+		if t["id"] == was:
+			_target.select(_target.item_count - 1)
+	_do.disabled = _shown_targets.is_empty()
 
 
 ## Courtship steps available now ({id, label}) and the current stage.
@@ -310,6 +323,7 @@ func _build_composer(box: VBoxContainer) -> void:
 	_op = _option()
 	_op.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_op.tooltip_text = "Cosa chiedi"
+	_op.item_selected.connect(_fill_targets)
 	row.add_child(_op)
 	_target = _option()
 	_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -363,7 +377,7 @@ func _send_action() -> void:
 		if cb.button_pressed:
 			picked.append(cb.get_meta("lever"))
 	var op: String = _composer_ops[_op.selected]["id"]
-	var target: String = _composer_targets[_target.selected]["id"]
+	var target: String = _shown_targets[_target.selected]["id"]
 	_close_composer()
 	action_requested.emit(op, target, picked)
 

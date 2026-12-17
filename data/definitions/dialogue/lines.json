@@ -223,6 +223,17 @@
 				"Nessuno. Va bene così."
 			]
 		},
+		"family_loss": {
+			"warm": [
+				"{family}"
+			],
+			"plain": [
+				"{family}"
+			],
+			"cold": [
+				"{family} Non c'è altro."
+			]
+		},
 		"home": {
 			"warm": [
 				"Abito a {home}, passa quando vuoi!"
@@ -254,6 +265,28 @@
 			],
 			"cold": [
 				"{other}. È {relation}."
+			]
+		},
+		"other_dead": {
+			"warm": [
+				"{other}... Era {relation}. È mort{o}, purtroppo."
+			],
+			"plain": [
+				"{other} era {relation}. È mort{o}."
+			],
+			"cold": [
+				"{other}. Era {relation}. È mort{o}."
+			]
+		},
+		"other_away": {
+			"warm": [
+				"{other}? Certo, {verb} {relation}! Ora vive fuori paese."
+			],
+			"plain": [
+				"{other} {verb} {relation}. Ora vive fuori paese."
+			],
+			"cold": [
+				"{other}. {Verb} {relation}. Vive fuori paese."
 			]
 		},
 		"other_unknown": {

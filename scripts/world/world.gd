@@ -6739,6 +6739,11 @@ func open_npc_card(npc_id: String) -> void:
 		bond += " Ha sentito parlare male di te."
 	if Courtship.stage(relations.get(npc_id, {})) != "":
 		bond += " Tra voi: %s." % _courtship.stage_label(relations.get(npc_id, {}))
+	if not Lifecycle.is_alive(p) and not p.get("moved_away", false):  # D-186: no present tense for the dead
+		if not NpcMemory.entries(memories.get(npc_id, {})).is_empty():
+			sections.insert(at, ["Cosa ricordava di te", "\n".join(_memory.describe(memories.get(npc_id, {}), _names()))])
+		_hud.npc_card.show_card(p, sections, knows(npc_id, "name"))
+		return
 	sections.insert(at, ["Rapporto con te", bond])
 	if Goals.of(p).get("known", false):
 		sections.insert(at + 1, [_goals.text("title"), "Vorrebbe %s." % _goals.say(p, "label", _foe_name(p))])
@@ -6864,7 +6869,7 @@ func _refresh_actions(npc_id: String) -> void:
 	var targets: Array = []
 	for id: String in knowledge:
 		if id != npc_id and knows(id, "name") and people_by_id.has(id):
-			targets.append({"id": id, "label": NpcCard.title_of(people_by_id[id], true)})
+			targets.append({"id": id, "label": NpcCard.full_name(people_by_id[id]), "gone": not Lifecycle.is_alive(people_by_id[id])})
 	targets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["label"] < b["label"])
 	var levers := _ops.levers_for(knowledge.get(npc_id, []), relations.get(npc_id, {}))
 	levers.append({"id": _ops.data["lie"]["id"], "label": _ops.data["lie"]["label"]})
@@ -8067,7 +8072,7 @@ func _on_line_sent(topic: String, text: String) -> void:
 	var met := NpcMemory.has_met(mem)
 	var said_before := topic in ["name", "job", "family", "home"] and NpcMemory.told_today(mem, topic, day)
 	var r := _dialogue.reply(p, "greet_again" if topic == "greet" and met else topic, {"people_by_id": people_by_id, "home_title": home_title(p),
-		"occupation": NpcCard.section(sections, "Occupazione"), "place": place, "text": text, "turn": turn,
+		"occupation": NpcCard.section(sections, "Occupazione"), "place": place, "text": text, "turn": turn, "arrived": int(_household(p["household"]).get("arrived", 0)),
 		"seed": int(population.get("seed", 0)), "workplaces": _workplaces, "story": story_text(Gossip.freshest(gossip, npc_id)),
 		"story_seen": Gossip.freshest(gossip, npc_id).get("seen", false),
 		"tone": DayQuirks.shifted_tone(PlayerRelations.shifted_tone(Dialogue.tone(p), {"warmth": 20} if _hates_me(p) == "sly" else _with_fame(p["id"], rel)), quirk_today(p))})
@@ -8081,6 +8086,8 @@ func _on_line_sent(topic: String, text: String) -> void:
 		var kin := Kinship.official_parents(p).duplicate()
 		if p["partner"] != "":
 			kin.append(p["partner"])
+		elif people_by_id.has(str(p.get("late_partner", ""))):
+			kin.append(p["late_partner"])
 		for o: Dictionary in population["people"]:
 			if npc_id in Kinship.official_parents(o):
 				kin.append(o["id"])

@@ -88,7 +88,11 @@ static func describe(p: Dictionary, people_by_id: Dictionary, gen: RefCounted, h
 	var out: Array = []
 	var age := int(p["age"])
 	var all := internal
-	if all:
+	var gone: bool = p.get("deceased", false)  # D-186: dead, or away
+	if gone:
+		var years := "meno di un anno" if age == 0 else ("1 anno" if age == 1 else "%d anni" % age)
+		out.append(["Stato", "Non vive più in paese." if p.get("moved_away", false) else ("È morta a %s." if f == 1 else "È morto a %s.") % years])
+	elif all:
 		out.append(["Età", "meno di un anno" if age == 0 else ("1 anno" if age == 1 else "%d anni" % age)])
 	elif age < 3:
 		out.append(["Età", "Un bambino piccolo." if f == 0 else "Una bambina piccola."])
@@ -115,31 +119,35 @@ static func describe(p: Dictionary, people_by_id: Dictionary, gen: RefCounted, h
 			occupation += " (università telematica)"
 		elif str(p["status"]) in ["child", "student"] and Routine.grade(age) != "":
 			occupation += " (%s)" % Routine.grade(age)
-	out.append(["Occupazione", occupation if all or "job" in known else unknown])
+	if not gone:
+		out.append(["Occupazione", occupation if all or "job" in known else unknown])
 	var family := PackedStringArray()
 	if p["partner"] != "":
-		family.append("Partner: " + _full(people_by_id.get(p["partner"], {})))
+		family.append("Partner: " + full_name(people_by_id.get(p["partner"], {})))
 	# D-103: a secret father (D-097) stays hidden unless it is the player.
 	for pid: String in Kinship.official_parents(p):
 		if pid == "player":
 			family.append("Genitore: tu" + (" (in segreto)" if str(p.get("secret_father", "")) == "player" else ""))
 		else:
-			family.append("Genitore: " + _full(people_by_id.get(pid, {})))
+			family.append("Genitore: " + full_name(people_by_id.get(pid, {})))
 	var natural := Kinship.natural_father(p)  # D-184: known, but not the official one
 	if people_by_id.has(natural):
-		family.append("Padre naturale: " + _full(people_by_id.get(natural, {})))
+		family.append("Padre naturale: " + full_name(people_by_id.get(natural, {})))
 	for other: Dictionary in people_by_id.values():
 		if p["id"] in Kinship.official_parents(other):
-			family.append(("Figlia: " if other["gender"] == "F" else "Figlio: ") + _full(other))
+			family.append(("Figlia: " if other["gender"] == "F" else "Figlio: ") + full_name(other))
 		elif p["id"] == Kinship.natural_father(other):
-			family.append(("Figlia naturale: " if other["gender"] == "F" else "Figlio naturale: ") + _full(other))
+			family.append(("Figlia naturale: " if other["gender"] == "F" else "Figlio naturale: ") + full_name(other))
 	if str(p.get("late_partner", "")) != "":
-		family.append("Vedov%s di %s" % ["a" if p["gender"] == "F" else "o", _full(people_by_id.get(p["late_partner"], {}))])
+		family.append("Vedov%s di %s" % ["a" if p["gender"] == "F" else "o", full_name(people_by_id.get(p["late_partner"], {}))])
 	if p.has("mourning_until"):
 		family.append("In lutto per un familiare.")
 	var fam_text := "Nessun familiare in paese." if family.is_empty() else "\n".join(family)
-	out.append(["Famiglia", fam_text if all or "family" in known else unknown])
-	out.append(["Abita", home_title if all or "home" in known else unknown])
+	out.append(["Famiglia", fam_text if all or "family" in known else ("Non lo sai." if gone else unknown)])
+	if not gone:
+		out.append(["Abita", home_title if all or "home" in known else unknown])
+	elif all or "home" in known:
+		out.append(["Abitava", home_title])
 	if internal and gen.appearance != null and p.has("appearance"):
 		var a: Dictionary = p["appearance"]
 		out.append(["Aspetto, misure (dato interno, debug)", "%.0f cm, %.0f kg, tono muscolare %d" % [
@@ -185,7 +193,7 @@ static func title_of(p: Dictionary, knows_name: bool) -> String:
 
 func show_card(p: Dictionary, sections: Array, knows_name: bool = true) -> void:
 	shown_id = p["id"]
-	_title.text = title_of(p, knows_name)
+	_title.text = full_name(p) if knows_name else title_of(p, false)
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
@@ -228,7 +236,8 @@ func hide_card() -> void:
 	closed.emit()
 
 
-static func _full(p: Dictionary) -> String:
+## Name and surname, with "(defunta)" or "(trasferita)" for who is gone.
+static func full_name(p: Dictionary) -> String:
 	if p.is_empty():
 		return "?"
 	return "%s %s%s" % [p["first_name"], p["surname"], ((" (ripartit%s)" if p.get("tourist", false) else " (trasferit%s)") if p.get("moved_away", false) else " (defunt%s)") % ("a" if p.get("gender", "") == "F" else "o") if p.get("deceased", false) else ""]

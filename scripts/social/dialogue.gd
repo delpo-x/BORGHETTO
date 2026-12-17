@@ -79,6 +79,7 @@ static func mentioned(text: String, people_by_id: Dictionary) -> String:
 
 ## ctx: people_by_id, home_title, occupation, place ("home", "work",
 ## "school", "away"), text (the player's line, for "other"), turn (int),
+## arrived (day the villager's household came to town, 0 = always here),
 ## seed (int), workplaces (job -> workplace), tone (optional override,
 ## e.g. shifted by how the villager sees the player).
 ## Returns {text, learned: PackedStringArray}.
@@ -103,6 +104,8 @@ func reply(npc: Dictionary, topic: String, ctx: Dictionary) -> Dictionary:
 			var fam := family_text(npc, by_id)
 			if fam.is_empty():
 				key = "family_none"
+			elif Kinship.official_parents(npc).any(func(x: String) -> bool: return fate(npc, by_id.get(x, {})) == "dead") or "è mort" in fam or "Ho perso" in fam:
+				key = "family_loss"
 			vars["family"] = fam
 			learned.append("family")
 		"home":
@@ -124,7 +127,14 @@ func reply(npc: Dictionary, topic: String, ctx: Dictionary) -> Dictionary:
 				var other: Dictionary = by_id[other_id]
 				vars["other"] = "%s %s" % [other["first_name"], other["surname"]]
 				var rel := relation(npc, other, by_id, ctx.get("workplaces", {}))
-				key = "other_known" if not rel.is_empty() else "other_unknown"
+				var end := fate(npc, other)
+				if end != "" and not rel.is_empty():
+					if _came_later(npc, other, rel, int(ctx.get("arrived", 0))):
+						rel = ""
+					vars["verb"] = "è" if end == "away" and rel.begins_with("mi") else "era"
+					vars["Verb"] = "È" if vars["verb"] == "è" else "Era"
+					vars["o"] = "a" if other["gender"] == "F" else "o"
+				key = "other_unknown" if rel.is_empty() else {"": "other_known", "dead": "other_dead", "away": "other_away"}[end]
 				vars["relation"] = rel
 	if not lines.has(key):
 		key = "unknown"
@@ -138,11 +148,28 @@ static func tone(npc: Dictionary) -> String:
 	return "warm" if e >= 60 else ("cold" if e <= 40 else "plain")
 
 
+## Where `other` is for `npc` (D-186): "dead", "away" (left town; not for who
+## left with them) or "" when here. Both are marked `deceased` in the save.
+static func fate(npc: Dictionary, other: Dictionary) -> String:
+	if not other.get("deceased", false):
+		return ""
+	if not other.get("moved_away", false):
+		return "dead"
+	return "" if npc.get("moved_away", false) and npc.get("household", "") == other.get("household", "-") else "away"
+
+
+## Is `rel` a neighbour or a colleague gone before `npc` came or was hired?
+static func _came_later(npc: Dictionary, other: Dictionary, rel: String, arrived: int) -> bool:
+	var day := int(other.get("died_day", other.get("moved_day", 0)))
+	return ("vicin" in rel and arrived > day) or ("colleg" in rel and maxi(arrived, int(npc.get("hired_day", 0))) > day)
+
+
 ## How `npc` knows `other`, as words ("mia figlia", "un collega"), or ""
 ## when they do not know each other (GDD §4.3: no knowledge without source).
 static func relation(npc: Dictionary, other: Dictionary, by_id: Dictionary, workplaces: Dictionary) -> String:
 	var f: bool = other["gender"] == "F"
-	if npc["partner"] == other["id"]:
+	var end := fate(npc, other)
+	if npc["partner"] == other["id"] or (end == "dead" and str(npc.get("late_partner", "")) == other["id"]):
 		return "la mia compagna" if f else "il mio compagno"
 	var mine := Kinship.official_parents(npc)
 	var theirs := Kinship.official_parents(other)
@@ -153,12 +180,15 @@ static func relation(npc: Dictionary, other: Dictionary, by_id: Dictionary, work
 	for pid: String in mine:
 		if pid in theirs:
 			return "mia sorella" if f else "mio fratello"
+	if end == "away" and other.get("tourist", false):
+		return ""
 	if npc["household"] == other["household"]:
-		return "una persona che vive con me"
+		return "una persona che vive con me" if end == "" else "una persona che viveva con me"
 	if npc["home"] == other["home"]:
 		return "una vicina di casa" if f else "un vicino di casa"
 	var w1 := str(workplaces.get(npc["job"], "")) if npc["job"] != "" else ""
-	var w2 := str(workplaces.get(other["job"], "")) if other["job"] != "" else ""
+	var job := str(other.get("last_job", "")) if end == "dead" else str(other["job"])
+	var w2 := str(workplaces.get(job, "")) if job != "" else ""
 	if w1 != "" and w1 == w2:
 		return "una collega" if f else "un collega"
 	if _pupil(npc) and _pupil(other):
@@ -166,28 +196,40 @@ static func relation(npc: Dictionary, other: Dictionary, by_id: Dictionary, work
 	return ""
 
 
-## Family in the villager's own words, or "" when no relative lives here.
+## Family in the villager's own words, or "" when there is nobody to name.
+## Who died or left town is named as such, never among the others (D-186).
 static func family_text(npc: Dictionary, by_id: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var partner: Dictionary = by_id.get(npc["partner"], {})
 	if not partner.is_empty():
 		parts.append(("La mia compagna si chiama %s." if partner["gender"] == "F" else "Il mio compagno si chiama %s.") % partner["first_name"])
+	elif by_id.has(str(npc.get("late_partner", ""))):
+		var late: Dictionary = by_id[npc["late_partner"]]
+		parts.append(("Ho perso la mia compagna, %s." if late["gender"] == "F" else "Ho perso il mio compagno, %s.") % late["first_name"])
+	var gone := PackedStringArray()
 	var kids := PackedStringArray()
 	var only_daughters := true
 	var ids: Array = by_id.keys()
 	ids.sort()
 	for pid: String in ids:
 		if npc["id"] in Kinship.official_parents(by_id[pid]):
+			var end := fate(npc, by_id[pid])
+			if end != "":
+				var girl: bool = by_id[pid]["gender"] == "F"
+				gone.append(("Mia figlia %s %s." if girl else "Mio figlio %s %s.") % [by_id[pid]["first_name"], "vive fuori paese" if end == "away" else "è morta" if girl else "è morto"])
+				continue
 			kids.append(by_id[pid]["first_name"])
 			only_daughters = only_daughters and by_id[pid]["gender"] == "F"
 	if kids.size() == 1:
 		parts.append(("Ho una figlia, %s." if only_daughters else "Ho un figlio, %s.") % kids[0])
 	elif kids.size() > 1:
 		parts.append("Ho %d %s: %s e %s." % [kids.size(), "figlie" if only_daughters else "figli", ", ".join(kids.slice(0, kids.size() - 1)), kids[-1]])
+	parts.append_array(gone)
 	for pid: String in Kinship.official_parents(npc):
 		var par: Dictionary = by_id.get(pid, {})
 		if not par.is_empty():
-			parts.append(("Mia madre è %s." if par["gender"] == "F" else "Mio padre è %s.") % par["first_name"])
+			var told: String = {"": "%s è %s.", "dead": "%s si chiamava %s.", "away": "%s, %s, vive fuori paese."}[fate(npc, par)]
+			parts.append(told % ["Mia madre" if par["gender"] == "F" else "Mio padre", par["first_name"]])
 	return " ".join(parts)
 
 

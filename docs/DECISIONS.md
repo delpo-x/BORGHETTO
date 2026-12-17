@@ -1888,3 +1888,21 @@ Il taxi e il camion restano al loro posto nel parcheggio, perché il camion serv
 - **Vecchi salvataggi:** si caricano come sono; le case già perdute non si ricostruiscono.
 - **Aperto:** chi si separa va in affitto anche se la sua casa è vuota, e paga affitto e rata; l'eredità della casa; i prestiti personali di chi va a convivere, che spariscono ancora; il pignoramento per un prestito personale, che non tocca la casa vuota; il merito creditizio personale.
 - **Prova:** test 821 su 821 (10 nuovi). Quattro mondi per 260 settimane: identici fino alla prima casa conservata, poi 14 case e 127 rate, nessuna saltata.
+
+## D-186 — Chi è morto e chi è partito si nominano come tali
+
+- **Data:** 2026-12-17 · **Stato:** in vigore (scelta 2 del committente); completa D-052 e D-061
+- **Contesto:** lo stato del gioco distingueva già i vivi dai morti, ma dialoghi, azioni e scheda non lo guardavano. Un figlio diceva «Mia madre è Michela» di una madre morta, e il giocatore poteva pagare 20 € per una buona parola con un morto.
+- **Decisione:**
+  - **Tre casi, una sola funzione** (`Dialogue.fate`): qui, morto, partito. Nel salvataggio anche chi è partito è segnato `deceased`: lo distingue `moved_away`.
+  - **Famiglia:** i morti si nominano al passato e non sono contati fra i figli. Chi resta vedovo ricorda il coniuge finché non ha un nuovo compagno. Di chi è partito si dice che vive fuori paese.
+  - **Domanda su qualcuno:** il legame resta, al passato, e si dice che è morto. I colleghi lo ricordano dal suo ultimo mestiere. Chi è arrivato o è stato assunto dopo non lo ha mai conosciuto.
+  - **Azioni:** «chiedi di» e «buona parola» non valgono per morti e partiti. Non compaiono nell'elenco, e la regola le rifiuta prima del tiro di dado: niente soldi, promesse, simpatia o notizie. «Racconta» resta possibile.
+  - **Scheda:** dice che la persona è morta, a che età, e dove abitava. Di chi è partito dice che non vive più in paese.
+- **Non cambia:** lutto, voci, affetti, parentele, eredità e simulazione.
+- **Limiti noti (D-186):**
+  - **Chi sa della morte:** il gioco non registra chi lo sa. Ogni conoscente ne parla come di cosa nota, anche il primo giorno.
+  - **Colleghi partiti:** non sono ricordati, perché il gioco non ne conserva il mestiere.
+  - **Vecchi vicini:** contano la casa di oggi e quella di allora. Chi ha cambiato casa in paese, o è nato dopo, può dire vicino qualcuno che non lo era.
+  - **Fuori:** frasi di cordoglio, ricordi duraturi dei morti, regole del giocatore.
+- **Prova:** test 832 su 832 (11 nuovi). Quattro mondi per 260 settimane: identici. 889 morti provocate su dieci copie di salvataggi: nessuna frase al presente e nessuna azione riuscita su un morto.
