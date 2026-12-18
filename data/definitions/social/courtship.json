@@ -11,13 +11,17 @@
 		"cold_feet": 2
 	},
 	"official": {"_doc": "One official bond at a time (P2 of Complete SP): while the player is engaged, living with or married to someone still in town, the steps towards these stages are not offered with anybody else; dating and nights stay possible (D-032). The line shows in the dialogue once a day per person where such a step would have been.", "stages": ["couple", "living", "married"], "line": "Hai già una relazione ufficiale. Prima dovrai chiarire la tua situazione sentimentale."},
+	"ended": {"_doc": "How a bond with the player ends without a break-up (Complete SP, point 3). A death: married becomes widowed, engaged lost_fiance, living together lost_partner, dating is closed (no stage); a move out of town: any bond becomes ex. The player alone reads it in the morning news and the diary. labels: [male, female], by the player for widowed, by the one who died for the others. roles: what the one who died was, [male, female]. A break-up (P3 A) leaves the ex cold for cold_weeks weeks of game: no invitation meanwhile.", "labels": {"widowed": ["vedovo", "vedova"], "lost_fiance": ["era il tuo fidanzato", "era la tua fidanzata"], "lost_partner": ["era il tuo compagno", "era la tua compagna"]}, "roles": {"married": ["tuo marito", "tua moglie"], "couple": ["il tuo fidanzato", "la tua fidanzata"], "living": ["il tuo compagno", "la tua compagna"]}, "died": "È mort{o} {name}, {role}.", "away": "{name} ha lasciato il paese con la sua famiglia. La vostra storia finisce qui.", "away_dating": "{name} ha lasciato il paese con la sua famiglia.", "cold_weeks": 4},
 	"stages": {
 		"": "nessuna",
 		"dating": "vi frequentate",
 		"couple": "fidanzati",
 		"living": "conviventi",
 		"married": "sposati",
-		"ex": "ex"
+		"ex": "ex",
+		"widowed": "vedovo",
+		"lost_fiance": "fidanzato scomparso",
+		"lost_partner": "compagno scomparso"
 	},
 	"actions": [
 		{

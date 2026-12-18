@@ -43,18 +43,29 @@ static func stage(rel: Dictionary) -> String:
 	return str(rel.get("romance", ""))
 
 
-func stage_label(rel: Dictionary) -> String:
+## `me_f`: the player is a woman; `them_f`: the other one is (for the stages
+## a death leaves, which say it from the player's side).
+func stage_label(rel: Dictionary, me_f := false, them_f := false) -> String:
+	var ended: Dictionary = (data.get("ended", {}) as Dictionary).get("labels", {})
+	if ended.has(stage(rel)):
+		return str(ended[stage(rel)][int(me_f if stage(rel) == "widowed" else them_f)])
 	return str(data["stages"].get(stage(rel), ""))
+
+
+## P3 A: after a break-up the ex is cold until `rel["cold_until"]`: no step
+## back to dating before that `day` (-1: not checked).
+static func cold(rel: Dictionary, day: int) -> bool:
+	return day >= 0 and int(rel.get("cold_until", -1)) > day
 
 
 ## Actions offered now, {id, label}. None with a minor.
 ## `bound_to`: who the player already has an official bond with, "" if nobody.
-func available(npc: Dictionary, rel: Dictionary, bound_to: String = "") -> Array:
+func available(npc: Dictionary, rel: Dictionary, bound_to: String = "", day := -1) -> Array:
 	var out: Array = []
 	if int(npc["age"]) < int(data["min_age"]):
 		return out
 	for a: Dictionary in data["actions"]:
-		if stage(rel) in (a["from"] as Array) and not _barred(a, npc, bound_to):
+		if stage(rel) in (a["from"] as Array) and not _barred(a, npc, bound_to) and not (a.get("to", "") == "dating" and cold(rel, day)):
 			out.append({"id": a["id"], "label": a["label"]})
 	return out
 
@@ -100,6 +111,9 @@ func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
 		return res
 	if _barred(def, npc, str(ctx.get("bound_to", ""))):
 		res["text"] = official_line()
+		return res
+	if def.get("to", "") == "dating" and cold(rel, int(ctx.get("day", -1))):
+		res["text"] = _line("invite_no", npc, ctx)
 		return res
 	if ctx.get("tried", false):
 		res["text"] = _line("already", npc, ctx)

@@ -227,6 +227,7 @@ var _blackmail := Blackmail.new()
 var appeals: Array = []  # [{cents, day}] fines of the Comune the player appealed (D-112)
 var blackmails: Array = []  # [{npc, cents, day}] paid to the player (D-101); with asks, demand, answer when they strike back (D-142)
 var _blackmail_news := PackedStringArray()   # told at the wake-up
+var _bond_news := PackedStringArray()   # the player's bonds ended by a death or a move, told at the wake-up
 var pregnancy: Dictionary = {}  # the player expecting: {father, due} (D-102)
 var jail_until := 0  # D-143: game minute when the player leaves the cell, 0 = free
 var _bonds := Bonds.new()
@@ -3295,6 +3296,7 @@ func _job_def(id: String) -> Dictionary:
 
 ## A household leaves town with its money; its people stay in the save.
 func _move_away(h: Dictionary, ppl: Array) -> void:
+	_end_bonds(ppl.map(func(p: Dictionary) -> String: return p["id"]), true)
 	for p: Dictionary in ppl:
 		var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
 		if mate.get("partner", "") == p["id"] and mate.get("household", "") != h["id"]:
@@ -6023,8 +6025,8 @@ func open_diary() -> void:
 func _dream_facts() -> Dictionary:
 	var money := Purse.balance(economy, Purse.PLAYER)
 	var romance := 0
-	for p: Dictionary in living():
-		romance = maxi(romance, int(Dreams.ROMANCE.get(Courtship.stage(relations.get(p["id"], {})), 0)))
+	for id: String in relations:  # P4 A: steps lived stay, the dead and gone included
+		romance = maxi(romance, _peak(relations[id]))
 	var mine := businesses.filter(func(r: Dictionary) -> bool: return r["owner"] == PLAYER_ID)
 	var cheapest := 0
 	for t: Dictionary in _biz.data.get("types", []):
@@ -6664,12 +6666,13 @@ func live_week() -> Dictionary:
 	_player_birth()
 	(out["news"] as PackedStringArray).append_array(_blackmail_news)
 	_blackmail_news.clear()
+	_end_bonds(out["deaths"], false)  # before the funeral: a widow(er) still pays and inherits
 	if not _funerals.data.is_empty():
 		funerals = funerals.filter(func(f: Dictionary) -> bool: return int(f["day"]) >= clock.day())
 		for id: String in out["deaths"]:
 			funerals.append(_funerals.plan(id, people_by_id, clock.day(), _workplaces))
 			if not economy.is_empty():
-				var wed := str((relations.get(id, {}) as Dictionary).get("romance", "")) == "married"
+				var wed := ["married", "widowed"].has(str((relations.get(id, {}) as Dictionary).get("romance", "")))
 				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day(), Purse.PLAYER if wed else "")
 				economy = res["state"]
 				Log.info("World", "funerale di %s: pagati %s, eredità %s" % [id, Purse.money(int(res["paid"])), str(res["inherited"])])
@@ -6746,6 +6749,11 @@ func live_week() -> Dictionary:
 			Log.info("World", "mercato: pane %s, indice spesa %.2f" % [Purse.money(_market.price(market, "bread")), _market.food_index(market)])
 		Log.info("World", "soldi del paese: %d stipendi, %d non pagati, %d pensioni, %d famiglie in difficoltà" % [
 			rep["wages"], rep["unpaid_wages"], rep["pensions"], (rep["short"] as Array).size()])
+	if not _bond_news.is_empty():  # after the moves of the week
+		var told: PackedStringArray = out["news"]
+		told.append_array(_bond_news)
+		out["news"] = told
+		_bond_news.clear()
 	return out
 
 
@@ -7003,7 +7011,7 @@ func _refresh_actions(npc_id: String) -> void:
 	_hud.dialogue_panel.set_actions(_ops.operations(), targets, levers)
 	var rel: Dictionary = relations.get(npc_id, {})
 	var bound := _official_partner()
-	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel, bound)
+	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel, bound, clock.day())
 	var held := "official|%s|%d" % [npc_id, clock.day()]
 	if not player.is_empty() and not _tried.has(held) and people_by_id.has(npc_id) and _courtship.held_back(people_by_id[npc_id], rel, bound):
 		_tried[held] = true  # once a day per person
@@ -7012,7 +7020,7 @@ func _refresh_actions(npc_id: String) -> void:
 		court.append({"id": "blackmail", "label": str(_blackmail.data.get("label", "Ricatta"))})
 	elif not _crime_known(npc_id).is_empty():
 		court.append({"id": "blackmail", "label": str(_blackmail.data["crime"]["label"])})
-	_hud.dialogue_panel.set_courtship(court, _courtship.stage_label(rel))
+	_hud.dialogue_panel.set_courtship(court, _bond_label(rel, people_by_id.get(npc_id, {})))
 
 
 ## Needs and free-time choices of every villager (D-041), once per game
@@ -7344,6 +7352,8 @@ func story_text(s: Dictionary) -> String:
 		"matrimonio":
 			return "%s %s e %s si sono sposati." % [when, names[0], names[1]]
 		"separazione":
+			if (s["who"] as Array).has(PLAYER_ID):  # the player broke up (P3 A)
+				return "%s %s e te vi siete lasciati." % [when, names[0]]
 			return "%s %s e %s si sono lasciati." % [when, names[0], names[1]]
 		"tradimento scoperto":
 			var lover: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
@@ -7907,6 +7917,10 @@ func _on_courtship_requested(action: String) -> void:
 	rel["familiarity"] = clampi(int(rel["familiarity"]) + int(r["familiarity"]), 0, 100)
 	var was := Courtship.stage(rel)
 	rel["romance"] = r["stage"]
+	rel["peak"] = _peak(rel)
+	if action == "break_up" and r["ok"]:  # P3 A: cold for a while, and the town talks
+		rel["cold_until"] = clock.day() + Calendar.played_days(int((_courtship.data.get("ended", {}) as Dictionary).get("cold_weeks", 0)) * 7)
+		_family_news([{"kind": "separazione", "who": [npc_id, PLAYER_ID], "extra": []}])
 	relations[npc_id] = rel
 	var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
 	if r["ok"] and _official(rel) and not _official({"romance": was}) and not mate.is_empty() and Lifecycle.is_alive(mate):
@@ -7914,7 +7928,7 @@ func _on_courtship_requested(action: String) -> void:
 		_separate(p, mate, events)
 		_family_news(events)
 	if Courtship.stage(rel) != was:
-		_diary_note("Tra te e %s: %s." % [NpcCard.title_of(p, knows(npc_id, "name")), _courtship.stage_label(rel) if Courtship.stage(rel) != "" else "è finita"])
+		_diary_note("Tra te e %s: %s." % [NpcCard.title_of(p, knows(npc_id, "name")), _bond_label(rel, p) if Courtship.stage(rel) != "" else "è finita"])
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
 	if Config.get_bool("game.debug_mode", false) and r["valid"]:
 		_hud.dialogue_panel.add_line("Debug", Courtship.explain(r), true)
@@ -9437,6 +9451,49 @@ func _official_partner() -> String:
 		if _official(relations[id]) and not p.is_empty() and Lifecycle.is_alive(p) and not p.get("moved_away", false):
 			return id
 	return ""
+
+
+## The highest step ever reached with the player (P4 A): 1 dating .. 4
+## married. Saves from before keep no peak: the stage they hold counts.
+func _peak(rel: Dictionary) -> int:
+	var lost := {"widowed": "married", "lost_fiance": "couple", "lost_partner": "living"}
+	var now := str(lost.get(Courtship.stage(rel), Courtship.stage(rel)))
+	return maxi(int(rel.get("peak", 0)), int(Dreams.ROMANCE.get(now, 0)))
+
+
+## The stage as the card shows it, the stages a death leaves in the player's words.
+func _bond_label(rel: Dictionary, p: Dictionary) -> String:
+	return _courtship.stage_label(rel, str(player.get("gender", "M")) == "F", str(p.get("gender", "")) == "F")
+
+
+## Bonds of the player with `ids`, who died (or moved out of town, `away`),
+## end (Complete SP, point 3): the player reads it at the wake-up, and so in
+## the diary. No break-up, so no cold weeks and no gossip.
+func _end_bonds(ids: Array, away: bool) -> void:
+	var e: Dictionary = _courtship.data.get("ended", {})
+	if e.is_empty():
+		return
+	for id: String in ids:
+		var rel: Dictionary = relations.get(id, {})
+		var was := Courtship.stage(rel)
+		var p: Dictionary = people_by_id.get(id, {})
+		if p.is_empty() or not ["dating", "couple", "living", "married"].has(was):
+			continue
+		rel["peak"] = _peak(rel)
+		var name := "%s %s" % [p["first_name"], p["surname"]]
+		var f := int(str(p.get("gender", "")) == "F")
+		var text := ""
+		if away:
+			rel["romance"] = "ex"
+			text = str(e["away_dating" if was == "dating" else "away"]).format({"name": name})
+		elif was == "dating":
+			rel["romance"] = ""  # closed; the town's news of the death tells it
+		else:
+			rel["romance"] = {"married": "widowed", "couple": "lost_fiance", "living": "lost_partner"}[was]
+			text = str(e["died"]).format({"o": "a" if f == 1 else "o", "name": name, "role": e["roles"][was][f]})
+		relations[id] = rel
+		if text != "":
+			_bond_news.append(text)  # the wake-up writes the week's news in the diary
 
 
 func _player_spouse() -> Dictionary:
