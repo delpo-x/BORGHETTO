@@ -61,7 +61,7 @@ func on_duty(offer: Dictionary, minute: int, holiday: bool) -> bool:
 static func hours_label(offer: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for span: Array in offer["hours"]:
-		parts.append("%d-%d" % [int(span[0]) / 60, int(span[1]) / 60])
+		parts.append("%d:%02d–%d:%02d" % [int(span[0]) / 60, int(span[0]) % 60, int(span[1]) / 60, int(span[1]) % 60])
 	return " e ".join(parts)
 
 
