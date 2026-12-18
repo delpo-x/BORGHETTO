@@ -105,7 +105,9 @@ func setup(state: Dictionary, households: Array, jobs_cat: Dictionary, day: int)
 ## the start, and the share its staff can do; the rest is spent out of town.
 ## `ctx` (D-165, every key optional): held, appeal, near, taste (chains.gd),
 ## ref (what a person of the town spends a week), boost and supply {job:
-## factor}, thrift {job: factor}, carriers [household], margin {job: cents}.
+## factor}, thrift {job: factor}, carriers [household], margin {job: cents},
+## home {household: cents} kept for the home (D-187): it stays in the account,
+## only the spending on other things waits for it.
 func week(state: Dictionary, people: Array, households: Array, jobs_cat: Dictionary, day: int, keep: int, factor: float = 1.0, food_index: float = 1.0,
 		energy_index: float = 1.0, cpi: float = 1.0, need: Dictionary = {}, earned: Dictionary = {}, ctx: Dictionary = {}) -> Dictionary:
 	var k := factor
@@ -211,6 +213,9 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 				spend += int(float(extra) * float(data["wealth"]["wealth_share"]) * minf(k, 1.0))
 		if ctx.has("already"):  # P1: what was bought from firms of phase 2 is not spent twice
 			spend = maxi(0, spend - int(ctx["already"].get(hh, 0)))
+		var kept := int(ctx.get("home", {}).get(hh, 0))
+		if kept > 0:
+			spend = mini(spend, maxi(0, int(acc[hh]) - kept))
 		var heads := (by_hh[hh] as Array).size()
 		rep["heads"] += heads
 		rep["free"] += int(spend / maxf(k, 0.01))
@@ -223,6 +228,8 @@ func week(state: Dictionary, people: Array, households: Array, jobs_cat: Diction
 			total += weights[s]
 		for s: String in sellers:
 			var whole := int(spend * weights[s] / maxf(total, 0.01) * float(ctx.get("boost", {}).get(s, 1.0)))
+			if kept > 0:  # a good season must not eat into it
+				whole = mini(whole, maxi(0, int(acc[hh]) - kept))
 			var part := int(whole * float(need.get(s, {}).get("served", 1.0)))
 			_move(acc, hh, OUT, whole - part, rep)
 			if part > 0 and _move(acc, hh, sellers[s]["at"], part, rep):

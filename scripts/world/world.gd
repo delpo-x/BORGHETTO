@@ -3406,13 +3406,8 @@ func _short_lets() -> void:
 func _housing_week() -> void:
 	if _housing.data.is_empty() or economy.is_empty():
 		return
-	var dwellings := 0
-	for h: Dictionary in _gen.pop_cat["homes"]:
-		dwellings += int(h["units"])
-	var live := {}
-	for p: Dictionary in living():
-		live[str(p.get("household", ""))] = true
-	home_rent = _housing.week(home_rent, live.size(), dwellings, int(population.get("seed", 0)), clock.day())
+	var live := _live_households()
+	home_rent = _rent_now(live)
 	var cents := int(round(home_rent * _span_passed / 7.0))
 	var late := 0
 	for h: Dictionary in population["households"]:
@@ -3431,6 +3426,37 @@ func _housing_week() -> void:
 				_evict(h)
 	Log.info("World", "case: affitto %s a settimana, %d famiglie in ritardo" % [Purse.money(int(home_rent)), late])
 	_guests_return(live)
+
+
+## This week's rent, from the last one.
+func _rent_now(live: Dictionary) -> float:
+	var dwellings := 0
+	for h: Dictionary in _gen.pop_cat["homes"]:
+		dwellings += int(h["units"])
+	return _housing.week(home_rent, live.size(), dwellings, int(population.get("seed", 0)), clock.day())
+
+
+## D-187: {household: cents} to keep for the home before spending on anything
+## but food and bills. Tenants keep this week's rent and the next, as care and
+## repairs are paid in between; guests whose wages allow a home keep the deposit
+## and the first rent. Who cannot pay is evicted as before.
+func _home_first() -> Dictionary:
+	var out := {}
+	if _housing.data.is_empty() or economy.is_empty():
+		return out
+	var live := _live_households()
+	var rent := _rent_now(live)
+	var cents := int(round(rent * _span_passed / 7.0))
+	var m: Dictionary = _housing.data["market"]
+	for h: Dictionary in population["households"]:
+		var id: String = h["id"]
+		if not live.has(id):
+			continue
+		if _pays_rent(h):
+			out[id] = cents * 2
+		elif str(h.get("guest_of", "")) != "" and _household_income(h) >= rent * float(m["return_income"]):
+			out[id] = ceili(rent * float(m["deposit_weeks"])) + cents
+	return out
 
 
 ## Households with a home of their own (not guests), living in town.
@@ -9060,7 +9086,7 @@ func _book_till(account: String, sales: int, costs: int) -> void:
 func _chain_ctx() -> Dictionary:
 	var seed := int(population.get("seed", 0))
 	var e := _estate()
-	var ctx := {"held": {}, "appeal": {}, "thrift": {}, "near": {}, "taste": {}, "ref": e["ref"], "boost": {}, "supply": {}, "carriers": [], "carrier_jobs": _trade.data.get("carriers", []), "margin": {}}
+	var ctx := {"home": _home_first(), "held": {}, "appeal": {}, "thrift": {}, "near": {}, "taste": {}, "ref": e["ref"], "boost": {}, "supply": {}, "carriers": [], "carrier_jobs": _trade.data.get("carriers", []), "margin": {}}
 	if not _firms.bought.is_empty():  # P1: bought from firms of phase 2, out of the same spending
 		ctx["already"] = _firms.bought
 	var wish := {}
