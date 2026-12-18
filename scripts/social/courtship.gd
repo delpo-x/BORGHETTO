@@ -81,6 +81,11 @@ func held_back(npc: Dictionary, rel: Dictionary, bound_to: String) -> bool:
 	return false
 
 
+## Texts of real cohabitation (data cohabit), "" if missing.
+func cohabit_text(key: String) -> String:
+	return str((data.get("cohabit", {}) as Dictionary).get(key, ""))
+
+
 func official_line() -> String:
 	return str((data.get("official", {}) as Dictionary).get("line", ""))
 
@@ -93,7 +98,8 @@ func _barred(a: Dictionary, npc: Dictionary, bound_to: String) -> bool:
 
 ## Resolves `action` by the player on `npc`.
 ## ctx: rel (npc -> player relation), attraction (int, npc towards player),
-## tried (bool, already tried today), seed, day, bound_to (see available).
+## tried (bool, already tried today), seed, day, bound_to (see available),
+## homeless (the player has no flat of their own to live in together).
 ## Returns {valid, ok, stage, warmth, familiarity, text, needs, have}:
 ## stage is the new stage, warmth/familiarity the deltas to apply.
 func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -114,6 +120,9 @@ func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
 		return res
 	if def.get("to", "") == "dating" and cold(rel, int(ctx.get("day", -1))):
 		res["text"] = _line("invite_no", npc, ctx)
+		return res
+	if ctx.get("homeless", false) and (action == "come_live" or def.get("to", "") == "living"):
+		res["text"] = _line("no_home", npc, ctx)  # Complete SP 4: never in the first home
 		return res
 	if ctx.get("tried", false):
 		res["text"] = _line("already", npc, ctx)

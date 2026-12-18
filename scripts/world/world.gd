@@ -1471,6 +1471,7 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	_relations_grow()
 	# Before the week: the new home is nobody else's from this moment.
 	var moved := _move_home()
+	moved = (moved + " " + _cohabit_wake()).strip_edges()
 	var home_now: String = residence["home"]
 	var life := live_week()
 	if residence["home"] != home_now:
@@ -2203,6 +2204,9 @@ func _move_home() -> String:
 	if next == "":
 		return ""
 	if next == Housing.FIRST:
+		if not _with_player().is_empty():
+			residence["next"] = ""
+			return _courtship.cohabit_text("blocked_first")
 		residence = {"home": "", "next": "", "here": ""}
 		_firms.check_homes()
 		return "Da oggi abiti di nuovo nella tua prima casa."
@@ -2210,7 +2214,10 @@ func _move_home() -> String:
 		"":
 			residence = {"home": next, "next": "", "here": ""}
 			_firms.check_homes()
-			return "Da oggi abiti in un appartamento tuo: %s." % _address(next)
+			var fam := _with_player()
+			if not fam.is_empty():
+				_rehouse(fam, next)
+			return "Da oggi abiti in un appartamento tuo: %s.%s" % [_address(next), "" if fam.is_empty() else " " + _courtship.cohabit_text("follows")]
 		"lost":
 			residence["next"] = ""
 			return "L'appartamento in cui volevi andare ad abitare non è più tuo: il trasferimento è annullato."
@@ -2230,7 +2237,15 @@ func _lose_flat(key: String) -> String:
 	if residence["next"] == Housing.FIRST:
 		residence["next"] = ""
 	_firms.check_homes()
-	return " Torni ad abitare nella tua prima casa."
+	var fam := _with_player()
+	var mates: Array = [] if fam.is_empty() else (fam["members"] as Array).filter(func(m: String) -> bool:
+		return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]) and ["living", "married"].has(Courtship.stage(relations.get(m, {}))))
+	var gone := "" if fam.is_empty() else _family_out(fam, true)
+	for m: String in mates:  # PA: losing the flat ends living together, not the bond
+		if Courtship.stage(relations[m]) == "living":
+			relations[m]["romance"] = "couple"
+		_diary_note(_courtship.cohabit_text("lost_home").format({"name": people_by_id[m]["first_name"]}))
+	return " Torni ad abitare nella tua prima casa." + ("" if gone == "" else " " + gone)
 
 
 ## The player's flats in the order they go: the one they live in is the last.
@@ -2903,6 +2918,7 @@ func _couples_week() -> void:
 	for pair: Array in _couples.broken(links, people_by_id):
 		_separate(people_by_id[pair[0]], people_by_id[pair[1]], events)
 	_leave_homes()
+	_families_out()
 	var with_player := {}  # the same rule as the dream of love (_goal_ctx)
 	for id: String in relations:
 		if Dreams.ROMANCE.has(Courtship.stage(relations[id])):
@@ -2927,6 +2943,10 @@ func _couples_week() -> void:
 			continue
 		if people_by_id[mv[1]].has("leaving"):  # nobody is taken in at an ex's home
 			if people_by_id[mv[0]].has("leaving"):
+				continue
+			mv.reverse()
+		if _household(str(people_by_id[mv[1]].get("household", ""))).get("with_player", false):  # nor at the player's (Complete SP 4)
+			if _household(str(people_by_id[mv[0]].get("household", ""))).get("with_player", false):
 				continue
 			mv.reverse()
 		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
@@ -3091,6 +3111,12 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 	_move_in(movers, old, new)
 	p["moved_in"] = true
 	host.erase("moved_in")
+	_vacate(old, new, p)
+
+
+## After `p` moved into `new`: an emptied `old` household hands its money
+## over and, if it was `p`'s own home, stays theirs (D-185).
+func _vacate(old: Dictionary, new: Dictionary, p: Dictionary) -> void:
 	if not old.is_empty() and not (old["members"] as Array).any(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m])):
 		var money := Purse.balance(economy, old["id"])
 		if money > 0 and not economy.is_empty():
@@ -3098,6 +3124,136 @@ func _join_home(p: Dictionary, host: Dictionary) -> void:
 		old["moved_away"] = true
 		if not _housing.data.is_empty() and str(old.get("guest_of", "")) == "" and int(old.get("unit", -1)) >= 0 and not _pays_rent(old) and not owned_units.has("%s#%d" % [old["home"], int(old["unit"])]):
 			old["owner"] = p["id"]
+
+
+## Complete SP 4 (real cohabitation): the household that lives in the
+## player's flat, marked with_player, while somebody of it is alive. The
+## player is never one of its members.
+func _with_player() -> Dictionary:
+	for h: Dictionary in population["households"]:
+		if h.get("with_player", false) and (h["members"] as Array).any(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m])):
+			return h
+	return {}
+
+
+## Does the player look after household `h`: it lives with them, in the flat
+## they live in? Then its minors have an adult (D-183 does not apply).
+func _cares(h: Dictionary) -> bool:
+	return h.get("with_player", false) and residence["home"] != "" and "%s#%d" % [h.get("home", ""), int(h.get("unit", -1))] == residence["home"]
+
+
+## Household `h` and its people now live in flat `key` ("home#unit").
+func _rehouse(h: Dictionary, key: String) -> void:
+	h["home"] = key.get_slice("#", 0)
+	h["unit"] = int(key.get_slice("#", 1))
+	for m: String in h["members"]:
+		if people_by_id.has(m):
+			people_by_id[m]["home"] = h["home"]
+			people_by_id[m]["unit"] = h["unit"]
+
+
+## `p` comes to live in the player's flat with the minors who follow them
+## (the rule of D-092), in the household marked with_player. Returns the text.
+func _cohabit(p: Dictionary) -> String:
+	var old := _household(str(p.get("household", "")))
+	if residence["home"] == "" or old.is_empty() or old.get("with_player", false):
+		return ""
+	var h := _with_player()
+	if h.is_empty():
+		var hid := "hh_%03d" % ((population["households"] as Array).size() + 1)
+		while _hh_exists(hid):
+			hid += "b"
+		h = {"id": hid, "kind": "single", "members": [], "with_player": true}
+		_rehouse(h, residence["home"])
+		(population["households"] as Array).append(h)
+		if not economy.is_empty():
+			economy = Purse.endow(economy, hid, 0, clock.day())
+	var movers := [p]
+	for m: String in _couples.followers(p, old["members"], people_by_id):
+		movers.append(people_by_id[m])
+	_move_in(movers, old, h)
+	h["kind"] = "family" if (h["members"] as Array).size() > 1 else "single"
+	p.erase("leaving")
+	_vacate(old, h, p)
+	var kids := PackedStringArray()
+	for k: Dictionary in movers.slice(1):
+		kids.append(str(k["first_name"]))
+	var line := _courtship.cohabit_text("moved_kids" if not kids.is_empty() else "moved")
+	return line.format({"name": p["first_name"], "kids": " e ".join(kids) if kids.size() < 3 else ", ".join(kids.slice(0, -1)) + " e " + kids[-1]})
+
+
+## At the wake-up: who said yes to living together moves in now.
+func _cohabit_wake() -> String:
+	var out := PackedStringArray()
+	for id: String in relations.keys():
+		var rel: Dictionary = relations[id]
+		if not rel.get("moving_in", false):
+			continue
+		rel.erase("moving_in")
+		var p: Dictionary = people_by_id.get(id, {})
+		if p.is_empty() or not Lifecycle.is_alive(p) or not ["living", "married"].has(Courtship.stage(rel)):
+			continue
+		var line := _cohabit(p)
+		if line != "":
+			_diary_note(line)
+			out.append(line)
+	return " ".join(out)
+
+
+## The household that lived with the player leaves their flat (a break-up,
+## or the flat is lost): back to the partner's own kept home (D-185), else
+## to a free one. With nowhere to go it waits (leaving), unless `must`: then
+## relatives or the parish take it in. With no adult left, after a break-up
+## the minors stay with the player; when the flat is lost, D-183.
+func _family_out(h: Dictionary, must := false) -> String:
+	var alive: Array = (h["members"] as Array).filter(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]))
+	var adults: Array = alive.filter(func(m: String) -> bool: return int(people_by_id[m]["age"]) >= 18)
+	if adults.is_empty():
+		if not must:
+			h.erase("leaving")
+			return ""
+		h.erase("with_player")
+		h.erase("leaving")
+		for o: Dictionary in people_by_id.values():
+			if str(o.get("household", "")) == h["id"] and not Lifecycle.is_alive(o) and not o.get("moved_away", false):
+				return " ".join(_place_orphans([o["id"]]))
+		_lodge(h)
+		return ""
+	var line := _courtship.cohabit_text("left").format({"name": people_by_id[adults[0]]["first_name"]})
+	for k: Dictionary in population["households"]:
+		if _is_kept(k) and adults.has(str(k["owner"])) and k.get("moved_away", false):
+			_move_in(alive.map(func(m: String) -> Dictionary: return people_by_id[m]), h, k)
+			k.erase("moved_away")
+			k.erase("owner")
+			k["kind"] = "family" if alive.size() > 1 else "single"
+			var money := Purse.balance(economy, h["id"]) if not economy.is_empty() else 0
+			if money > 0:
+				economy = _purse.pay(economy, h["id"], k["id"], money, "si torna a casa", clock.day(), 0)["state"]
+			h.erase("with_player")
+			h.erase("leaving")
+			h["moved_away"] = true
+			return line
+	var free := _free_homes(_live_households())
+	if not free.is_empty():
+		_rehouse(h, str(free[0]))
+		h["renter"] = true
+	elif must:
+		_lodge(h)
+	else:
+		h["leaving"] = true
+		return ""
+	h.erase("with_player")
+	h.erase("leaving")
+	return line
+
+
+## Every week: the household told to leave the player's flat tries again.
+func _families_out() -> void:
+	for h: Dictionary in (population["households"] as Array).duplicate():
+		if h.get("with_player", false) and h.get("leaving", false):
+			var line := _family_out(h)
+			if line != "":
+				_diary_note(line)
 
 
 ## D-185: does the empty household `h` stand for a home whose owner went to
@@ -3144,8 +3300,8 @@ func _place_orphans(deaths: Array) -> PackedStringArray:
 	for hid: String in homes:
 		var old := _household(hid)
 		var left: Array = (old.get("members", []) as Array).filter(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]))
-		if left.is_empty() or left.any(func(m: String) -> bool: return int(people_by_id[m]["age"]) >= 18):
-			continue
+		if left.is_empty() or left.any(func(m: String) -> bool: return int(people_by_id[m]["age"]) >= 18) or _cares(old):
+			continue  # Complete SP 4: in the player's flat the player is the adult
 		var away: Array = []
 		var count := left.size()
 		var dead: Array = deaths.filter(func(id: String) -> bool: return str(people_by_id[id].get("household", "")) == hid)
@@ -3204,7 +3360,7 @@ func _orphans_news(kids: Array, dead: Array, host: Dictionary) -> String:
 
 func _can_host(p: Dictionary) -> bool:
 	var h := _household(str(p.get("household", "")))
-	return Lifecycle.is_alive(p) and int(p["age"]) >= 18 and not p.get("tourist", false) and not h.is_empty() and not h.get("moved_away", false) and str(h.get("guest_of", "")) == ""
+	return Lifecycle.is_alive(p) and int(p["age"]) >= 18 and not p.get("tourist", false) and not h.is_empty() and not h.get("moved_away", false) and str(h.get("guest_of", "")) == "" and not h.get("with_player", false)
 
 
 ## After a break-up `p` takes a free dwelling as a tenant, with the minors who
@@ -3243,7 +3399,7 @@ func _migration_week() -> void:
 	for h: Dictionary in population["households"]:
 		var members: Array = (h.get("members", []) as Array).filter(func(m: String) -> bool:
 			return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]))
-		if members.is_empty():
+		if members.is_empty() or h.get("with_player", false):  # Complete SP 4: who lives with the player stays
 			hard_weeks.erase(h["id"])
 			continue
 		var ppl: Array = members.map(func(m: String) -> Dictionary: return people_by_id[m])
@@ -3557,7 +3713,7 @@ func _for_sale() -> String:
 
 
 func _pays_rent(h: Dictionary) -> bool:
-	return str(h.get("guest_of", "")) == "" and _housing.renter(h, int(population.get("seed", 0)))
+	return str(h.get("guest_of", "")) == "" and not h.get("with_player", false) and _housing.renter(h, int(population.get("seed", 0)))
 
 
 ## D-083: a tenant too far behind loses the home: a relative's household takes
@@ -3591,7 +3747,7 @@ func _guests_follow(live: Dictionary) -> void:
 ## own, else of the parish.
 func _lodge(h: Dictionary, host: String = "") -> void:
 	if host == "":
-		host = Housing.shelter(h, population["households"], people_by_id, Lifecycle.close_family)
+		host = Housing.shelter(h, (population["households"] as Array).filter(func(o: Dictionary) -> bool: return not o.get("with_player", false)), people_by_id, Lifecycle.close_family)  # never at the player's
 	var home := "bld_chiesa"
 	var unit := -1
 	if host != "":
@@ -3837,6 +3993,9 @@ func _bank_choice(id: String) -> void:
 		var k2 := _flat_to_sell()
 		if mortgages.has(k2):
 			_hud.show_message("Banca", "Su quell'appartamento c'è un mutuo: prima va estinto.")
+			return
+		if k2 == residence["home"] and not _with_player().is_empty():
+			_hud.show_message("Banca", _courtship.cohabit_text("blocked_sell"))
 			return
 		if k2 == residence["home"] and id == "sell":
 			_ask("bank", "Vendi la casa in cui abiti?", "È l'unico appartamento che puoi vendere: %s. Se lo vendi, torni ad abitare nella tua prima casa." % _unit_name(k2), [{"id": "sell_home", "label": "Vendi la casa"}], "No")
@@ -6177,6 +6336,9 @@ func _on_choice(id: String) -> void:
 		if id == "sleep":
 			go_to_bed(true)
 		else:
+			if id == "back" and not _with_player().is_empty():
+				_hud.show_message("La tua prima casa", _courtship.cohabit_text("blocked_first"))
+				return
 			_ask_move(Housing.FIRST if id == "back" else "")
 			_hud.show_message("La tua prima casa", "Dal prossimo risveglio torni ad abitare qui." if id == "back" else "Va bene: continui ad abitare in %s." % _unit_name(residence["home"]))
 		return
@@ -7012,6 +7174,8 @@ func _refresh_actions(npc_id: String) -> void:
 	var rel: Dictionary = relations.get(npc_id, {})
 	var bound := _official_partner()
 	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel, bound, clock.day())
+	if rel.get("moving_in", false) or _household(str(people_by_id.get(npc_id, {}).get("household", ""))).get("with_player", false):
+		court = court.filter(func(a: Dictionary) -> bool: return a["id"] != "come_live")
 	var held := "official|%s|%d" % [npc_id, clock.day()]
 	if not player.is_empty() and not _tried.has(held) and people_by_id.has(npc_id) and _courtship.held_back(people_by_id[npc_id], rel, bound):
 		_tried[held] = true  # once a day per person
@@ -7910,7 +8074,8 @@ func _on_courtship_requested(action: String) -> void:
 	var key := "court|%s|%s|%d" % [action, npc_id, clock.day()]
 	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
 	var r := _courtship.resolve(action, p, {"rel": rel, "attraction": _gen.attraction.attraction(p, player),
-		"tried": _tried.has(key), "seed": int(population.get("seed", 0)), "day": clock.day(), "bound_to": _official_partner()})
+		"tried": _tried.has(key), "seed": int(population.get("seed", 0)), "day": clock.day(), "bound_to": _official_partner(),
+		"homeless": residence["home"] == ""})
 	if r["valid"]:
 		_tried[key] = true
 	rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"]), -100, 100)
@@ -7921,7 +8086,16 @@ func _on_courtship_requested(action: String) -> void:
 	if action == "break_up" and r["ok"]:  # P3 A: cold for a while, and the town talks
 		rel["cold_until"] = clock.day() + Calendar.played_days(int((_courtship.data.get("ended", {}) as Dictionary).get("cold_weeks", 0)) * 7)
 		_family_news([{"kind": "separazione", "who": [npc_id, PLAYER_ID], "extra": []}])
+	if r["ok"] and action in ["move_in", "come_live"]:
+		rel["moving_in"] = true  # Complete SP 4: at the next wake-up
 	relations[npc_id] = rel
+	if action == "break_up" and r["ok"]:
+		rel.erase("moving_in")
+		var fam := _household(str(p.get("household", "")))
+		if fam.get("with_player", false):
+			var gone := _family_out(fam)
+			if gone != "":
+				_diary_note(gone)
 	var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
 	if r["ok"] and _official(rel) and not _official({"romance": was}) and not mate.is_empty() and Lifecycle.is_alive(mate):
 		var events: Array = []  # one official bond at a time: they leave their partner for the player
@@ -7967,7 +8141,7 @@ func _player_birth() -> void:
 	knowledge[baby["id"]] = ["name", "family", "home"]
 	_family_news([{"kind": "nascita", "who": [dad["id"]], "extra": [baby["id"]]}])
 	_message_cell = player_cell()
-	_hud.show_message("Una nascita", "È nat%s %s, figli%s tuo e di %s. Vive con la famiglia del padre." % ["o" if baby["gender"] == "M" else "a", baby["first_name"], "o" if baby["gender"] == "M" else "a", dad["first_name"]])
+	_hud.show_message("Una nascita", "È nat%s %s, figli%s tuo e di %s. %s" % ["o" if baby["gender"] == "M" else "a", baby["first_name"], "o" if baby["gender"] == "M" else "a", dad["first_name"], _courtship.cohabit_text("born_here") if h.get("with_player", false) else "Vive con la famiglia del padre."])
 
 
 ## D-098: after a night with the player: a secret affair if the villager has
