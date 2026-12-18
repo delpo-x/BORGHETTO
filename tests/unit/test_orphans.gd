@@ -149,16 +149,16 @@ func test_some_to_a_relative_and_some_out_of_town() -> void:
 	w.free()
 
 
-func test_the_children_of_the_player_are_left_as_they_are() -> void:
+func test_the_children_of_the_player_follow_the_same_rule() -> void:
+	# Until P1 (player's child left alone) they were left as they were.
 	_home("h1", 0, 900, [["dad", 40, []], ["mine", 2, ["player", "dad"]], ["half", 9, ["dad"]], ["other", 8, ["z"]]])
 	_home("h2", 1, 0, [["gran", 70, []]])
 	w.people_by_id["dad"]["parents"] = ["gran"]
 	_die(["dad"])
-	assert_eq([_at("mine"), _at("half")], ["h1", "h1"], "non si tocca, e i fratelli non si separano")
+	assert_eq([_at("mine"), _at("half")], ["h2", "h2"], "dalla nonna, insieme")
 	assert_eq(_at("other"), "", "chi non è suo fratello parte")
-	assert_eq([w.Purse.balance(w.economy, "h1"), _money()], [600, 900])
-	assert_false(w._household("h1").get("moved_away", false))
-	assert_eq(w._household("h1")["members"], ["mine", "half"])
+	assert_eq([w.Purse.balance(w.economy, "h2"), w.Purse.balance(w.economy, "fuori"), _money()], [600, 300, 900])
+	_sound()
 	w.free()
 
 

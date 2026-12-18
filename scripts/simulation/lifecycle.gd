@@ -215,6 +215,19 @@ static func sibling_groups(kids: Array, by_id: Dictionary) -> Array:
 ## uncle or aunt; the eldest of the closest ones.
 ## `can` tells whether a person is able to. "" when there is nobody.
 static func guardian(kids: Array, by_id: Dictionary, can: Callable) -> String:
+	var ranked: Array = []
+	for p: Dictionary in by_id.values():
+		var degree := kin_degree(p, kids, by_id)
+		if degree >= 0 and not kids.has(p["id"]) and can.call(p):
+			ranked.append([degree, -int(p["age"]), p["id"]])
+	ranked.sort()
+	return "" if ranked.is_empty() else ranked[0][2]
+
+
+## What `p` is to the brothers and sisters `kids`, as guardian() ranks it:
+## 0 parent, 1 known blood father, 2 sibling, 3 grandparent, 4 uncle or aunt,
+## -1 none of these.
+static func kin_degree(p: Dictionary, kids: Array, by_id: Dictionary) -> int:
 	var parents: Array = []
 	var natural: Array = []
 	for k: String in kids:
@@ -223,14 +236,8 @@ static func guardian(kids: Array, by_id: Dictionary, can: Callable) -> String:
 	var grand: Array = []
 	for k: String in parents:
 		grand.append_array(Kinship.official_parents(by_id.get(k, {})))
-	var ranked: Array = []
-	for p: Dictionary in by_id.values():
-		var mine := Kinship.official_parents(p)
-		var degree := 0 if parents.has(p["id"]) else 1 if natural.has(p["id"]) else 2 if _share(mine, parents) else 3 if grand.has(p["id"]) else 4 if _share(mine, grand) else -1
-		if degree >= 0 and not kids.has(p["id"]) and can.call(p):
-			ranked.append([degree, -int(p["age"]), p["id"]])
-	ranked.sort()
-	return "" if ranked.is_empty() else ranked[0][2]
+	var mine := Kinship.official_parents(p)
+	return 0 if parents.has(p["id"]) else 1 if natural.has(p["id"]) else 2 if _share(mine, parents) else 3 if grand.has(p["id"]) else 4 if _share(mine, grand) else -1
 
 
 static func _share(a: Array, b: Array) -> bool:

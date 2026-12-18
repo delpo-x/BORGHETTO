@@ -3129,8 +3129,10 @@ func _move_in(movers: Array, old: Dictionary, new: Dictionary) -> void:
 ## D-183: the minors left without an adult by these `deaths` go at once, with
 ## their brothers, sisters and share of the money, to the closest relative who
 ## has a home in town; with none, to relatives out of town. The player's
-## children, and their brothers and sisters, are left as they are.
-func _place_orphans(deaths: Array) -> void:
+## children too, secret ones included: the player is never a guardian (not one
+## of the town's people) and reads where they went in the returned news.
+func _place_orphans(deaths: Array) -> PackedStringArray:
+	var news := PackedStringArray()
 	var homes := {}
 	for id: String in deaths:
 		homes[str(people_by_id[id].get("household", ""))] = true
@@ -3141,10 +3143,12 @@ func _place_orphans(deaths: Array) -> void:
 			continue
 		var away: Array = []
 		var count := left.size()
+		var dead: Array = deaths.filter(func(id: String) -> bool: return str(people_by_id[id].get("household", "")) == hid)
 		for kids: Array in Lifecycle.sibling_groups(left, people_by_id):
-			if kids.any(func(k: String) -> bool: return (people_by_id[k].get("parents", []) as Array).has(PLAYER_ID)):
-				continue
 			var host: Dictionary = people_by_id.get(Lifecycle.guardian(kids, people_by_id, _can_host), {})
+			var told := _orphans_news(kids, dead, host)
+			if told != "":
+				news.append(told)
 			if host.is_empty():
 				away.append_array(kids)
 				continue
@@ -3160,13 +3164,37 @@ func _place_orphans(deaths: Array) -> void:
 		elif not away.is_empty():
 			Log.info("World", "affidamento: %s da parenti fuori paese" % ", ".join(away))
 			var from := old
-			if away.size() < count:  # a child of the player stays
+			if away.size() < count:  # some went to a relative in town
 				from = {"id": "%s, in parte" % hid}
 				old["members"] = (old["members"] as Array).filter(func(m: String) -> bool: return not away.has(m))
 				var share := Purse.balance(economy, hid) * away.size() / count if not economy.is_empty() else 0
 				if share > 0:
 					economy = _purse.pay(economy, hid, Business.OUTSIDE, share, "trasloco", clock.day(), 0)["state"]
 			_move_away(from, away.map(func(k: String) -> Dictionary: return people_by_id[k]))
+	return news
+
+
+## The player's news on their children among `kids` after `dead` died: taken
+## in by `host`, or gone to relatives out of town if `host` is empty. "" when
+## none of `kids` is the player's.
+func _orphans_news(kids: Array, dead: Array, host: Dictionary) -> String:
+	var d: Dictionary = _lifecycle.data.get("player_children", {})
+	var mine: Array = kids.filter(func(k: String) -> bool: return (people_by_id[k].get("parents", []) as Array).has(PLAYER_ID))
+	if mine.is_empty() or d.is_empty():
+		return ""
+	var girls := mine.all(func(k: String) -> bool: return people_by_id[k]["gender"] == "F")
+	var names: Array = mine.map(func(k: String) -> String: return str(people_by_id[k]["first_name"]))
+	var who := " e ".join(PackedStringArray([", ".join(PackedStringArray(names.slice(0, -1))), names[-1]])) if names.size() > 1 else str(names[0])
+	var many := mine.size() > 1
+	var kids_text := ("le tue figlie " if girls else "i tuoi figli ") + who if many else ("tua figlia " if girls else "tuo figlio ") + who
+	var dead_text := " e ".join(PackedStringArray(dead.map(func(id: String) -> String: return "%s %s" % [people_by_id[id]["first_name"], people_by_id[id]["surname"]])))
+	if host.is_empty():
+		var left := ("sono partite" if girls else "sono partiti") if many else ("è partita" if girls else "è partito")
+		return str(d["away"]).format({"dead": dead_text, "kids": kids_text, "left": left})
+	var roles: Array = ["parent", "natural", "sibling", "grand", "uncle"]
+	var role: Array = d["roles"][roles[Lifecycle.kin_degree(host, kids, people_by_id)]]
+	return str(d["taken"]).format({"dead": dead_text, "kids": kids_text, "lives": "vivono" if many else "vive",
+		"host": "%s %s" % [host["first_name"], host["surname"]], "role": role[1 if host["gender"] == "F" else 0]})
 
 
 func _can_host(p: Dictionary) -> bool:
@@ -6641,7 +6669,9 @@ func live_week() -> Dictionary:
 				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day(), Purse.PLAYER if wed else "")
 				economy = res["state"]
 				Log.info("World", "funerale di %s: pagati %s, eredità %s" % [id, Purse.money(int(res["paid"])), str(res["inherited"])])
-	_place_orphans(out["deaths"])  # once the funeral is paid, before the week of money
+	var placed: PackedStringArray = out["news"]
+	placed.append_array(_place_orphans(out["deaths"]))  # once the funeral is paid, before the week of money
+	out["news"] = placed
 	if not _rep.data.is_empty():
 		reputation = _rep.fade(reputation, _span_passed / 7.0)
 	if not economy.is_empty() and not _vmoney.data.is_empty():
