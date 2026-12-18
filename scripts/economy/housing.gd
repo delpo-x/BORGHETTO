@@ -56,6 +56,24 @@ static func shelter(h: Dictionary, households: Array, by_id: Dictionary, close_f
 	return ""
 
 
+## P6: the bank manager's line on `rent`, "" near normal. The cause is told
+## only as the week's own figures give it: households and dwellings, the
+## seasonal shift, or neither (the rent still going back to normal).
+func explain(rent: float, households: int, dwellings: int, seed: int, week_no: int) -> String:
+	var x: Dictionary = data.get("explain", {})
+	if x.is_empty():
+		return ""
+	var side := "high" if rent >= float(x["high"]) else ("low" if rent <= float(x["low"]) else "")
+	if side == "":
+		return ""
+	var a := float(data["anchor"])
+	var base := Market.equilibrium(a, float(households), float(maxi(dwellings, 1)), float(data["ed"]), float(data["es"]))
+	var seasonal := base * (1.0 + Market.shock(seed, "case", week_no, float(data["shock"])))
+	var past := func(v: float) -> bool: return v >= float(x["high"]) if side == "high" else v <= float(x["low"])
+	var cause := "homes" if past.call(base) else ("season" if past.call(seasonal) else "back")
+	return str(x[side + "_" + cause])
+
+
 ## D-084: price of a dwelling now, cents.
 func price(rent: float, yearly: float) -> int:
 	var m: Dictionary = data["market"]

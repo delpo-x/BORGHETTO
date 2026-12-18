@@ -34,6 +34,7 @@
 		"manager_share": 0.2
 	},
 	"personal_spread": 0.02,
+	"explain": {"_doc": "P6: what the bank manager says about the rate shown at the counter. loans/mortgage: high and low thresholds on the rate shown in that panel (personal rate, mortgage rate), the approved 7% and 5% on the market rate moved by each spread. The cause is the larger of the two that make the rate: money owed in town (debt) or households savings (savings); a low rate can only come from savings.", "loans": {"high": 0.09, "low": 0.07}, "mortgage": {"high": 0.055, "low": 0.035}, "high_debt": "Il direttore: «I tassi sono alti: in paese si deve molto denaro alla banca.»", "high_savings": "Il direttore: «I tassi sono alti: in paese si risparmia poco.»", "low_savings": "Il direttore: «I tassi sono bassi: in paese si risparmia molto.»"},
 	"mortgage": {
 		"_doc": "D-114: rates are the market rate + personal_spread for loans and + spread for mortgages (never under floor). A mortgage covers the price less the down share, for `weeks`. The head office ('fuori') lends the money; the branch keeps `margin` a year of the debt out of each instalment and sends the rest back. A tenant household with wages that holds the down share plus npc_buffer buys its home with npc_pct % chance a week. After max_missed instalments in a row the home is sold at sell_share of its price (housing.json) and the owner gets what is left after the debt.",
 		"spread": -0.015,

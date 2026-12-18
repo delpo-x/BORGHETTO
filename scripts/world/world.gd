@@ -3442,10 +3442,14 @@ func _housing_week() -> void:
 
 ## This week's rent, from the last one.
 func _rent_now(live: Dictionary) -> float:
+	return _housing.week(home_rent, live.size(), _dwellings(), int(population.get("seed", 0)), clock.day())
+
+
+func _dwellings() -> int:
 	var dwellings := 0
 	for h: Dictionary in _gen.pop_cat["homes"]:
 		dwellings += int(h["units"])
-	return _housing.week(home_rent, live.size(), dwellings, int(population.get("seed", 0)), clock.day())
+	return dwellings
 
 
 ## D-187: {household: cents} to keep for the home before spending on anything
@@ -3633,6 +3637,12 @@ func _npc_credit_week() -> void:
 
 ## Money lent in town and households' deposits, for the interest rate.
 func _loan_rate() -> float:
+	var m := _credit_market()
+	return _credit.rate(int(m["lent"]), int(m["deposits"]))
+
+
+## What makes the market rate now: {lent, deposits} (D-082, D-084).
+func _credit_market() -> Dictionary:
 	var deposits := 0
 	for h: Dictionary in population["households"]:
 		deposits += maxi(0, Purse.balance(economy, h["id"]))
@@ -3640,7 +3650,21 @@ func _loan_rate() -> float:
 	var lent := Credit.owed(loan)
 	for k: String in npc_loans:
 		lent += Credit.owed(npc_loans[k])
-	return _credit.rate(lent, deposits)
+	return {"lent": lent, "deposits": deposits}
+
+
+## P6: the bank manager on the rate shown (the mortgage rate if `homes`, else
+## the personal rate), and on rents if `homes`.
+func _bank_explain(homes: bool) -> String:
+	var m := _credit_market()
+	var lines: Array = [_credit.explain(int(m["lent"]), int(m["deposits"]), "mortgage" if homes else "loans")]
+	if homes:
+		lines.append(_housing.explain(home_rent, _live_households().size(), _dwellings(), int(population.get("seed", 0)), clock.day()))
+	var out := ""
+	for l: String in lines:
+		if l != "":
+			out += "\n" + l
+	return out
 
 
 ## The player's weekly wage now, 0 without a job.
@@ -3670,6 +3694,7 @@ Più %s di commissione" % [Purse.money(int(due["cents"])), Purse.money(int(due["
 func _bank_loans() -> void:
 	var y := _credit.personal_rate(_loan_rate())
 	var text := "Tasso %.1f%% l'anno, %d rate settimanali." % [y * 100.0, int(_credit.data["weeks"])]
+	var why := _bank_explain(false)
 	var options: Array = []
 	if not loan.is_empty():
 		text = "Rata %s, mancano %d settimane." % [Purse.money(int(loan["instalment"])), int(loan["left"])]
@@ -3678,6 +3703,7 @@ func _bank_loans() -> void:
 		for a in _credit.data["amounts"]:
 			options.append({"id": str(a), "label": "Chiedi %s
 Rata %s a settimana" % [Purse.money(int(a)), Purse.money(Credit.instalment(int(a), y, int(_credit.data["weeks"])))]})
+	text += why
 	_ask("bank", "Prestiti", text, options)
 
 
@@ -3703,10 +3729,11 @@ Acconto %s, rata %s" % [Purse.money(int(mt["down"])), Purse.money(int(mt["instal
 		options.append({"id": "buy", "label": "Compra in contanti: %s" % Purse.money(hp)})
 	if not owned_units.is_empty():
 		options.append({"id": "sell", "label": "Vendi %s: %s" % [_unit_name(_flat_to_sell()), Purse.money(int(hp * float(_housing.data["market"]["sell_share"])))]})
+	var why := _bank_explain(true)
 	if options.is_empty():
-		_hud.show_message("Case e mutui", "Oggi non ci sono appartamenti liberi.")
+		_hud.show_message("Case e mutui", "Oggi non ci sono appartamenti liberi." + why)
 		return
-	_ask("bank", "Case e mutui", text, options)
+	_ask("bank", "Case e mutui", text + why, options)
 
 
 func _payoff() -> int:

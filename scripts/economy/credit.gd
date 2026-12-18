@@ -53,6 +53,26 @@ func open(amount: int, yearly: float, day: int, weeks: int = 0) -> Dictionary:
 	return {"principal": amount, "rate": yearly, "instalment": instalment(amount, yearly, n), "left": n, "missed": 0, "day": day}
 
 
+## P6: the bank manager's line on the rate shown in `panel` ("loans": the
+## personal rate, "mortgage": the mortgage rate), "" near normal. The cause
+## is always the market's own: money owed in town or households' savings.
+func explain(lent: int, deposits: int, panel: String) -> String:
+	var x: Dictionary = data.get("explain", {})
+	if x.is_empty() or not x.has(panel):
+		return ""
+	var market := rate(lent, deposits)
+	# Judged on the rate as the panel prints it, to one decimal of a percent.
+	var r := float("%.1f" % ((personal_rate(market) if panel == "loans" else mortgage_rate(market)) * 100.0)) / 100.0
+	var t: Dictionary = x[panel]
+	if r <= float(t["low"]):
+		return str(x["low_savings"])
+	if r < float(t["high"]):
+		return ""
+	var debt := log(1.0 + float(lent) / float(data["loans_ref"]))
+	var thrift := -log(maxf(float(deposits), 1.0) / float(data["deposits_ref"]))
+	return str(x["high_debt"] if debt >= thrift else x["high_savings"])
+
+
 ## D-114: rates for customers, from the market rate.
 func personal_rate(market: float) -> float:
 	return market + float(data["personal_spread"])

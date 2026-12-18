@@ -12,6 +12,7 @@
 	"ceiling": 2.5,
 	"shock": 0.03,
 	"evict_weeks": 4,
+	"explain": {"_doc": "P6: what the bank manager says about rents. high/low: weekly rent thresholds, cents. Cause homes: the balance of households and dwellings alone is past the threshold; season: only with this week seasonal shift; back: neither, the rent is still moving back towards normal.", "high": 13800, "low": 10200, "high_homes": "Il direttore: «Gli affitti sono alti: in paese ci sono molte famiglie per le case che ci sono.»", "high_season": "Il direttore: «Gli affitti sono alti per la stagione.»", "high_back": "Il direttore: «Gli affitti sono ancora alti, ma stanno tornando alla normalità.»", "low_homes": "Il direttore: «Gli affitti sono bassi: in paese ci sono più case che famiglie.»", "low_season": "Il direttore: «Gli affitti sono bassi per la stagione.»", "low_back": "Il direttore: «Gli affitti sono ancora bassi, ma stanno tornando alla normalità.»"},
 	"market": {
 		"_doc": "D-084: a dwelling is worth its rent capitalised: price = weekly rent x 52 / (loan rate + yield_premium), within min_years..max_years of rent. The player buys free dwellings from owners out of town ('fuori') at the bank and sells at sell_share of the price; a tenant in a player's dwelling pays the rent to the player. An evicted household goes back to a free dwelling as a tenant once its wages reach return_income x rent and it holds deposit_weeks of rent.",
 		"yield_premium": 0.03,
