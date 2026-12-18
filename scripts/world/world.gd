@@ -2900,15 +2900,7 @@ func _couples_week() -> void:
 		return
 	var events: Array = []
 	for pair: Array in _couples.broken(links, people_by_id):
-		var a: Dictionary = people_by_id[pair[0]]
-		var b: Dictionary = people_by_id[pair[1]]
-		_end_couple(a, b)
-		events.append({"kind": "separazione", "who": [a["id"], b["id"]], "extra": []})
-		if a.get("household", "") != "" and a["household"] == b.get("household", ""):
-			var out := _couples.leaver(a, b, int(population.get("seed", 0)))
-			people_by_id[out]["leaving"] = b["id"] if out == a["id"] else a["id"]
-		a.erase("moved_in")
-		b.erase("moved_in")
+		_separate(people_by_id[pair[0]], people_by_id[pair[1]], events)
 	_leave_homes()
 	var with_player := {}  # the same rule as the dream of love (_goal_ctx)
 	for id: String in relations:
@@ -2943,6 +2935,18 @@ func _couples_week() -> void:
 	if not events.is_empty():
 		_family_news(events)
 		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
+
+
+## Two villagers break up, told in `events`: if they lived together, one of
+## them has to leave (_leave_homes).
+func _separate(a: Dictionary, b: Dictionary, events: Array) -> void:
+	_end_couple(a, b)
+	events.append({"kind": "separazione", "who": [a["id"], b["id"]], "extra": []})
+	if a.get("household", "") != "" and a["household"] == b.get("household", ""):
+		var out := _couples.leaver(a, b, int(population.get("seed", 0)))
+		people_by_id[out]["leaving"] = b["id"] if out == a["id"] else a["id"]
+	a.erase("moved_in")
+	b.erase("moved_in")
 
 
 ## Two villagers are no longer a couple.
@@ -6998,7 +7002,12 @@ func _refresh_actions(npc_id: String) -> void:
 	levers.append_array(_ops.pressure_levers())
 	_hud.dialogue_panel.set_actions(_ops.operations(), targets, levers)
 	var rel: Dictionary = relations.get(npc_id, {})
-	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel)
+	var bound := _official_partner()
+	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel, bound)
+	var held := "official|%s|%d" % [npc_id, clock.day()]
+	if not player.is_empty() and not _tried.has(held) and people_by_id.has(npc_id) and _courtship.held_back(people_by_id[npc_id], rel, bound):
+		_tried[held] = true  # once a day per person
+		_hud.dialogue_panel.add_line("Nota", _courtship.official_line(), true)
 	if _affair_known(npc_id) != "":
 		court.append({"id": "blackmail", "label": str(_blackmail.data.get("label", "Ricatta"))})
 	elif not _crime_known(npc_id).is_empty():
@@ -7891,7 +7900,7 @@ func _on_courtship_requested(action: String) -> void:
 	var key := "court|%s|%s|%d" % [action, npc_id, clock.day()]
 	var rel: Dictionary = relations.get(npc_id, PlayerRelations.empty())
 	var r := _courtship.resolve(action, p, {"rel": rel, "attraction": _gen.attraction.attraction(p, player),
-		"tried": _tried.has(key), "seed": int(population.get("seed", 0)), "day": clock.day()})
+		"tried": _tried.has(key), "seed": int(population.get("seed", 0)), "day": clock.day(), "bound_to": _official_partner()})
 	if r["valid"]:
 		_tried[key] = true
 	rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"]), -100, 100)
@@ -7899,6 +7908,11 @@ func _on_courtship_requested(action: String) -> void:
 	var was := Courtship.stage(rel)
 	rel["romance"] = r["stage"]
 	relations[npc_id] = rel
+	var mate: Dictionary = people_by_id.get(str(p.get("partner", "")), {})
+	if r["ok"] and _official(rel) and not _official({"romance": was}) and not mate.is_empty() and Lifecycle.is_alive(mate):
+		var events: Array = []  # one official bond at a time: they leave their partner for the player
+		_separate(p, mate, events)
+		_family_news(events)
 	if Courtship.stage(rel) != was:
 		_diary_note("Tra te e %s: %s." % [NpcCard.title_of(p, knows(npc_id, "name")), _courtship.stage_label(rel) if Courtship.stage(rel) != "" else "è finita"])
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
@@ -9404,6 +9418,25 @@ func _event_visitors(e: Dictionary, taken: int) -> String:
 	var text := "Visitatori da fuori: %d. Incasso: %s, spesi %s." % [n, Purse.money(taken), Purse.money(int(_projects.kind(e["id"])["cost"]))]
 	_diary_note("%s. %s" % [e["title"], text])
 	return " " + text
+
+
+## Is this relation with the player an official bond (engaged, living
+## together, married)?
+func _official(rel: Dictionary) -> bool:
+	return ((_courtship.data.get("official", {}) as Dictionary).get("stages", []) as Array).has(Courtship.stage(rel))
+
+
+## Who the player has an official bond with, still in town ("" if nobody):
+## the dead and those who moved away bind no more. One at a time; a save
+## from before the rule may hold more, and the first found counts.
+func _official_partner() -> String:
+	var ids := relations.keys()
+	ids.sort()
+	for id: String in ids:
+		var p: Dictionary = people_by_id.get(id, {})
+		if _official(relations[id]) and not p.is_empty() and Lifecycle.is_alive(p) and not p.get("moved_away", false):
+			return id
+	return ""
 
 
 func _player_spouse() -> Dictionary:

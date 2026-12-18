@@ -48,19 +48,41 @@ func stage_label(rel: Dictionary) -> String:
 
 
 ## Actions offered now, {id, label}. None with a minor.
-func available(npc: Dictionary, rel: Dictionary) -> Array:
+## `bound_to`: who the player already has an official bond with, "" if nobody.
+func available(npc: Dictionary, rel: Dictionary, bound_to: String = "") -> Array:
 	var out: Array = []
 	if int(npc["age"]) < int(data["min_age"]):
 		return out
 	for a: Dictionary in data["actions"]:
-		if stage(rel) in (a["from"] as Array):
+		if stage(rel) in (a["from"] as Array) and not _barred(a, npc, bound_to):
 			out.append({"id": a["id"], "label": a["label"]})
 	return out
 
 
+## Would a step towards an official bond with `npc` be offered, were the
+## player free? Then the dialogue says why it is not.
+func held_back(npc: Dictionary, rel: Dictionary, bound_to: String) -> bool:
+	if int(npc["age"]) < int(data["min_age"]):
+		return false
+	for a: Dictionary in data["actions"]:
+		if stage(rel) in (a["from"] as Array) and _barred(a, npc, bound_to):
+			return true
+	return false
+
+
+func official_line() -> String:
+	return str((data.get("official", {}) as Dictionary).get("line", ""))
+
+
+## A step towards an official bond while the player has one with somebody else.
+func _barred(a: Dictionary, npc: Dictionary, bound_to: String) -> bool:
+	var stages: Array = (data.get("official", {}) as Dictionary).get("stages", [])
+	return bound_to != "" and bound_to != str(npc.get("id", "")) and stages.has(str(a.get("to", "")))
+
+
 ## Resolves `action` by the player on `npc`.
 ## ctx: rel (npc -> player relation), attraction (int, npc towards player),
-## tried (bool, already tried today), seed, day.
+## tried (bool, already tried today), seed, day, bound_to (see available).
 ## Returns {valid, ok, stage, warmth, familiarity, text, needs, have}:
 ## stage is the new stage, warmth/familiarity the deltas to apply.
 func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
@@ -75,6 +97,9 @@ func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
 		if a["id"] == action:
 			def = a
 	if def.is_empty() or not stage(rel) in (def["from"] as Array):
+		return res
+	if _barred(def, npc, str(ctx.get("bound_to", ""))):
+		res["text"] = official_line()
 		return res
 	if ctx.get("tried", false):
 		res["text"] = _line("already", npc, ctx)

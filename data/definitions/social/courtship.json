@@ -10,6 +10,7 @@
 		"spark": 5,
 		"cold_feet": 2
 	},
+	"official": {"_doc": "One official bond at a time (P2 of Complete SP): while the player is engaged, living with or married to someone still in town, the steps towards these stages are not offered with anybody else; dating and nights stay possible (D-032). The line shows in the dialogue once a day per person where such a step would have been.", "stages": ["couple", "living", "married"], "line": "Hai già una relazione ufficiale. Prima dovrai chiarire la tua situazione sentimentale."},
 	"stages": {
 		"": "nessuna",
 		"dating": "vi frequentate",
