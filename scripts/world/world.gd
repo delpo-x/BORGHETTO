@@ -1994,7 +1994,9 @@ func _home_business(household: String) -> Dictionary:
 ## nor the one they are about to move to (D-182), nor one a villager still owns
 ## after moving in with someone (D-185).
 func _free_homes(live: Dictionary) -> Array:
-	return Housing.free_units(_gen.pop_cat["homes"], _housed(live) + _kept_homes()).filter(func(k: String) -> bool:
+	var lodged: Array = (population["households"] as Array).filter(func(h: Dictionary) -> bool:  # a guest's home is not free until it moves
+		return live.has(h["id"]) and str(h.get("guest_of", "")) != "")
+	return Housing.free_units(_gen.pop_cat["homes"], _housed(live) + _kept_homes() + lodged).filter(func(k: String) -> bool:
 		return k != residence["home"] and k != residence["next"] and Registry.at(enterprise, Business.HOME + k).is_empty())
 
 
@@ -3425,6 +3427,7 @@ func _housing_week() -> void:
 			if _housing.evicts(int(arrears[h["id"]])):
 				_evict(h)
 	Log.info("World", "case: affitto %s a settimana, %d famiglie in ritardo" % [Purse.money(int(home_rent)), late])
+	_guests_follow(live)
 	_guests_return(live)
 
 
@@ -3513,7 +3516,35 @@ func _pays_rent(h: Dictionary) -> bool:
 ## D-083: a tenant too far behind loses the home: a relative's household takes
 ## it in, else the parish. Arrears are written off.
 func _evict(h: Dictionary) -> void:
-	var host := Housing.shelter(h, population["households"], people_by_id, Lifecycle.close_family)
+	_lodge(h)
+	arrears.erase(h["id"])
+	Log.info("World", "sfratto: la famiglia %s va da %s" % [h["id"], h["guest_of"]])
+
+
+## Guests of households that left, died, became guests or moved: they follow
+## the host to its home, else go to another relative with a home, else to the
+## parish. Guests never host, so there are no chains.
+func _guests_follow(live: Dictionary) -> void:
+	for h: Dictionary in population["households"]:
+		var host_id := str(h.get("guest_of", ""))
+		if not live.has(h["id"]) or host_id == "" or host_id == "parrocchia":
+			continue
+		var host := _household(host_id)
+		if live.has(host_id) and not host.get("moved_away", false) and str(host.get("guest_of", "")) == "":
+			if str(h["home"]) != str(host["home"]) or int(h.get("unit", -1)) != int(host.get("unit", -1)):
+				_lodge(h, host_id)
+				Log.info("World", "case: la famiglia %s segue %s" % [h["id"], host_id])
+			continue
+		h.erase("guest_of")
+		_lodge(h)
+		Log.info("World", "case: la famiglia %s non sta piu' da %s, va da %s" % [h["id"], host_id, h["guest_of"]])
+
+
+## Makes `h` a guest of `host`; without one, of a relative with a home of its
+## own, else of the parish.
+func _lodge(h: Dictionary, host: String = "") -> void:
+	if host == "":
+		host = Housing.shelter(h, population["households"], people_by_id, Lifecycle.close_family)
 	var home := "bld_chiesa"
 	var unit := -1
 	if host != "":
@@ -3528,8 +3559,6 @@ func _evict(h: Dictionary) -> void:
 		if people_by_id.has(m):
 			people_by_id[m]["home"] = home
 			people_by_id[m]["unit"] = unit
-	arrears.erase(h["id"])
-	Log.info("World", "sfratto: la famiglia %s va da %s" % [h["id"], h["guest_of"]])
 
 
 ## Members' wages this week, cents.
