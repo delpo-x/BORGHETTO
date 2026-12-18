@@ -76,6 +76,13 @@ func hire(state: Dictionary, offer_id: String, age: int, day: int) -> Dictionary
 	return {"ok": true, "state": s, "reason": ""}
 
 
+## D4: whoever works in `building` enters it during their own shift, even
+## when it is closed to the public. Breaks and other hours follow the building.
+func on_shift_at(state: Dictionary, building: String, minute: int, holiday: bool) -> bool:
+	var o: Dictionary = offers.get(str(state.get("job", "")), {})
+	return not o.is_empty() and building == str(o["workplace"]) and on_duty(o, minute, holiday)
+
+
 ## Adds worked minutes when the player is at the workplace on duty.
 func clock_in(state: Dictionary, building: String, minute: int, holiday: bool, minutes: float) -> Dictionary:
 	var o: Dictionary = offers.get(state["job"], {})

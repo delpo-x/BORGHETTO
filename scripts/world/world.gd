@@ -838,6 +838,15 @@ func toggle_map(from_pointer := false) -> void:
 	_hud.map_panel.show_map(current_zone, data.catalog, data.buildings, player_cell(), from_pointer, _own_places() if town else [], _renamed() if town else {})
 
 
+## Whether the player may go through a building's door now. Who works there
+## also enters during their own shift (D4).
+func door_verdict(building: Dictionary) -> Dictionary:
+	var verdict := BuildingRegistry.can_enter(building, PLAYER_ID, clock.minute_of_day(), holiday())
+	if not verdict["allowed"] and _work.on_shift_at(work_state, str(building.get("id", "")), clock.minute_of_day(), holiday()):
+		return {"allowed": true, "reason": ""}
+	return verdict
+
+
 func use_door(door: Dictionary) -> void:
 	if not visit.is_empty():
 		_end_visit()
@@ -845,7 +854,7 @@ func use_door(door: Dictionary) -> void:
 	var building_id: String = door["building"]
 	if not building_id.is_empty():
 		var building := data.buildings.get_building(building_id)
-		var verdict := BuildingRegistry.can_enter(building, PLAYER_ID, clock.minute_of_day(), holiday())
+		var verdict := door_verdict(building)
 		if not verdict["allowed"]:
 			_message_cell = player_cell()
 			_hud.show_message(str(building.get("name", "")), verdict["reason"])
@@ -6701,7 +6710,8 @@ func _closing_tick() -> void:
 	var b := data.buildings.get_building(current_zone.building_id)
 	if b.is_empty() or str(b.get("owner", "")) == PLAYER_ID:
 		return
-	var open := BuildingRegistry.is_open(b, clock.minute_of_day(), holiday())
+	var open := BuildingRegistry.is_open(b, clock.minute_of_day(), holiday()) \
+		or _work.on_shift_at(work_state, current_zone.building_id, clock.minute_of_day(), holiday())
 	if open:
 		_closing_told = false
 	elif not _closing_told:
