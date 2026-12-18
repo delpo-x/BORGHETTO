@@ -100,7 +100,8 @@ func morning(id: String, facts: Dictionary) -> String:
 	var p := progress(id, facts)
 	if (p["next"] as Dictionary).is_empty():
 		return ""
-	return text("morning").format({"dream": str(dream(id)["label"]).to_lower(), "met": p["met"], "of": p["of"], "step": str(p["next"]["label"]).to_lower()})
+	var met := "%d %s" % [int(p["met"]), "passo" if int(p["met"]) == 1 else "passi"]
+	return text("morning").format({"dream": str(dream(id)["label"]).to_lower(), "met": met, "of": p["of"], "step": str(p["next"]["label"]).to_lower()})
 
 
 ## What to show when dream `id` has come true: {title, text, options}. Only

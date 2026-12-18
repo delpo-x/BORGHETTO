@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"_doc": "Reputation of the player, v1 (D-059). What the player does in front of villagers becomes a story about them (who: player) and travels through gossip like any other (D-049, D-053). Each villager keeps an opinion of the player, -100..100, apart from personal warmth: when they learn a story about the player it moves by the deed's points (full if they saw it, heard_factor of it if told). Outdoors only villagers within sight_cells cells see it (D-120). Stories are forgotten after a while, opinions fade slowly: each week they lose fade_per_week of their value. The opinion adds to warmth when a villager decides how to speak to the player. The town's reputation is the average opinion of those who have one; with fewer than min_known people it is 'nessuna'. With a town reputation below refuse_hire, employers will not hire. labels go from worst to best, each with the lowest score it covers. Deeds: drunk in public seen by the police, smoking indoors, asking a villager for drugs who reports it, dismissed from work, hired, praised by the employer (rating >= praise_rating at pay day), offering a coffee and helping someone (D-060), threatening someone and offering a bribe that was taken or refused with offence (D-071). Texts use {when}, {who}, {where}. Values are defaults to tune.",
+	"_doc": "Reputation of the player, v1 (D-059). What the player does in front of villagers becomes a story about them (who: player) and travels through gossip like any other (D-049, D-053). Each villager keeps an opinion of the player, -100..100, apart from personal warmth: when they learn a story about the player it moves by the deed's points (full if they saw it, heard_factor of it if told). Outdoors only villagers within sight_cells cells see it (D-120). Stories are forgotten after a while, opinions fade slowly: each week they lose fade_per_week of their value. The opinion adds to warmth when a villager decides how to speak to the player. The town's reputation is the average opinion of those who have one; with fewer than min_known people it is 'nessuna'. With a town reputation below refuse_hire, employers will not hire. labels go from worst to best, each with the lowest score it covers. Deeds: drunk in public seen by the police, smoking indoors, asking a villager for drugs who reports it, dismissed from work, hired, praised by the employer (rating >= praise_rating at pay day), offering a coffee and helping someone (D-060), threatening someone and offering a bribe that was taken or refused with offence (D-071). Texts use {when}, {who}, {of_who} ('del nuovo arrivato'), {where}. Values are defaults to tune.",
 	"sight_cells": 10,
 	"heard_factor": 0.5,
 	"fade_per_week": 0.15,
@@ -38,7 +38,7 @@
 		},
 		"lavora_bene": {
 			"points": 6,
-			"text": "{when} il titolare parlava bene di {who}: lavora come si deve{where}."
+			"text": "{when} il titolare parlava bene {of_who}: lavora come si deve{where}."
 		},
 		"offre": {
 			"points": 2,

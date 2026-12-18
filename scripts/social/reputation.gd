@@ -96,7 +96,7 @@ func refuses_hire(t: Dictionary) -> bool:
 func story(kind: String, when: String, where: String, fem: bool) -> String:
 	var t := str(data["deeds"].get(kind, {}).get("text", ""))
 	var o := "a" if fem else "o"
-	return t.replace("{when}", when).replace("{who}", "la nuova arrivata" if fem else "il nuovo arrivato") \
+	return t.replace("{when}", when).replace("{of_who}", "della nuova arrivata" if fem else "del nuovo arrivato").replace("{who}", "la nuova arrivata" if fem else "il nuovo arrivato") \
 		.replace("{where}", where).replace("{o}", o).strip_edges()
 
 

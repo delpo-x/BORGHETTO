@@ -61,7 +61,7 @@ func _add(b: Variant) -> void:
 				errors.append("edifici: orario festivo non valido per '%s'" % b_id)
 				return
 			holiday.append([int(h[0]), int(h[1])])
-	_by_id[b_id] = {"id": b_id, "hours": hours, "holiday_hours": holiday, "name": str(b["name"]), "category": str(b.get("category", "")),
+	_by_id[b_id] = {"id": b_id, "hours": hours, "holiday_hours": holiday, "name": str(b["name"]), "at": str(b.get("at", "a " + str(b["name"]))), "category": str(b.get("category", "")),
 		"owner": owner if owner != null else "", "access": access, "interior_zone": str(b["interior_zone"])}
 
 

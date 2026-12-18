@@ -61,6 +61,6 @@
 		"all_done": "Hai realizzato tutti i tuoi sogni.",
 		"pick": "Scegli un sogno",
 		"see": "Il tuo sogno: {dream}",
-		"morning": "Il tuo sogno, {dream}: {met} passi su {of}. Ora: {step}."
+		"morning": "Il tuo sogno, {dream}: {met} su {of}. Ora: {step}."
 	}
 }

@@ -7240,7 +7240,7 @@ func story_text(s: Dictionary) -> String:
 		var ago0 := clock.day() - int(s["crime_day"])
 		var b0 := data.buildings.get_building(str(s["place"]))
 		return _rep.story(str(s["kind"]), "oggi" if ago0 <= 0 else ("ieri" if ago0 == 1 else "%d giorni fa" % ago0),
-			" a %s" % b0["name"] if not b0.is_empty() else "", str(player.get("gender", "M")) == "F")
+			" " + str(b0["at"]) if not b0.is_empty() else "", str(player.get("gender", "M")) == "F")
 	var names := PackedStringArray()
 	for id: String in s["who"]:
 		var p: Dictionary = people_by_id.get(id, {})
@@ -7248,7 +7248,7 @@ func story_text(s: Dictionary) -> String:
 	var ago := clock.day() - int(s["crime_day"])
 	var when := "oggi" if ago <= 0 else ("ieri" if ago == 1 else "%d giorni fa" % ago)
 	var b := data.buildings.get_building(str(s["place"]))
-	var where := " a %s" % b["name"] if not b.is_empty() else ""
+	var where := " " + str(b["at"]) if not b.is_empty() else ""
 	var plural := names.size() > 1
 	var fem := str(people_by_id.get(s["who"][0], {}).get("gender", "")) == "F"
 	var o := "a" if fem else "o"

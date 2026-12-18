@@ -1,10 +1,11 @@
 {
 	"schema_version": 1,
-	"note": "Invented businesses and owners (D-002). owner = actor id or null; access: public | private | locked. hours (D-047) = opening times for visitors, [[from, to], ...] in minutes of the day; no hours = always open. Workers and owners come and go anyway. holiday_hours (D-050) = hours on holidays; a building with hours but no holiday_hours is closed on holidays.",
+	"note": "Invented businesses and owners (D-002). owner = actor id or null; access: public | private | locked. hours (D-047) = opening times for visitors, [[from, to], ...] in minutes of the day; no hours = always open. Workers and owners come and go anyway. at = how a sentence says 'in this place', preposition included ('all'Alimentari La Dispensa'); missing, it is 'a' and the name. holiday_hours (D-050) = hours on holidays; a building with hours but no holiday_hours is closed on holidays.",
 	"buildings": [
 		{
 			"id": "bld_bar_campanile",
 			"name": "Bar Al Campanile",
+			"at": "al Bar Al Campanile",
 			"category": "bar",
 			"owner": null,
 			"access": "public",
@@ -25,6 +26,7 @@
 		{
 			"id": "bld_alimentari",
 			"name": "Alimentari La Dispensa",
+			"at": "all'Alimentari La Dispensa",
 			"category": "alimentari",
 			"owner": null,
 			"access": "public",
@@ -43,6 +45,7 @@
 		{
 			"id": "bld_casa_giocatore",
 			"name": "Casa tua",
+			"at": "a casa tua",
 			"category": "abitazione",
 			"owner": "player",
 			"access": "private",
@@ -51,6 +54,7 @@
 		{
 			"id": "bld_chiesa",
 			"name": "Chiesa parrocchiale",
+			"at": "nella Chiesa parrocchiale",
 			"category": "chiesa",
 			"owner": null,
 			"access": "public",
@@ -79,6 +83,7 @@
 		{
 			"id": "bld_municipio",
 			"name": "Municipio",
+			"at": "al Municipio",
 			"category": "municipio",
 			"owner": null,
 			"access": "public",
@@ -97,6 +102,7 @@
 		{
 			"id": "bld_scuola",
 			"name": "Scuola",
+			"at": "a scuola",
 			"category": "scuola",
 			"owner": null,
 			"access": "public",
@@ -111,6 +117,7 @@
 		{
 			"id": "bld_poliambulatorio",
 			"name": "Poliambulatorio",
+			"at": "al Poliambulatorio",
 			"category": "poliambulatorio",
 			"owner": null,
 			"access": "public",
@@ -131,6 +138,7 @@
 		{
 			"id": "bld_palazzo_uffici",
 			"name": "Palazzo degli uffici",
+			"at": "al Palazzo degli uffici",
 			"category": "palazzo_uffici",
 			"owner": null,
 			"access": "public",
@@ -149,6 +157,7 @@
 		{
 			"id": "bld_casa_media",
 			"name": "Casa dei media",
+			"at": "alla Casa dei media",
 			"category": "casa_media",
 			"owner": null,
 			"access": "public",
@@ -163,6 +172,7 @@
 		{
 			"id": "bld_portici_nord",
 			"name": "Portici nord",
+			"at": "sotto i Portici nord",
 			"category": "portici_nord",
 			"owner": null,
 			"access": "public",
@@ -181,6 +191,7 @@
 		{
 			"id": "bld_portici_sud",
 			"name": "Portici sud",
+			"at": "sotto i Portici sud",
 			"category": "portici_sud",
 			"owner": null,
 			"access": "public",
@@ -209,6 +220,7 @@
 		{
 			"id": "bld_negozi_via_roma",
 			"name": "Negozi di Via Roma",
+			"at": "nei Negozi di Via Roma",
 			"category": "negozi_via_roma",
 			"owner": null,
 			"access": "public",
@@ -227,6 +239,7 @@
 		{
 			"id": "bld_falegnameria",
 			"name": "Falegnameria",
+			"at": "in falegnameria",
 			"category": "falegnameria",
 			"owner": null,
 			"access": "public",
@@ -245,6 +258,7 @@
 		{
 			"id": "bld_officina",
 			"name": "Officina",
+			"at": "in officina",
 			"category": "officina",
 			"owner": null,
 			"access": "public",
@@ -263,6 +277,7 @@
 		{
 			"id": "bld_autosalone",
 			"name": "Autosalone",
+			"at": "all'Autosalone",
 			"category": "autosalone",
 			"owner": null,
 			"access": "public",
@@ -281,6 +296,7 @@
 		{
 			"id": "bld_rifugio",
 			"name": "Rifugio e veterinario",
+			"at": "al Rifugio e veterinario",
 			"category": "rifugio",
 			"owner": null,
 			"access": "public",

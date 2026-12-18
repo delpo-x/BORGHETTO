@@ -336,13 +336,13 @@
 		},
 		"news": {
 			"warm": [
-				"Hai sentito? Pare che {story}"
+				"Hai sentito? Si dice che {story}"
 			],
 			"plain": [
 				"Si dice che {story}"
 			],
 			"cold": [
-				"Pare che {story} Non sono affari miei."
+				"Si dice che {story} Non sono affari miei."
 			]
 		},
 		"offer": {
