@@ -198,6 +198,9 @@ var fines_due: Array = []  # the player's unpaid fines (D-114)
 var _bank_profit := 0  # what the bank earned since the last week's close
 var bad_credit: Dictionary = {}  # households the bank no longer lends to
 var owned_units: Dictionary = {}  # "home#unit" the player owns (D-084)
+var successions: Dictionary = {}  # "home#unit" -> open succession of the player's spouse's empty home (marriage ch. 2)
+var player_shares: Dictionary = {}  # household -> {n, d, of}: the player's share of a home where heirs live (marriage ch. 2)
+var _succ_data: Dictionary = {}
 var residence: Dictionary = Housing.saved_residence(null, {})  # where the player lives (D-182): {home, next, here}
 const HOME_ZONE := "int_casa_giocatore"  # the player's room, in any of their homes
 const BANK := "banca"  # the bank's account (D-084)
@@ -1189,6 +1192,8 @@ func _generate_population() -> void:
 		fines_due = Credit.fines_from_saved(saved.get("fines_due", []))
 		bad_credit = saved.get("bad_credit", {}) if typeof(saved.get("bad_credit")) == TYPE_DICTIONARY else {}
 		owned_units = saved.get("owned_units", {}) if typeof(saved.get("owned_units")) == TYPE_DICTIONARY else {}
+		successions = saved.get("successions", {}) if typeof(saved.get("successions")) == TYPE_DICTIONARY else {}
+		player_shares = saved.get("player_shares", {}) if typeof(saved.get("player_shares")) == TYPE_DICTIONARY else {}
 		residence = Housing.saved_residence(saved.get("player", {}).get("residence") if typeof(saved.get("player")) == TYPE_DICTIONARY else null, owned_units)
 		hard_weeks = saved.get("hard_weeks", {}) if typeof(saved.get("hard_weeks")) == TYPE_DICTIONARY else {}
 		couple_since = saved.get("couple_since", {}) if typeof(saved.get("couple_since")) == TYPE_DICTIONARY else {}
@@ -1301,7 +1306,7 @@ func save_world() -> void:
 	var saver := WorldSave.new()
 	var ok := saver.save(_save_path(), {"world_seed": int(population["seed"]),
 		"generator_version": PopulationGenerator.VERSION, "attempt": int(population["attempt"]),
-		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "estate": estate, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "enterprise": enterprise, "vacancies": vacancies, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "escaped": escaped, "bonds": bonds, "rel_morning": rel_morning, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
+		"clock_minutes": clock.total_minutes, "knowledge": knowledge, "politics": politics, "fight": fight, "groups": groups, "estate": estate, "lesson_day": lesson_day, "relations": relations, "memories": memories, "links": links, "needs": needs, "custody": Custody.released(custody, clock.day()), "funerals": funerals, "calendar": Calendar.to_saved(), "crimes": crimes, "gossip": gossip, "promises": promises, "phone_log": phone_log, "shop_stock": shop_stock, "market": market, "wages": wages, "enterprise": enterprise, "vacancies": vacancies, "home_rent": home_rent, "arrears": arrears, "npc_loans": npc_loans, "mortgages": mortgages, "fines_due": fines_due, "bad_credit": bad_credit, "owned_units": owned_units, "successions": successions, "player_shares": player_shares, "hard_weeks": hard_weeks, "couple_since": couple_since, "lovers": lovers, "blackmails": blackmails, "appeals": appeals, "pregnancy": pregnancy, "sick_until": sick_until, "arrest_hours": arrest_hours, "jail_until": jail_until, "escaped": escaped, "bonds": bonds, "rel_morning": rel_morning, "jail_case": jail_case, "bail_paid": bail_paid, "sick_slow": sick_slow, "gifted": _gifted, "town_event": town_event, "town_last": town_last, "economy": economy, "people": population["people"],
 		"player": {"choice": player.get("choice", {}), "spot": _spot_now(), "use": use_state, "work": work_state, "reputation": reputation, "goods": goods, "worn": worn, "loan": loan, "dream": dream_state, "diary": diary, "smuggling": smuggle, "residence": residence},
 		"households": population["households"]})
 	if not ok:
@@ -2008,7 +2013,7 @@ func _free_homes(live: Dictionary) -> Array:
 	var lodged: Array = (population["households"] as Array).filter(func(h: Dictionary) -> bool:  # a guest's home is not free until it moves
 		return live.has(h["id"]) and str(h.get("guest_of", "")) != "")
 	return Housing.free_units(_gen.pop_cat["homes"], _housed(live) + _kept_homes() + lodged).filter(func(k: String) -> bool:
-		return k != residence["home"] and k != residence["next"] and Registry.at(enterprise, Business.HOME + k).is_empty())
+		return k != residence["home"] and k != residence["next"] and not successions.has(k) and Registry.at(enterprise, Business.HOME + k).is_empty())
 
 
 ## Where the player can open one: their house and the empty flats they own.
@@ -2774,6 +2779,7 @@ func _mortgage_week() -> PackedStringArray:
 				out.append("Non paghi il mutuo da settimane: la banca si riprende l'appartamento. Tolto il debito ti restano %s.%s" % [Purse.money(left), _lose_flat(key)])
 			else:
 				out.append("Non avevi i soldi per la rata del mutuo.")
+	out.append_array(_successions_week())
 	var live := _live_households()
 	var y := _mortgage_rate()
 	var t := _credit.mortgage_terms(_housing.price(home_rent, _loan_rate()), y)
@@ -2787,12 +2793,14 @@ func _mortgage_week() -> PackedStringArray:
 			if _is_kept(h):
 				_kept_mortgage(h)
 			else:
+				out.append_array(_share_home_empties(h))
 				mortgages.erase(id)
 				h.erase("owner")
 			continue
 		if mortgages.has(id):
 			if not _mortgage_pay(id, id) and _credit.blocked(mortgages[id]):
-				_repossess(id, id)
+				var got := _repossess(id, id)
+				out.append_array(_share_seized(id, got))
 				h["renter"] = true
 				bad_credit[id] = true
 				Log.info("World", "mutuo: la famiglia %s perde la casa e resta in affitto" % id)
@@ -3913,14 +3921,15 @@ func _bank_homes() -> void:
 	for k: String in owned_units:
 		text += "\n%s%s" % [_address(k), " (ci abiti)" if k == residence["home"] else ""]
 	var options: Array = []
-	var mine := _player_mortgage()
-	if mine != "":
-		text += "
-Mutuo: rata %s, mancano %d settimane." % [Purse.money(int(mortgages[mine]["instalment"])), int(mortgages[mine]["left"])]
-		options.append({"id": "mpay", "label": "Estingui il mutuo: %s" % Purse.money(Credit.payoff(mortgages[mine]))})
+	for mine: String in _player_mortgages():
+		text += "\nMutuo su %s: rata %s, mancano %d settimane." % [_address(mine), Purse.money(int(mortgages[mine]["instalment"])), int(mortgages[mine]["left"])]
+		options.append({"id": "mpay:" + mine, "label": "Estingui il mutuo di %s: %s" % [_unit_name(mine), Purse.money(Credit.payoff(mortgages[mine]))]})
+	var heirs := _heritage_counter()
+	text += heirs["text"]
+	options.append_array(heirs["options"])
 	if _for_sale() != "":
 		text += "\nIn vendita: %s." % _address(_for_sale())
-		if mine == "":
+		if true:
 			var mt := _credit.mortgage_terms(hp, _mortgage_rate())
 			text += "
 Mutuo al %.1f%% l'anno, %d anni." % [_mortgage_rate() * 100.0, int(_credit.data["mortgage"]["weeks"]) / 52]
@@ -3948,17 +3957,346 @@ func _player_mortgage() -> String:
 	return ""
 
 
+## Every flat the player pays a mortgage on (marriage ch. 2, C3: more than one).
+func _player_mortgages() -> Array:
+	return mortgages.keys().filter(func(k: String) -> bool: return k.contains("#"))
+
+
+## The instalments the bank counts for the player (C3): the loan, every
+## mortgage, their part of the open successions and of the homes where heirs
+## live (paid by that family, but the player answers for their share).
+func _player_commitments() -> int:
+	var out := int(loan.get("instalment", 0))
+	for k: String in _player_mortgages():
+		out += int(mortgages[k]["instalment"])
+	for key: String in successions:
+		var m: Dictionary = successions[key].get("mortgage", {})
+		if not m.is_empty():
+			out += int(_split_cents(int(m["instalment"]), successions[key]).get(Purse.PLAYER, 0))
+	for hid: String in player_shares:
+		var m: Dictionary = mortgages.get(hid, {})
+		if not m.is_empty():
+			out += int(m["instalment"]) * int(player_shares[hid]["n"]) / int(player_shares[hid]["d"])
+	return out
+
+
+## The data of succession.json (marriage chapter 2), read once.
+func _succ() -> Dictionary:
+	if _succ_data.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/economy/succession.json"))
+		_succ_data = d if typeof(d) == TYPE_DICTIONARY else {"spouse_share": {}, "texts": {}}
+	return _succ_data
+
+
+func _succ_text(key: String, args := {}) -> String:
+	return str(_succ()["texts"].get(key, "")).format(args)
+
+
+## The co-heirs of `id` beside the spouse, by household: children, else
+## parents, else brothers and sisters (art. 581-583), wherever they live.
+func _coheirs(id: String) -> Array:
+	var p: Dictionary = people_by_id[id]
+	var mine := Kinship.official_parents(p)
+	var children := {}
+	var siblings := {}
+	var parents := {}
+	for o: Dictionary in people_by_id.values():
+		if not Lifecycle.is_alive(o) or o["id"] == id:
+			continue
+		var of := Kinship.official_parents(o)
+		if of.has(id):
+			children[str(o["household"])] = (children.get(str(o["household"]), 0) as int) + 1
+		elif of.any(func(x: String) -> bool: return mine.has(x)):
+			siblings[str(o["household"])] = true
+	for par: String in mine:
+		if people_by_id.has(par) and Lifecycle.is_alive(people_by_id[par]):
+			parents[str(people_by_id[par]["household"])] = true
+	for group: Dictionary in [children, parents, siblings]:
+		if not group.is_empty():
+			var ids: Array = group.keys()
+			ids.sort()
+			return ids
+	return []
+
+
+## The spouse's share of `id`'s estate, [numerator, denominator].
+func _spouse_share(id: String) -> Array:
+	var sh: Dictionary = _succ()["spouse_share"]
+	var kids := 0
+	for o: Dictionary in people_by_id.values():
+		if Lifecycle.is_alive(o) and o["id"] != id and Kinship.official_parents(o).has(id):
+			kids += 1
+	var key := "one_child" if kids == 1 else "children" if kids > 1 else "relatives" if not _coheirs(id).is_empty() else "alone"
+	var q: Array = sh.get(key, [1, 1])
+	return [int(q[0]), int(q[1])]
+
+
+## E1: the estate of `id` is the household balance after the funeral divided
+## by its adults, the deceased included; the player gets their share of it
+## now, so the funeral is still paid in full. Returns the line for the news.
+func _spouse_estate(id: String) -> String:
+	var p: Dictionary = people_by_id[id]
+	var hh := str(p.get("household", ""))
+	if economy.is_empty() or not (economy["accounts"] as Dictionary).has(hh) or _funerals.data.is_empty():
+		return ""
+	var left := Purse.balance(economy, hh)
+	left -= mini(int(_funerals.data["cost"]), maxi(0, left))
+	left -= mini(int(_funerals.data["offering"]), maxi(0, left))
+	var adults := 1
+	for m: String in _household(hh).get("members", []):
+		if m != id and people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]) and int(people_by_id[m]["age"]) >= 18:
+			adults += 1
+	var q := _spouse_share(id)
+	var cut := (maxi(0, left) / adults) * int(q[0]) / int(q[1])
+	if cut <= 0:
+		return ""
+	economy = _purse.pay(economy, hh, Purse.PLAYER, cut, "eredità", clock.day(), 0)["state"]
+	return _succ_text("inherited", {"name": p["first_name"], "money": Purse.money(cut)})
+
+
+## Does the household `h` own the dwelling it stands for?
+func _owns_dwelling(h: Dictionary) -> bool:
+	return not h.is_empty() and _housing.data.has("market") and str(h.get("guest_of", "")) == "" and not h.get("with_player", false) \
+		and int(h.get("unit", -1)) >= 0 and not owned_units.has("%s#%d" % [h.get("home", ""), int(h.get("unit", -1))]) \
+		and not _housing.renter(h, int(population.get("seed", 0))) and not successions.has("%s#%d" % [h.get("home", ""), int(h.get("unit", -1))])
+
+
+func _alive_in(h: Dictionary) -> bool:
+	return (h.get("members", []) as Array).any(func(m: String) -> bool: return people_by_id.has(m) and Lifecycle.is_alive(people_by_id[m]))
+
+
+## M3, C2: the home of the player's spouse `id` who has just died. With heirs
+## living there it stays theirs and only the player's share is recorded; an
+## empty one (theirs, or kept by D-185) is inherited. Returns the news line.
+func _spouse_home(id: String) -> String:
+	var out := PackedStringArray()
+	var q := _spouse_share(id)
+	var name: String = people_by_id[id]["first_name"]
+	var own := _household(str(people_by_id[id].get("household", "")))
+	if _owns_dwelling(own) and _alive_in(own):
+		player_shares[own["id"]] = {"n": int(q[0]), "d": int(q[1]), "of": id}
+		out.append(_succ_text("home_share", {"name": name}))
+	elif _owns_dwelling(own):
+		out.append(_inherit_empty(own, id, q))
+	for h: Dictionary in population["households"]:
+		if str(h.get("owner", "")) == id and h != own and not _alive_in(h) and not owned_units.has("%s#%d" % [h.get("home", ""), int(h.get("unit", -1))]):
+			out.append(_inherit_empty(h, id, q))
+	return " ".join(out).strip_edges()
+
+
+## An empty home of `id` passes to the player alone, with its mortgage, or
+## opens a succession with the other heirs (E2). `q` is the player's share.
+func _inherit_empty(h: Dictionary, id: String, q: Array) -> String:
+	var key := "%s#%d" % [h["home"], int(h["unit"])]
+	var others := _coheirs(id)
+	var m: Dictionary = mortgages.get(h["id"], {})
+	mortgages.erase(h["id"])
+	h.erase("owner")
+	var name: String = people_by_id[id]["first_name"]
+	if others.is_empty() or int(q[0]) >= int(q[1]):
+		owned_units[key] = true
+		if not m.is_empty():
+			mortgages[key] = m
+		return _succ_text("home_all", {"name": name, "debt": _succ_text("home_debt") if not m.is_empty() else ""})
+	var parts := {Purse.PLAYER: int(q[0]) * others.size()}
+	for o: String in others:
+		parts[o] = int(parts.get(o, 0)) + int(q[1]) - int(q[0])
+	successions[key] = {"of": id, "hh": h["id"], "parts": parts, "total": int(q[1]) * others.size(), "mortgage": m, "day": clock.day()}
+	return _succ_text("home_open", {"name": name})
+
+
+## `cents` split by the shares of succession `s`; the rest of the division
+## goes to the player, so nothing is lost.
+func _split_cents(cents: int, s: Dictionary) -> Dictionary:
+	var out := {}
+	var given := 0
+	for acc: String in s["parts"]:
+		var c := cents * int(s["parts"][acc]) / int(s["total"])
+		out[acc] = c
+		given += c
+	out[Purse.PLAYER] = int(out.get(Purse.PLAYER, 0)) + cents - given
+	return out
+
+
+## The weekly instalment of every open succession: each heir pays their share.
+## A share not paid is a missed instalment for the whole home (art. 754); after
+## the usual missed ones the bank takes the whole home. Returns news lines.
+func _successions_week() -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: String in successions.keys():
+		var s: Dictionary = successions[key]
+		var m: Dictionary = s.get("mortgage", {})
+		if m.is_empty():
+			continue
+		var parts := _split_cents(int(m["instalment"]), s)
+		var ok := parts.keys().all(func(acc: String) -> bool: return Purse.balance(economy, acc) >= int(parts[acc]))
+		if ok:
+			for acc: String in parts:
+				if int(parts[acc]) > 0:
+					economy = _purse.pay(economy, acc, BANK, int(parts[acc]), "rata del mutuo della casa ereditata", clock.day(), 0)["state"]
+			var kept := _credit.margin(m)
+			_bank_profit += kept
+			if int(m["instalment"]) > kept:
+				economy = _purse.pay(economy, BANK, Business.OUTSIDE, int(m["instalment"]) - kept, "mutuo alla sede centrale", clock.day(), 0)["state"]
+		s["mortgage"] = Credit.after(m, ok)
+		if not ok and not (s["mortgage"] as Dictionary).is_empty() and _credit.blocked(s["mortgage"]):
+			out.append(_succ_text("seized", {"money": Purse.money(_close_succession(key, true))}))
+	return out
+
+
+## The home of succession `key` is sold (by the heirs, or seized by the bank):
+## the debt is paid off and the net is split by shares; a loss on a sale is
+## paid by shares, a seizure never leaves debt. Returns the player's part.
+func _close_succession(key: String, seized: bool) -> int:
+	var s: Dictionary = successions[key]
+	var m: Dictionary = s.get("mortgage", {})
+	var debt := Credit.payoff(m) if not m.is_empty() else 0
+	var net := int(_housing.price(home_rent, _loan_rate()) * float(_housing.data["market"]["sell_share"])) - debt
+	if seized:
+		var fee := mini(_seize_fee(debt), maxi(0, net))
+		if fee > 0:
+			economy = _purse.pay(economy, Business.OUTSIDE, _lawyer_account(), fee, "avvocato: pignoramento", clock.day(), 0)["state"]
+		net = maxi(0, net - fee)
+	var parts := _split_cents(absi(net), s)
+	for acc: String in parts:
+		if int(parts[acc]) <= 0:
+			continue
+		if net > 0:
+			economy = _purse.pay(economy, Business.OUTSIDE, acc, int(parts[acc]), "casa ereditata venduta", clock.day(), 0)["state"]
+		else:
+			economy = _purse.pay(economy, acc, Business.OUTSIDE, int(parts[acc]), "debito della casa ereditata", clock.day(), 0, true)["state"]
+	successions.erase(key)
+	return int(parts.get(Purse.PLAYER, 0)) * (1 if net >= 0 else -1)
+
+
+## The bank counter: open successions and the shares of homes where heirs live.
+func _heritage_counter() -> Dictionary:
+	var text := ""
+	var options: Array = []
+	var hp := _housing.price(home_rent, _loan_rate())
+	for key: String in successions:
+		var s: Dictionary = successions[key]
+		var m: Dictionary = s.get("mortgage", {})
+		var debt := Credit.payoff(m) if not m.is_empty() else 0
+		var shares := _split_cents(maxi(0, hp - debt), s)
+		var cost := maxi(0, hp - debt) - int(shares[Purse.PLAYER])
+		text += "\nEredità in comune: %s. Valore %s, debito %s, netto %s. Tua quota %d/%d: %s; agli altri eredi %s." % [_address(key), Purse.money(hp), Purse.money(debt),
+			Purse.money(hp - debt), int(s["parts"][Purse.PLAYER]), int(s["total"]), Purse.money(int(shares[Purse.PLAYER])), Purse.money(cost)]
+		if not m.is_empty():
+			text += " Tua parte della rata: %s." % Purse.money(int(_split_cents(int(m["instalment"]), s)[Purse.PLAYER]))
+		if hp - debt <= 0:
+			text += " " + _succ_text("underwater", {"debt": Purse.money(debt), "value": Purse.money(hp)})
+		else:
+			options.append({"id": "sbuy:" + key, "label": "Compra le quote degli altri: %s" % Purse.money(cost)})
+		options.append({"id": "ssell:" + key, "label": "Vendi la casa ereditata e dividi"})
+	for hid: String in player_shares:
+		var h := _household(hid)
+		var m: Dictionary = mortgages.get(hid, {})
+		var n := int(player_shares[hid]["n"])
+		var d := int(player_shares[hid]["d"])
+		text += "\nQuota ereditata %d/%d di %s%s: la rata la paga la famiglia che ci vive." % [n, d, _address("%s#%d" % [h.get("home", ""), int(h.get("unit", -1))]),
+			"" if m.is_empty() else ", tua parte del debito %s" % Purse.money(Credit.payoff(m) * n / d)]
+	return {"text": text, "options": options}
+
+
+## The player's choice on an open succession at the bank counter.
+func _heritage_choice(id: String) -> void:
+	var key := id.get_slice(":", 1)
+	if not successions.has(key):
+		return
+	var s: Dictionary = successions[key]
+	if id.begins_with("ssell:"):
+		_hud.show_message("Banca", _succ_text("sold", {"money": Purse.money(_close_succession(key, false))}))
+		return
+	var m: Dictionary = s.get("mortgage", {})
+	var hp := _housing.price(home_rent, _loan_rate())
+	var debt := Credit.payoff(m) if not m.is_empty() else 0
+	if hp - debt <= 0:
+		_hud.show_message("Banca", _succ_text("underwater", {"debt": Purse.money(debt), "value": Purse.money(hp)}))
+		return
+	if not m.is_empty():
+		var mine := int(_split_cents(int(m["instalment"]), s).get(Purse.PLAYER, 0))
+		if not _credit.mortgage_fits(int(m["instalment"]), _player_commitments() - mine, _weekly_income()):
+			_hud.show_message("Banca", _succ_text("refused", {"rate": Purse.money(int(m["instalment"]))}))
+			return
+	var net := hp - debt
+	var shares := _split_cents(net, s)
+	var cost := net - int(shares[Purse.PLAYER])
+	if Purse.balance(economy, Purse.PLAYER) < cost:
+		_hud.show_message("Banca", _succ_text("poor", {"need": Purse.money(cost), "have": Purse.money(Purse.balance(economy, Purse.PLAYER))}))
+		return
+	for acc: String in shares:
+		if acc != Purse.PLAYER and int(shares[acc]) > 0:
+			economy = _purse.pay(economy, Purse.PLAYER, acc, int(shares[acc]), "quota della casa ereditata", clock.day(), 0)["state"]
+	owned_units[key] = true
+	if not m.is_empty():
+		mortgages[key] = m
+	successions.erase(key)
+	_hud.show_message("Banca", _succ_text("bought"))
+
+
+## A family paying for a home the player has a share of lost it to the bank:
+## the player gets their share of what was left.
+func _share_seized(hid: String, got: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not player_shares.has(hid):
+		return out
+	var c := got * int(player_shares[hid]["n"]) / int(player_shares[hid]["d"])
+	player_shares.erase(hid)
+	if c > 0:
+		economy = _purse.pay(economy, hid, Purse.PLAYER, c, "quota della casa pignorata", clock.day(), 0)["state"]
+		out.append(_succ_text("seized", {"money": Purse.money(c)}))
+	return out
+
+
+## A home the player has a share of is left empty: theirs alone if no other
+## heir of the spouse is left, else an open succession. Its mortgage follows.
+func _share_home_empties(h: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not player_shares.has(h["id"]):
+		return out
+	var sh: Dictionary = player_shares[h["id"]]
+	player_shares.erase(h["id"])
+	if not people_by_id.has(str(sh["of"])):
+		return out
+	out.append(_inherit_empty(h, str(sh["of"]), [int(sh["n"]), int(sh["d"])]))
+	return out
+
+
+## A co-heir of an open succession died and their household is left empty:
+## their share follows the villagers' inheritance (D-061), to the State only
+## with no heir; it never passes to the player by itself.
+func _shares_follow(id: String) -> void:
+	var hh := str(people_by_id[id].get("household", ""))
+	if hh == "" or _alive_in(_household(hh)):
+		return
+	for key: String in successions:
+		var parts: Dictionary = successions[key]["parts"]
+		if not parts.has(hh) or hh == Purse.PLAYER:
+			continue
+		var to := Funerals.heirs(id, people_by_id, population["households"])
+		if to.is_empty():
+			continue
+		var whole := int(parts[hh])
+		parts.erase(hh)
+		for acc: String in parts:
+			parts[acc] = int(parts[acc]) * to.size()
+		for acc: String in to:
+			parts[acc] = int(parts.get(acc, 0)) + whole
+		successions[key]["total"] = int(successions[key]["total"]) * to.size()
+
+
 ## The player buys a free flat with a mortgage (D-114).
 func _take_mortgage() -> void:
 	var k := _for_sale()
 	var y := _mortgage_rate()
 	var t := _credit.mortgage_terms(_housing.price(home_rent, _loan_rate()), y)
-	if k == "" or _player_mortgage() != "":
+	if k == "":
 		return
 	if not _rep.data.is_empty() and _rep.refuses_hire(_rep.town(reputation, _alive_ids())):
 		_hud.show_message("Banca", "Il direttore scuote la testa: in paese si parla male di te.")
 		return
-	if not _credit.mortgage_fits(int(t["instalment"]), int(loan.get("instalment", 0)), _weekly_income()):
+	if not _credit.mortgage_fits(int(t["instalment"]), _player_commitments(), _weekly_income()):
 		_hud.show_message("Banca", "Il direttore scuote la testa: %s." % ("senza stipendio niente mutuo" if _weekly_income() <= 0 else "la rata sarebbe troppo alta per il tuo stipendio"))
 		return
 	if not _charge(Business.OUTSIDE, int(t["down"]), "acconto dell'appartamento"):
@@ -3993,9 +4331,12 @@ func _bank_choice(id: String) -> void:
 	if id == "mortgage":
 		_take_mortgage()
 		return
-	if id == "mpay":
-		var mk := _player_mortgage()
-		if mk != "" and _charge(Business.OUTSIDE, Credit.payoff(mortgages[mk]), "estinzione mutuo"):
+	if id.begins_with("sbuy:") or id.begins_with("ssell:"):
+		_heritage_choice(id)
+		return
+	if id == "mpay" or id.begins_with("mpay:"):
+		var mk := id.trim_prefix("mpay:") if id.begins_with("mpay:") else _player_mortgage()
+		if mortgages.has(mk) and _charge(Business.OUTSIDE, Credit.payoff(mortgages[mk]), "estinzione mutuo"):
 			mortgages.erase(mk)
 			_hud.show_message("Banca", "Mutuo estinto: l'appartamento è tutto tuo.")
 		return
@@ -6850,9 +7191,17 @@ func live_week() -> Dictionary:
 			funerals.append(_funerals.plan(id, people_by_id, clock.day(), _workplaces))
 			if not economy.is_empty():
 				var wed := ["married", "widowed"].has(str((relations.get(id, {}) as Dictionary).get("romance", "")))
-				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day(), Purse.PLAYER if wed else "")
+				var heir_news := _spouse_estate(id) if wed else ""  # marriage ch. 2: the player's share, after the funeral
+				var res := _funerals.settle(economy, id, people_by_id, population["households"], clock.day())
 				economy = res["state"]
 				Log.info("World", "funerale di %s: pagati %s, eredità %s" % [id, Purse.money(int(res["paid"])), str(res["inherited"])])
+				if wed:
+					heir_news = (heir_news + " " + _spouse_home(id)).strip_edges()
+				if heir_news != "":
+					var told: PackedStringArray = out["news"]
+					told.append(heir_news)
+					out["news"] = told
+				_shares_follow(id)
 	var placed: PackedStringArray = out["news"]
 	placed.append_array(_place_orphans(out["deaths"]))  # once the funeral is paid, before the week of money
 	out["news"] = placed

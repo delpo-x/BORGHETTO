@@ -1,0 +1,25 @@
+{
+	"schema_version": 1,
+	"_doc": "Complete SP, marriage chapter 2 (M2, M3, C2, E1-E3): the inheritance of the player when their spouse dies. Only for the player's spouse: the inheritances among villagers are unchanged (funerals.gd, D-061, D-110 for the other cases). LEGAL RULES followed (codice civile, successione legittima): the spouse gets 1/2 with one child, 1/3 with more children (art. 581), 2/3 with parents or brothers/sisters of the deceased (art. 582), all of it with none of them (art. 583). Debts pass to the heirs, each answers for their share (art. 752), while the mortgage weighs on the whole home (art. 754). No co-heir must sell at once (art. 713, 1111). A co-heir's share passes to their own heirs, to the State only without heirs (art. 586). The right of residence of the spouse (art. 540) is on the family home: today the family home can only be the player's flat, already theirs, so the rule has no effect until the player can move into the partner's home. BORGHETTO SIMPLIFICATIONS: the deceased's estate is their part of the household account, the balance after the funeral divided by the household's adults, the deceased included (E1); the rest stays in the household for heirs living there, or goes to the heirs living elsewhere as today. The home is shared with the same shares. A home where heirs still live stays theirs and pays its mortgage: only the player's share is recorded (player_shares), their part of debt and instalment is share x the current ones and counts for the bank. An empty home with other heirs is an open succession, with no deadline: each heir pays their share of the instalment; a missed share is a missed instalment for the whole home, and after the usual missed instalments the bank takes the whole home, the net split by shares. At the bank counter the player may buy the others' shares of the net value or sell and split. The value is the game's market price (housing.json).",
+	"spouse_share": {
+		"_doc": "[numerator, denominator]",
+		"one_child": [1, 2],
+		"children": [1, 3],
+		"relatives": [2, 3],
+		"alone": [1, 1]
+	},
+	"right_of_residence": false,
+	"texts": {
+		"inherited": "Hai ereditato da {name} {money}.",
+		"home_share": "Hai ereditato da {name} una quota della casa: la famiglia che ci vive continua a pagarne il mutuo.",
+		"home_all": "Hai ereditato la casa di {name}{debt}.",
+		"home_debt": ", con il mutuo ancora da pagare",
+		"home_open": "La casa di {name} è vostra in comune con gli altri eredi: puoi decidere in banca se comprare le loro quote o venderla.",
+		"bought": "Hai comprato le quote degli altri eredi: la casa è tutta tua.",
+		"sold": "La casa ereditata è venduta: la tua parte netta è {money}.",
+		"seized": "Gli eredi non hanno pagato la rata del mutuo della casa ereditata: la banca se l'è ripresa. La tua parte netta è {money}.",
+		"poor": "Non hai abbastanza soldi: servono {need}, hai {have}.",
+		"underwater": "Non puoi comprare le quote: il debito residuo ({debt}) supera il valore della casa ({value}). Puoi venderla e dividere la perdita.",
+		"refused": "Il direttore scuote la testa: comprando le quote prenderesti tutto il mutuo, {rate} a settimana, troppo per quello che guadagni."
+	}
+}
