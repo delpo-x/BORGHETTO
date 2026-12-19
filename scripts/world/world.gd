@@ -10141,7 +10141,8 @@ func _end_bonds(ids: Array, away: bool) -> void:
 			rel["romance"] = ""  # closed; the town's news of the death tells it
 		else:
 			rel["romance"] = {"married": "widowed", "couple": "lost_fiance", "living": "lost_partner"}[was]
-			text = str(e["died"]).format({"o": "a" if f == 1 else "o", "name": name, "role": e["roles"][was][f]})
+			text = str(e["died_married" if was == "married" else "died"]).format({"name": name, "role": e["roles"][was][f],
+				"widowed": e["labels"]["widowed"][int(str(player.get("gender", "M")) == "F")]})
 		relations[id] = rel
 		if text != "":
 			_bond_news.append(text)  # the wake-up writes the week's news in the diary

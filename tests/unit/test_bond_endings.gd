@@ -94,7 +94,7 @@ func test_a_wife_dies_the_player_is_a_widower() -> void:
 	_rel("anna", "married")
 	_die("anna")
 	assert_eq(w.relations["anna"]["romance"], "widowed")
-	assert_eq(Array(w._bond_news), ["È morta anna X, tua moglie."])
+	assert_eq(Array(w._bond_news), ["anna X era tua moglie: ora sei vedovo."])
 	assert_eq(w._bond_label(w.relations["anna"], w.people_by_id["anna"]), "vedovo")
 	w.player["gender"] = "F"
 	assert_eq(w._bond_label(w.relations["anna"], w.people_by_id["anna"]), "vedova")
@@ -109,7 +109,7 @@ func test_a_fiance_or_a_partner_dies() -> void:
 	assert_eq([w.relations["anna"]["romance"], w.relations["carlo"]["romance"]], ["lost_fiance", "lost_partner"])
 	assert_eq(w._bond_label(w.relations["anna"], w.people_by_id["anna"]), "era la tua fidanzata")
 	assert_eq(w._bond_label(w.relations["carlo"], w.people_by_id["carlo"]), "era il tuo compagno")
-	assert_eq(Array(w._bond_news), ["È morta anna X, la tua fidanzata.", "È morto carlo X, il tuo compagno."])
+	assert_eq(Array(w._bond_news), ["anna X era la tua fidanzata.", "carlo X era il tuo compagno."])
 	_done()
 
 
@@ -213,4 +213,22 @@ func test_the_endings_live_in_the_data() -> void:
 	assert_eq(int(e["cold_weeks"]), 4)
 	for k in ["widowed", "lost_fiance", "lost_partner"]:
 		assert_eq((e["labels"][k] as Array).size(), 2, k)
+	_done()
+
+
+func test_a_husband_dies_the_player_is_a_widow() -> void:
+	w.player["gender"] = "F"
+	_rel("carlo", "married")
+	_die("carlo")
+	assert_eq(Array(w._bond_news), ["carlo X era tuo marito: ora sei vedova."])
+	_done()
+
+
+func test_the_bond_line_never_tells_the_death_again() -> void:
+	_rel("anna", "married")
+	_rel("carlo", "living")
+	_die("anna")
+	_die("carlo")
+	for line: String in w._bond_news:
+		assert_false(line.contains("È mort"), "la morte la annuncia già il paese: " + line)
 	_done()
