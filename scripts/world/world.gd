@@ -1471,7 +1471,7 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	_relations_grow()
 	# Before the week: the new home is nobody else's from this moment.
 	var moved := _move_home()
-	moved = (moved + " " + _cohabit_wake()).strip_edges()
+	moved = (moved + " " + _cohabit_wake() + " " + _wedding_wake()).strip_edges()
 	var home_now: String = residence["home"]
 	var life := live_week()
 	if residence["home"] != home_now:
@@ -4910,6 +4910,7 @@ func open_town_hall() -> void:
 		options.append({"id": "unrun", "label": _politics.text("unrun")})
 	elif _politics.campaign(politics, Calendar.date_of(clock.day())):
 		options.append({"id": "run", "label": _politics.text("run")})
+	options.append_array(_wedding_options())
 	if mine:
 		options.append({"id": "resign", "label": _politics.text("resign")})
 	if "rifle" in fight["owned"]:
@@ -4922,6 +4923,10 @@ func open_town_hall() -> void:
 func _town_hall_choice(id: String) -> void:
 	var told := ""
 	match id:
+		"banns", "wed":
+			told = _wedding_step(id)
+			if told == "":
+				return
 		"rifle":
 			told = _buy_rifle()
 		"ammo":
@@ -7176,6 +7181,8 @@ func _refresh_actions(npc_id: String) -> void:
 	var court: Array = [] if player.is_empty() else _courtship.available(people_by_id.get(npc_id, {"age": 0}), rel, bound, clock.day())
 	if rel.get("moving_in", false) or _household(str(people_by_id.get(npc_id, {}).get("household", ""))).get("with_player", false):
 		court = court.filter(func(a: Dictionary) -> bool: return a["id"] != "come_live")
+	if _is_promised(rel):
+		court = court.filter(func(a: Dictionary) -> bool: return a["id"] != "propose")
 	var held := "official|%s|%d" % [npc_id, clock.day()]
 	if not player.is_empty() and not _tried.has(held) and people_by_id.has(npc_id) and _courtship.held_back(people_by_id[npc_id], rel, bound):
 		_tried[held] = true  # once a day per person
@@ -8078,6 +8085,10 @@ func _on_courtship_requested(action: String) -> void:
 		"homeless": residence["home"] == ""})
 	if r["valid"]:
 		_tried[key] = true
+	var promise: bool = action == "propose" and r["ok"]
+	if promise:  # M1 A: the yes makes the pair promised; only the wedding makes them married
+		r["stage"] = Courtship.stage(rel)
+		rel["promised"] = clock.day()
 	rel["warmth"] = clampi(int(rel["warmth"]) + int(r["warmth"]), -100, 100)
 	rel["familiarity"] = clampi(int(rel["familiarity"]) + int(r["familiarity"]), 0, 100)
 	var was := Courtship.stage(rel)
@@ -8091,6 +8102,7 @@ func _on_courtship_requested(action: String) -> void:
 	relations[npc_id] = rel
 	if action == "break_up" and r["ok"]:
 		rel.erase("moving_in")
+		_unpromise(rel)
 		var fam := _household(str(p.get("household", "")))
 		if fam.get("with_player", false):
 			var gone := _family_out(fam)
@@ -8101,6 +8113,8 @@ func _on_courtship_requested(action: String) -> void:
 		var events: Array = []  # one official bond at a time: they leave their partner for the player
 		_separate(p, mate, events)
 		_family_news(events)
+	if promise:
+		_diary_note(_wedding_text("promised_note", p))
 	if Courtship.stage(rel) != was:
 		_diary_note("Tra te e %s: %s." % [NpcCard.title_of(p, knows(npc_id, "name")), _bond_label(rel, p) if Courtship.stage(rel) != "" else "è finita"])
 	_hud.dialogue_panel.add_line(NpcCard.title_of(p, knows(npc_id, "name")), r["text"], false)
@@ -9637,7 +9651,111 @@ func _peak(rel: Dictionary) -> int:
 
 ## The stage as the card shows it, the stages a death leaves in the player's words.
 func _bond_label(rel: Dictionary, p: Dictionary) -> String:
+	if _is_promised(rel):
+		return str(_courtship.data["wedding"]["promised"])
 	return _courtship.stage_label(rel, str(player.get("gender", "M")) == "F", str(p.get("gender", "")) == "F")
+
+
+## M1 A: the pair is promised (the yes to the proposal), not yet married.
+func _is_promised(rel: Dictionary) -> bool:
+	return rel.has("promised") and ["couple", "living"].has(Courtship.stage(rel))
+
+
+func _unpromise(rel: Dictionary) -> void:
+	for k: String in ["promised", "banns", "wedding"]:
+		rel.erase(k)
+
+
+func _wedding_text(key: String, p: Dictionary, extra := {}) -> String:
+	var vars := {"name": NpcCard.title_of(p, knows(p["id"], "name"))}
+	vars.merge(extra)
+	return str(_courtship.data["wedding"][key]).format(vars)
+
+
+## Who the player is promised to, still in town ("" if nobody).
+func _promised_to() -> String:
+	for id: String in relations:
+		var p: Dictionary = people_by_id.get(id, {})
+		if _is_promised(relations[id]) and not p.is_empty() and Lifecycle.is_alive(p) and not p.get("moved_away", false):
+			return id
+	return ""
+
+
+## Days of the calendar since the banns were asked (-1: none).
+func _banns_age(rel: Dictionary) -> int:
+	return Calendar.date_of(clock.day()) - Calendar.date_of(int(rel["banns"])) if rel.has("banns") else -1
+
+
+func _banns_lapsed(rel: Dictionary) -> bool:
+	var d: Dictionary = _courtship.data["wedding"]
+	return _banns_age(rel) > int(d["posted_days"]) + int(d["valid_days"])
+
+
+## What the town hall offers for the player's wedding (C1: civil only).
+func _wedding_options() -> Array:
+	var id := _promised_to()
+	if id == "" or not _courtship.data.has("wedding"):
+		return []
+	var rel: Dictionary = relations[id]
+	var p: Dictionary = people_by_id[id]
+	if not rel.has("banns") or _banns_lapsed(rel):
+		return [{"id": "banns", "label": _wedding_text("banns", p, {"cents": Purse.money(int(_courtship.data["wedding"]["stamp_cents"]))})}]
+	if not rel.get("wedding", false):
+		return [{"id": "wed", "label": _wedding_text("fix", p)}]
+	return []
+
+
+## The banns, or the wedding fixed: the line for the diary ("" if nothing).
+func _wedding_step(step: String) -> String:
+	var id := _promised_to()
+	if id == "":
+		return ""
+	var rel: Dictionary = relations[id]
+	if step == "banns":
+		if not _charge(Business.OUTSIDE, int(_courtship.data["wedding"]["stamp_cents"]), "pubblicazioni di matrimonio"):
+			return ""
+		rel["banns"] = clock.day()
+		rel.erase("wedding")
+		return _wedding_text("banns_done", people_by_id[id])
+	if not rel.has("banns") or _banns_lapsed(rel):
+		return ""
+	rel["wedding"] = true
+	return _wedding_text("fix_done", people_by_id[id])
+
+
+## At the wake-up: promises that can no longer be kept end, lapsed banns
+## end, and a wedding fixed is held once the banns allow it. The lines
+## returned are the morning news, which the wake-up writes in the diary:
+## they are not noted here too (only once in the diary).
+func _wedding_wake() -> String:
+	if not _courtship.data.has("wedding"):
+		return ""
+	var d: Dictionary = _courtship.data["wedding"]
+	var out := PackedStringArray()
+	for id: String in relations.keys():
+		var rel: Dictionary = relations[id]
+		if not rel.has("promised"):
+			continue
+		var p: Dictionary = people_by_id.get(id, {})
+		if not _is_promised(rel) or p.is_empty() or not Lifecycle.is_alive(p) or p.get("moved_away", false):
+			_unpromise(rel)
+			if not p.is_empty():
+				_diary_note(_wedding_text("cancelled", p))
+			continue
+		if rel.has("banns") and _banns_lapsed(rel):
+			rel.erase("banns")
+			rel.erase("wedding")
+			out.append(_wedding_text("lapsed", p))
+			continue
+		if not rel.get("wedding", false) or _banns_age(rel) < int(d["posted_days"]) + int(d["wait_days"]):
+			continue
+		_unpromise(rel)
+		rel["romance"] = "married"
+		rel["peak"] = _peak(rel)
+		_family_news([{"kind": "matrimonio", "who": [id, PLAYER_ID], "extra": []}])
+		out.append(_wedding_text("married", p))
+		Log.info("World", "matrimonio del giocatore con %s" % id)
+	return " ".join(out)
 
 
 ## Bonds of the player with `ids`, who died (or moved out of town, `away`),
