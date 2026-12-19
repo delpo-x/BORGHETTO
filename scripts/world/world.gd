@@ -1471,11 +1471,11 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	_relations_grow()
 	# Before the week: the new home is nobody else's from this moment.
 	var moved := _move_home()
-	moved = (moved + " " + _cohabit_wake() + " " + _wedding_wake()).strip_edges()
+	var moved_in := _cohabit_wake()
+	moved = (moved + " " + moved_in + " " + _wedding_wake()).strip_edges()
 	var home_now: String = residence["home"]
 	var life := live_week()
-	if residence["home"] != home_now:
-		moved = ""  # lost this very night: the week's news tell it
+	moved = _morning_moves(moved, moved_in, residence["home"] != home_now)
 	var dream_news := _goals_week()
 	_plan_event()
 	_end_fight()
@@ -3182,7 +3182,8 @@ func _cohabit(p: Dictionary) -> String:
 	return line.format({"name": p["first_name"], "kids": " e ".join(kids) if kids.size() < 3 else ", ".join(kids.slice(0, -1)) + " e " + kids[-1]})
 
 
-## At the wake-up: who said yes to living together moves in now.
+## At the wake-up: who said yes to living together moves in now. The lines
+## returned are morning news: the wake-up writes them in the diary (once).
 func _cohabit_wake() -> String:
 	var out := PackedStringArray()
 	for id: String in relations.keys():
@@ -3195,9 +3196,18 @@ func _cohabit_wake() -> String:
 			continue
 		var line := _cohabit(p)
 		if line != "":
-			_diary_note(line)
 			out.append(line)
 	return " ".join(out)
+
+
+## The night's moves for the morning news, which the wake-up writes in the
+## diary. If the flat was lost this very night the week's news tell it and the
+## moves are dropped; the partner's moving in is still written, once.
+func _morning_moves(moved: String, moved_in: String, lost: bool) -> String:
+	if not lost:
+		return moved
+	_diary_note(moved_in)
+	return ""
 
 
 ## The household that lived with the player leaves their flat (a break-up,
