@@ -12,6 +12,10 @@ const PATH := "res://data/definitions/social/courtship.json"
 var errors: PackedStringArray = PackedStringArray()
 var data: Dictionary = {}
 
+## Steps with no surprise (D-036): a break-up and a separation are the
+## player's own decision; a reconciliation asks for its warmth, no less.
+const UNILATERAL := ["break_up", "separate", "reconcile"]
+
 
 func load_default() -> bool:
 	return load_text(FileAccess.get_file_as_string(PATH))
@@ -133,7 +137,7 @@ func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
 	res["have"] = have
 	# Someone with a partner of their own is harder to win, and the honest
 	# ones refuse outright (D-032: betrayal is possible, not easy).
-	var taken := str(npc.get("partner", "")) != "" and action != "break_up"
+	var taken := str(npc.get("partner", "")) != "" and not action in ["break_up", "separate"]
 	if taken and int(npc["traits"].get("honesty", 50)) >= int(data["faithful_honesty"]):
 		res["warmth"] = int(data["fail_warmth"])
 		res["text"] = _line("faithful", npc, ctx)
@@ -148,7 +152,7 @@ func resolve(action: String, npc: Dictionary, ctx: Dictionary) -> Dictionary:
 			ok = false
 	# Rare surprises (D-036): the norm holds, with the odd exception.
 	var ex: Dictionary = data.get("exceptions", {})
-	if def.has("to") and action != "break_up" and not ex.is_empty():
+	if def.has("to") and not action in UNILATERAL and not ex.is_empty():
 		var roll := absi(hash([int(ctx.get("seed", 0)), npc["id"], action, int(ctx.get("day", 0)), "surprise"])) % 100
 		if not ok and roll < int(ex["spark"]) and int(have["attraction"]) > 0:
 			ok = true

@@ -207,7 +207,7 @@ func test_an_old_save_with_two_bonds_is_left_as_it_is() -> void:
 func test_the_rule_lives_in_the_data() -> void:
 	var c := Courtship.new()
 	c.load_default()
-	assert_eq(c.data["official"]["stages"], ["couple", "living", "married"])
+	assert_eq(c.data["official"]["stages"], ["couple", "living", "married", "separated"])
 	assert_eq(c.official_line(), LINE)
 	var npc := {"id": "anna", "age": 30}
 	assert_eq(c.available(npc, {"romance": "dating"}, "bea").map(func(a: Dictionary) -> String: return a["id"]).has("declare"), false)

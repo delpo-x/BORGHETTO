@@ -176,6 +176,8 @@ func test_the_break_up_is_talked_about() -> void:
 	w.data = w.WorldData.new()  # no buildings: no place in the line
 	var rec := {"kind": "separazione", "who": ["anna", "player"], "extra": [], "crime_day": w.clock.day(), "place": ""}
 	assert_eq(w.story_text(rec), "oggi anna X e te vi siete lasciati.")
+	w._rep.load_default()  # as in the game: not a deed of the player, the town's own words
+	assert_eq(w.story_text(rec), "oggi anna X e te vi siete lasciati.")
 	_done()
 
 

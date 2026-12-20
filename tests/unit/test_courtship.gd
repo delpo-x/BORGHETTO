@@ -47,7 +47,8 @@ func test_consent_needs_every_threshold() -> void:
 	assert_eq(low["warmth"], -3)
 	assert_eq(c.resolve("declare", _npc(), _ctx(40, 40, 60, "dating"))["stage"], "couple")
 	assert_eq(c.resolve("propose", _npc(), _ctx(70, 70, 55, "living"))["stage"], "married")
-	assert_eq(c.resolve("break_up", _npc(), _ctx(0, 0, 0, "married"))["stage"], "ex")
+	assert_eq(c.resolve("break_up", _npc(), _ctx(0, 0, 0, "living"))["stage"], "ex")
+	assert_false(c.resolve("break_up", _npc(), _ctx(0, 0, 0, "married"))["valid"], "chapter 3: a spouse is not left, the pair separates")
 
 
 func test_same_inputs_same_answer() -> void:

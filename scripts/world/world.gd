@@ -1482,6 +1482,7 @@ func _sleep_until_morning(collapsed: bool, why_text: String = "") -> void:
 	var home_now: String = residence["home"]
 	var life := live_week()
 	moved = _morning_moves(moved, moved_in, residence["home"] != home_now)
+	moved = (moved + " " + _divorce_wake()).strip_edges()
 	var dream_news := _goals_week()
 	_plan_event()
 	_end_fight()
@@ -2928,10 +2929,7 @@ func _couples_week() -> void:
 		_separate(people_by_id[pair[0]], people_by_id[pair[1]], events)
 	_leave_homes()
 	_families_out()
-	var with_player := {}  # the same rule as the dream of love (_goal_ctx)
-	for id: String in relations:
-		if Dreams.ROMANCE.has(Courtship.stage(relations[id])):
-			with_player[id] = true
+	var with_player := _bound_to_player()
 	for pair: Array in _couples.formed(links, people_by_id, _gen.attraction, int(population.get("seed", 0)), _couple_round, _dreamers("amore", int(_goals.data.get("boost", 1))), with_player):
 		var a: Dictionary = people_by_id[pair[0]]
 		var b: Dictionary = people_by_id[pair[1]]
@@ -8110,7 +8108,7 @@ func _theft_tick(quarter: int, where: Dictionary) -> void:
 func story_text(s: Dictionary) -> String:
 	if s.is_empty():
 		return ""
-	if (s["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty():
+	if (s["who"] as Array).has(PLAYER_ID) and not _rep.data.is_empty() and _rep.is_deed(str(s["kind"])):  # a deed of the player; family news keep their own words
 		var ago0 := clock.day() - int(s["crime_day"])
 		var b0 := data.buildings.get_building(str(s["place"]))
 		return _rep.story(str(s["kind"]), "oggi" if ago0 <= 0 else ("ieri" if ago0 == 1 else "%d giorni fa" % ago0),
@@ -8155,6 +8153,10 @@ func story_text(s: Dictionary) -> String:
 			if (s["who"] as Array).has(PLAYER_ID):  # the player broke up (P3 A)
 				return "%s %s e te vi siete lasciati." % [when, names[0]]
 			return "%s %s e %s si sono lasciati." % [when, names[0], names[1]]
+		"riconciliazione":  # chapter 3: only the player's separation ends so
+			return "%s %s e te siete tornati insieme." % [when, names[0]]
+		"divorzio":
+			return "%s %s e te avete divorziato." % [when, names[0]]
 		"tradimento scoperto":
 			var lover: Dictionary = people_by_id.get(extra[0], {}) if not extra.is_empty() else {}
 			var who := "te" if not extra.is_empty() and extra[0] == PLAYER_ID else "%s %s" % [lover.get("first_name", "qualcuno"), lover.get("surname", "")]
@@ -8712,6 +8714,9 @@ func _on_courtship_requested(action: String) -> void:
 	var r := _courtship.resolve(action, p, {"rel": rel, "attraction": _gen.attraction.attraction(p, player),
 		"tried": _tried.has(key), "seed": int(population.get("seed", 0)), "day": clock.day(), "bound_to": _official_partner(),
 		"homeless": residence["home"] == ""})
+	var fee := _divorce_fee() if action == "separate" and r["ok"] else 0
+	if fee > 0 and not _charge(_divorce_payee(), fee, "separazione"):
+		return  # chapter 3: no money for the fee, nothing changes
 	if r["valid"]:
 		_tried[key] = true
 	var promise: bool = action == "propose" and r["ok"]
@@ -8723,13 +8728,21 @@ func _on_courtship_requested(action: String) -> void:
 	var was := Courtship.stage(rel)
 	rel["romance"] = r["stage"]
 	rel["peak"] = _peak(rel)
+	if action == "separate" and r["ok"]:  # chapter 3: the marriage holds until the divorce
+		rel["sep_date"] = Calendar.date_of(clock.day())
+		rel["sep_fee"] = fee
+		_family_news([{"kind": "separazione", "who": [npc_id, PLAYER_ID], "extra": []}])
+	if action == "reconcile" and r["ok"]:  # the fee is not refunded; the story stays
+		rel.erase("sep_date")
+		rel.erase("sep_fee")
+		_family_news([{"kind": "riconciliazione", "who": [npc_id, PLAYER_ID], "extra": []}])
 	if action == "break_up" and r["ok"]:  # P3 A: cold for a while, and the town talks
 		rel["cold_until"] = clock.day() + Calendar.played_days(int((_courtship.data.get("ended", {}) as Dictionary).get("cold_weeks", 0)) * 7)
 		_family_news([{"kind": "separazione", "who": [npc_id, PLAYER_ID], "extra": []}])
 	if r["ok"] and action in ["move_in", "come_live"]:
 		rel["moving_in"] = true  # Complete SP 4: at the next wake-up
 	relations[npc_id] = rel
-	if action == "break_up" and r["ok"]:
+	if action in ["break_up", "separate"] and r["ok"]:
 		rel.erase("moving_in")
 		_unpromise(rel)
 		var fam := _household(str(p.get("household", "")))
@@ -10257,6 +10270,18 @@ func _official(rel: Dictionary) -> bool:
 	return ((_courtship.data.get("official", {}) as Dictionary).get("stages", []) as Array).has(Courtship.stage(rel))
 
 
+## Villagers kept out of new couples by their bond with the player: the same
+## rule as the dream of love (_goal_ctx), and a separated spouse is still
+## married (chapter 3).
+func _bound_to_player() -> Dictionary:
+	var out := {}
+	for id: String in relations:
+		var s := Courtship.stage(relations[id])
+		if Dreams.ROMANCE.has(s) or s == "separated":
+			out[id] = true
+	return out
+
+
 ## Who the player has an official bond with, still in town ("" if nobody):
 ## the dead and those who moved away bind no more. One at a time; a save
 ## from before the rule may hold more, and the first found counts.
@@ -10265,8 +10290,12 @@ func _official_partner() -> String:
 	ids.sort()
 	for id: String in ids:
 		var p: Dictionary = people_by_id.get(id, {})
-		if _official(relations[id]) and not p.is_empty() and Lifecycle.is_alive(p) and not p.get("moved_away", false):
+		if not _official(relations[id]) or p.is_empty():
+			continue
+		if Lifecycle.is_alive(p) and not p.get("moved_away", false):
 			return id
+		if Courtship.stage(relations[id]) == "separated" and p.get("moved_away", false):
+			return id  # chapter 3: married until the divorce, wherever they live
 	return ""
 
 
@@ -10398,8 +10427,14 @@ func _end_bonds(ids: Array, away: bool) -> void:
 		var rel: Dictionary = relations.get(id, {})
 		var was := Courtship.stage(rel)
 		var p: Dictionary = people_by_id.get(id, {})
-		if p.is_empty() or not ["dating", "couple", "living", "married"].has(was):
+		if p.is_empty() or not ["dating", "couple", "living", "married", "separated"].has(was):
 			continue
+		if was == "separated":
+			if away:
+				continue  # chapter 3: a move changes nothing, the divorce comes on its day
+			was = "married"  # a death: still married, so a widow(er) who inherits
+			rel.erase("sep_date")
+			rel.erase("sep_fee")
 		rel["peak"] = _peak(rel)
 		var name := "%s %s" % [p["first_name"], p["surname"]]
 		var f := int(str(p.get("gender", "")) == "F")
@@ -10416,6 +10451,43 @@ func _end_bonds(ids: Array, away: bool) -> void:
 		relations[id] = rel
 		if text != "":
 			_bond_news.append(text)  # the wake-up writes the week's news in the diary
+
+
+## Chapter 3: the divorce comes at the first wake-up wait_days calendar days
+## after the separation, whatever the days per played day. After the week, so
+## that a death that night leaves a widow(er). Returns the morning's line.
+func _divorce_wake() -> String:
+	var d: Dictionary = _courtship.data.get("divorce", {})
+	if d.is_empty():
+		return ""
+	var out := PackedStringArray()
+	var ids := relations.keys()
+	ids.sort()
+	for id: String in ids:
+		var rel: Dictionary = relations[id]
+		var p: Dictionary = people_by_id.get(id, {})
+		if p.is_empty() or Courtship.stage(rel) != "separated" or Calendar.date_of(clock.day()) - int(rel.get("sep_date", 0)) < int(d["wait_days"]):
+			continue
+		rel["romance"] = "ex"
+		rel.erase("sep_date")
+		rel.erase("sep_fee")
+		rel["cold_until"] = clock.day() + Calendar.played_days(int((_courtship.data.get("ended", {}) as Dictionary).get("cold_weeks", 0)) * 7)
+		relations[id] = rel
+		_family_news([{"kind": "divorzio", "who": [id, PLAYER_ID], "extra": []}])
+		out.append(str(d["divorced"]).format({"name": "%s %s" % [p["first_name"], p["surname"]]}))
+		Log.info("World", "divorzio del giocatore da %s" % id)
+	return " ".join(out)
+
+
+## The separation fee of today: the data's, by the cpi (chapter 3).
+func _divorce_fee() -> int:
+	var cents := int((_courtship.data.get("divorce", {}) as Dictionary).get("fee_cents", 0))
+	return cents if _market.data.is_empty() else int(cents * _market.cpi(market))
+
+
+## Who gets the fee: the town lawyer's office, else outside.
+func _divorce_payee() -> String:
+	return _lawyer_account() if _legal.at_work(living()) else Business.OUTSIDE
 
 
 func _player_spouse() -> Dictionary:
