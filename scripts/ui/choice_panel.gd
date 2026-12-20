@@ -37,15 +37,17 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 8)
 	box.add_child(_title)
 	box.add_child(_text)
-	# Large text (WCAG 1.4.4) can make the list taller than the screen: it
-	# scrolls, and keyboard focus scrolls with it.
+	box.add_child(_list)
+	# Large text (WCAG 1.4.4) can make the title, the text and the list taller
+	# than the screen: they scroll together, so every choice can be reached by
+	# pointer, touch and keyboard, and keyboard focus scrolls with it.
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_list)
-	box.add_child(_scroll)
-	panel.add_child(box)
+	_scroll.add_child(box)
+	panel.add_child(_scroll)
 	visible = false
 
 
@@ -91,8 +93,9 @@ func show_choices(title: String, text: String, options: Array, close_label: Stri
 		lines = maxf(lines, float(str(o["label"]).count("
 ") + 1))
 	var row := float(A11y.font(20)) * 1.4 * lines + 28.0
-	var room := get_viewport_rect().size.y - 140.0 - float(A11y.font(24) + A11y.font(20)) * 1.5
-	_scroll.custom_minimum_size = Vector2(0, minf(row * float(_list.get_child_count()), maxf(row * 2.0, room)))
+	var head := float(A11y.font(24) + A11y.font(20)) * 1.5
+	var room := get_viewport_rect().size.y - 80.0
+	_scroll.custom_minimum_size = Vector2(0, minf(head + row * float(_list.get_child_count()), maxf(60.0, room)))
 	visible = true
 	_fit.call_deferred()
 	# The first time the panel opens, wrapped text has no width yet and looks
@@ -103,9 +106,24 @@ func show_choices(title: String, text: String, options: Array, close_label: Stri
 
 
 ## Deferred: the list may have changed again, or closed, in the meantime.
+## The panel opens at the top, so the text is read first. Keyboard focus goes
+## to the first choice when it is in view; otherwise to the scroll itself, so
+## Enter never picks a choice the player cannot see and Tab or the arrows
+## bring the choices into view one by one.
 func _focus_first() -> void:
-	if is_visible_in_tree() and _list.get_child_count() > 0:
-		(_list.get_child(0) as Button).grab_focus()
+	if not is_visible_in_tree() or _list.get_child_count() == 0:
+		return
+	var first := _list.get_child(0) as Button
+	var above := _title.get_combined_minimum_size().y + 10.0
+	if _text.visible:
+		above += _text.get_combined_minimum_size().y + 10.0
+	if above + first.get_combined_minimum_size().y <= _scroll.custom_minimum_size.y:
+		_scroll.focus_mode = Control.FOCUS_NONE
+		first.grab_focus()
+	else:
+		_scroll.focus_mode = Control.FOCUS_ALL
+		_scroll.grab_focus()
+	_scroll.scroll_vertical = 0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -115,10 +133,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		chosen.emit("")
 
 
-## Once laid out: the list gets the room left on screen by the title and
-## the text, never more than it needs.
+## Once laid out: title, text and list get the room left on screen by the
+## panel's border, never more than they need.
 func _fit() -> void:
 	var vh := get_viewport_rect().size.y
-	var header := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	var need := _list.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = clampf(need, 60.0, maxf(60.0, vh - 32.0 - header))
+	var border := _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	var need := (_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = clampf(need, 60.0, maxf(60.0, vh - 32.0 - border))
+	_focus_first()
