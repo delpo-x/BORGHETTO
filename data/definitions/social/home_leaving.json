@@ -1,0 +1,12 @@
+{
+	"schema_version": 1,
+	"_doc": "Leaving the family home. An adult (or a couple) who lives with their family of origin asks three questions. Do I want to: reasons to go against reasons to stay, each one an intensity (0..1) times a trait (0..1), and each side adds up as 1 - (1-r1)(1-r2)...; they want to when going weighs more than staying. A steady job and a couple reach full intensity after full_weeks; a child makes the couple full at once and is no reason of its own; more than unit_capacity people make a home crowded. Does the partner want to: the same question, asked to them. Can we: the new household gets the contract (the tenant's half of housing.json lease.new_weeks, if it rents) plus start_weeks of its own costs (food, bills, rent, instalments) from the homes they leave, by the number of people who leave each, children included; every home must keep reserve_weeks of its own costs after that; nobody lives on less than they spend (taxes, services, doctors and repairs included, shopping not), no home behind with the rent, no minor left without an adult, a home to go to. If one answer is no, nothing moves. People think about it in the week of their birthday and when their job, partner or household changes; who wants to and cannot tries every week. Without this file nobody leaves (the game as it was).",
+	"full_weeks": 52,
+	"start_weeks": 4,
+	"reserve_weeks": 4,
+	"told": {
+		"vita": ["voleva una vita sua", "volevano una vita loro"],
+		"nucleo": ["voleva una casa per la sua famiglia", "volevano una casa per la loro famiglia"],
+		"spazio": ["in casa erano in troppi", "in casa erano in troppi"]
+	}
+}

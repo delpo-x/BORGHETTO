@@ -69,6 +69,7 @@ const Lifecycle := preload("res://scripts/simulation/lifecycle.gd")
 const Kinship := preload("res://scripts/simulation/kinship.gd")
 const Migration := preload("res://scripts/simulation/migration.gd")
 const Couples := preload("res://scripts/social/couples.gd")
+const HomeDesk := preload("res://scripts/world/home_desk.gd")
 const Substances := preload("res://scripts/social/substances.gd")
 const Purse := preload("res://scripts/economy/purse.gd")
 const PlayerWork := preload("res://scripts/economy/player_work.gd")
@@ -225,6 +226,7 @@ var _calendar := Calendar.new()
 var _lifecycle := Lifecycle.new()
 var _migration := Migration.new()
 var _couples := Couples.new()
+var _homes := HomeDesk.new(self)  # who leaves the family home
 var couple_since: Dictionary = {}  # "a|b" -> day the couple formed (D-092)
 var _blackmail := Blackmail.new()
 var appeals: Array = []  # [{cents, day}] fines of the Comune the player appealed (D-112)
@@ -446,6 +448,9 @@ func _ready() -> void:
 	_study = JSON.parse_string(FileAccess.get_file_as_string("res://data/definitions/economy/study.json"))
 	if not _couples.load_default():
 		for e in _couples.errors:
+			Log.error("World", e)
+	if not _homes.rules.load_default():
+		for e in _homes.rules.errors:
 			Log.error("World", e)
 	if not _migration.load_default():
 		for e in _migration.errors:
@@ -2937,32 +2942,50 @@ func _couples_week() -> void:
 		b["partner"] = a["id"]
 		couple_since[NpcInteractions.key(a["id"], b["id"])] = clock.day()
 		events.append({"kind": "fidanzamento", "who": [a["id"], b["id"]], "extra": []})
-	var sizes := {}
-	for p: Dictionary in living():
-		sizes[str(p.get("household", ""))] = int(sizes.get(str(p.get("household", "")), 0)) + 1
+	var sizes := _home_sizes()
 	for k: String in couple_since.keys():
 		var ids := k.split("|")
 		if not people_by_id.has(ids[0]) or not people_by_id.has(ids[1]) or not Lifecycle.is_alive(people_by_id[ids[0]]) or not Lifecycle.is_alive(people_by_id[ids[1]]):
 			couple_since.erase(k)
 			continue
-		var mv := _couples.move_in(people_by_id[ids[0]], people_by_id[ids[1]], 0, int((clock.day() - int(couple_since[k])) * Calendar.weeks()), sizes, int(population.get("seed", 0)))
-		if mv.is_empty():
-			continue
-		if people_by_id[mv[1]].has("leaving"):  # nobody is taken in at an ex's home
-			if people_by_id[mv[0]].has("leaving"):
-				continue
-			mv.reverse()
-		if _household(str(people_by_id[mv[1]].get("household", ""))).get("with_player", false):  # nor at the player's (Complete SP 4)
-			if _household(str(people_by_id[mv[0]].get("household", ""))).get("with_player", false):
-				continue
-			mv.reverse()
-		_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
-		events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
+		if not _couple_moves(k, sizes).is_empty() and not _homes.decides(people_by_id[ids[0]], people_by_id[ids[1]]):
+			_live_together(ids, sizes, events)
 	_affairs_week(events)
 	_villager_blackmail(events)
 	if not events.is_empty():
 		_family_news(events)
 		Log.info("World", "coppie: %s" % ", ".join(events.map(func(e: Dictionary) -> String: return "%s %s" % [e["kind"], "+".join(e["who"])])))
+
+
+## {household: people who live there}
+func _home_sizes() -> Dictionary:
+	var sizes := {}
+	for p: Dictionary in living():
+		sizes[str(p.get("household", ""))] = int(sizes.get(str(p.get("household", "")), 0)) + 1
+	return sizes
+
+
+## Who of the couple `k` moves in with whom, [] if it is not time (D-092).
+func _couple_moves(k: String, sizes: Dictionary) -> Array:
+	var ids := k.split("|")
+	return _couples.move_in(people_by_id[ids[0]], people_by_id[ids[1]], 0, int((clock.day() - int(couple_since[k])) * Calendar.weeks()), sizes, int(population.get("seed", 0)))
+
+
+## The couple `ids`, ready to live together, does: one joins the other.
+func _live_together(ids: Array, sizes: Dictionary, events: Array) -> void:
+	var mv := _couple_moves(NpcInteractions.key(ids[0], ids[1]), sizes)
+	if mv.is_empty():
+		return
+	if people_by_id[mv[1]].has("leaving"):  # nobody is taken in at an ex's home
+		if people_by_id[mv[0]].has("leaving"):
+			return
+		mv.reverse()
+	if _household(str(people_by_id[mv[1]].get("household", ""))).get("with_player", false):  # nor at the player's (Complete SP 4)
+		if _household(str(people_by_id[mv[0]].get("household", ""))).get("with_player", false):
+			return
+		mv.reverse()
+	_join_home(people_by_id[mv[0]], people_by_id[mv[1]])
+	events.append({"kind": "convivenza", "who": [mv[0], mv[1]], "extra": []})
 
 
 ## Two villagers break up, told in `events`: if they lived together, one of
@@ -3380,31 +3403,46 @@ func _can_host(p: Dictionary) -> bool:
 	return Lifecycle.is_alive(p) and int(p["age"]) >= 18 and not p.get("tourist", false) and not h.is_empty() and not h.get("moved_away", false) and str(h.get("guest_of", "")) == "" and not h.get("with_player", false)
 
 
-## After a break-up `p` takes a free dwelling as a tenant, with the minors who
-## follow them and a third of the household's money. False: none is free.
+## After a break-up `p` goes back to the empty home they still own (D-185) or,
+## with none, takes a free dwelling as a tenant, with the minors who follow
+## them and a third of the household's money. False: nowhere to go yet.
 func _leave_home(p: Dictionary) -> bool:
-	var live := _live_households()
-	var free := _free_homes(live)
 	var old := _household(str(p.get("household", "")))
-	if free.is_empty() or old.is_empty():
+	if old.is_empty():
 		return false
 	var movers: Array = [p["id"]] + _couples.followers(p, old["members"], people_by_id)
-	var hid := "hh_%03d" % ((population["households"] as Array).size() + 1)
-	while _hh_exists(hid):
-		hid += "b"
-	var h := {"id": hid, "kind": "family" if movers.size() > 1 else "single", "members": movers, "home": str(free[0]).get_slice("#", 0), "unit": int(str(free[0]).get_slice("#", 1)), "renter": true}
-	(population["households"] as Array).append(h)
-	for m: String in movers:
-		(old["members"] as Array).erase(m)
-		people_by_id[m]["household"] = hid
-		people_by_id[m]["home"] = h["home"]
-		people_by_id[m]["unit"] = h["unit"]
+	var h := _own_empty_home(p["id"]) if _homes.on() else {}
+	if h.is_empty():
+		var free := _free_homes(_live_households())
+		if free.is_empty():
+			return false
+		var hid := "hh_%03d" % ((population["households"] as Array).size() + 1)
+		while _hh_exists(hid):
+			hid += "b"
+		h = {"id": hid, "kind": "", "members": [], "home": str(free[0]).get_slice("#", 0), "unit": int(str(free[0]).get_slice("#", 1)), "renter": true}
+		(population["households"] as Array).append(h)
+		if not economy.is_empty():
+			economy = Purse.endow(economy, hid, 0, clock.day())
+	else:
+		h.erase("moved_away")
+		h.erase("owner")
+		h["renter"] = false  # said once for all: by the kind of household it could turn into a tenant's
+		Log.info("World", "separazione: %s torna nella sua casa vuota, famiglia %s" % [p["id"], h["id"]])
+	h["kind"] = "family" if movers.size() > 1 else "single"
+	_move_in(movers.map(func(m: String) -> Dictionary: return people_by_id[m]), old, h)
 	if not economy.is_empty():
-		economy = Purse.endow(economy, hid, 0, clock.day())
 		var share := maxi(0, Purse.balance(economy, old["id"])) / 3
 		if share > 0:
-			economy = _purse.pay(economy, old["id"], hid, share, "separazione", clock.day(), 0)["state"]
+			economy = _purse.pay(economy, old["id"], h["id"], share, "separazione", clock.day(), 0)["state"]
 	return true
+
+
+## The home `id` left empty and still owns (D-185), {} if none.
+func _own_empty_home(id: String) -> Dictionary:
+	for h: Dictionary in _kept_homes():
+		if h["owner"] == id and h.get("moved_away", false) and not _alive_in(h):
+			return h
+	return {}
 
 
 ## People leave and come (D-090).
@@ -7529,6 +7567,8 @@ func live_week() -> Dictionary:
 		_housing_week()
 		_npc_credit_week()
 		suits.append_array(_mortgage_week())
+		if rounds > 0:  # like the couples: only when a week starts
+			_homes.week(Calendar.weeks_starting(from, _span_passed))
 		_migration_week()
 		suits.append_array(_loan_week())
 		out["news"] = suits
@@ -8147,6 +8187,12 @@ func story_text(s: Dictionary) -> String:
 			return "%s %s e %s si sono messi insieme." % [when, names[0], names[1]]
 		"convivenza":
 			return "%s %s è andat%s a vivere con %s." % [when, names[0], o, names[1]]
+		"casa propria":
+			var why := ": %s" % s["why"] if s.has("why") else ""
+			if plural:
+				var girls := (s["who"] as Array).all(func(id: String) -> bool: return str(people_by_id.get(id, {}).get("gender", "")) == "F")
+				return "%s %s e %s sono andat%s a vivere per conto loro%s." % [when, names[0], names[1], "e" if girls else "i", why]
+			return "%s %s è andat%s a vivere per conto suo%s." % [when, names[0], o, why]
 		"matrimonio":
 			return "%s %s e %s si sono sposati." % [when, names[0], names[1]]
 		"separazione":
@@ -8233,6 +8279,8 @@ func _family_news(events: Array) -> void:
 					for m: String in h["members"]:
 						knowers[m] = true
 		var record := {"day": day, "minute": 0, "kind": e["kind"], "who": e["who"], "extra": e["extra"], "place": "", "outcome": ""}
+		if e.has("why"):
+			record["why"] = e["why"]
 		for id: String in knowers:
 			if not (e["who"] as Array).has(id) and not (e["extra"] as Array).has(id) and Lifecycle.is_alive(people_by_id[id]):
 				gossip = Gossip.learn(gossip, id, record, day, false)  # told at home, not seen
@@ -9820,6 +9868,7 @@ func _estate_choice(mode: String, id: String) -> void:
 
 var _absent := {}  # workers ill, hurt or held in that stretch
 var _hands := {}  # job -> {workers, gave, used, repairs} in the stretch being settled
+var _home_service := 0.0  # what each home pays a week for that work, for home_desk.gd
 
 
 ## Counts who can work in this stretch, before the repairs take their hours.
@@ -9892,6 +9941,7 @@ func _work_count(weeks: float) -> Dictionary:
 
 ## Settles the work of the stretch: queues, prices, what comes from outside.
 func _workload_week() -> void:
+	_home_service = 0.0
 	if _hands.is_empty():
 		return
 	var weeks := maxf(_span_passed / 7.0, 0.01)
@@ -9938,6 +9988,7 @@ func _workload_week() -> void:
 	if town > 0:
 		economy = _purse.pay(economy, "comune", Business.OUTSIDE, town, "supplenti da fuori", clock.day(), 0)["state"]
 	var homes := _live_households()
+	_home_service = float(families + billed) / maxi(homes.size(), 1) / weeks
 	for h: String in homes:
 		var had := Purse.balance(economy, _workload.data["billed"])
 		for x: Array in [[Business.OUTSIDE, families, "lavori fatti da fuori"], [_workload.data["billed"], billed, "assistenza, lavori e lezioni"]]:
