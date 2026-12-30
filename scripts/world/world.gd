@@ -3700,7 +3700,8 @@ func _dwellings() -> int:
 ## D-187: {household: cents} to keep for the home before spending on anything
 ## but food and bills. Tenants keep this week's rent and the next, as care and
 ## repairs are paid in between; guests whose wages allow a home keep the deposit
-## and the first rent. Who cannot pay is evicted as before.
+## and the first rent. Who has debts also keeps this week's instalments and the
+## next. Who cannot pay is evicted, or loses the home, as before.
 func _home_first() -> Dictionary:
 	var out := {}
 	if _housing.data.is_empty() or economy.is_empty():
@@ -3709,14 +3710,34 @@ func _home_first() -> Dictionary:
 	var rent := _rent_now(live)
 	var cents := int(round(rent * _span_passed / 7.0))
 	var m: Dictionary = _housing.data["market"]
+	var owed := _owed_soon()
 	for h: Dictionary in population["households"]:
 		var id: String = h["id"]
 		if not live.has(id):
 			continue
+		var keep := int(owed.get(id, 0))
 		if _pays_rent(h):
-			out[id] = cents * 2
+			keep += cents * 2
 		elif str(h.get("guest_of", "")) != "" and _household_income(h) >= rent * float(m["return_income"]):
-			out[id] = ceili(rent * float(m["deposit_weeks"])) + cents
+			keep += ceili(rent * float(m["deposit_weeks"])) + cents
+		if keep > 0:
+			out[id] = keep
+	return out
+
+
+## {household: cents} of the instalments asked this week and the next: loans,
+## mortgages, and the mortgages of kept homes, paid where their owner lives.
+func _owed_soon() -> Dictionary:
+	var out := {}
+	var add := func(id: String, debt: Dictionary) -> void:
+		out[id] = int(out.get(id, 0)) + int(debt["instalment"]) * mini(2, int(debt["left"]))
+	for id: String in npc_loans:
+		add.call(id, npc_loans[id])
+	var kept := {}
+	for h: Dictionary in _kept_homes():
+		kept[h["id"]] = str(people_by_id[h["owner"]]["household"])
+	for id: String in mortgages:
+		add.call(str(kept.get(id, id)), mortgages[id])
 	return out
 
 
